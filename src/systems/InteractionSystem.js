@@ -1,0 +1,167 @@
+export class InteractionSystem {
+    constructor(scene) {
+        this.scene = scene;
+        this.isCameraFocusedOnNode = false;
+    }
+
+    resetCameraToPlayer() {
+        if (!this.isCameraFocusedOnNode) return;
+        this.isCameraFocusedOnNode = false;
+        this.scene.cameras.main.stopFollow();
+        this.scene.cameras.main.pan(
+            this.scene.player.x,
+            this.scene.player.y,
+            320,
+            'Sine.easeInOut',
+            true,
+            (camera, progress) => {
+                if (progress === 1 && !this.isCameraFocusedOnNode) {
+                    camera.startFollow(this.scene.player, false, 0.12, 0.12);
+                }
+            }
+        );
+    }
+
+    findNearestDino() {
+        let nearestDino = null;
+        let nearestDistance = Infinity;
+        
+        this.scene.dinoGroup.getChildren().forEach(dino => {
+            if (!dino.active) return;
+            const distance = Phaser.Math.Distance.Between(
+                this.scene.player.x, this.scene.player.y,
+                dino.x, dino.y
+            );
+            if (distance < nearestDistance && distance <= this.scene.player.interactionRange) {
+                nearestDistance = distance;
+                nearestDino = dino;
+            }
+        });
+        return nearestDino;
+    }
+    
+    findNearestResourceNode() {
+        let nearestNode = null;
+        let nearestDistance = Infinity;
+        
+        this.scene.resourceNodes.getChildren().forEach(node => {
+            if (node.isDepleted) return;
+            const distance = Phaser.Math.Distance.Between(
+                this.scene.player.x, this.scene.player.y,
+                node.x, node.y
+            );
+            if (distance < nearestDistance && distance <= this.scene.player.interactionRange) {
+                nearestDistance = distance;
+                nearestNode = node;
+            }
+        });
+        return nearestNode;
+    }
+
+    handleActionPress() {
+        const player = this.scene.player;
+        if (player.isDead) return;
+        
+        const nearestDino = this.findNearestDino();
+        if (nearestDino) {
+            const dinoDistance = Phaser.Math.Distance.Between(
+                player.x, player.y,
+                nearestDino.x, nearestDino.y
+            );
+            if (dinoDistance <= player.interactionRange) {
+                player.attack(nearestDino);
+                this.scene.showFloatingText(nearestDino.x, nearestDino.y - 20, `-${player.attackDamage}`, '#f1c40f');
+                return;
+            }
+        }
+    }
+
+    onNodeClicked(node) {
+        const player = this.scene.player;
+        if (player.isDead) return;
+        
+        const dist = Phaser.Math.Distance.Between(player.x, player.y, node.x, node.y);
+        if (dist > 400) {
+            this.scene.showFloatingText(player.x, player.y - 25, 'Terlalu jauh!', '#f39c12');
+            return;
+        }
+        
+        this.isCameraFocusedOnNode = true;
+        this.scene.cameras.main.stopFollow();
+        this.scene.cameras.main.pan(node.x, node.y, 350, 'Sine.easeInOut', true);
+        
+        this.scene.radialMenu.show(node, player, (targetNode, item) => {
+            const available = item.qty - player.getQueuedCount(targetNode, item.id);
+            if (available <= 0) {
+                this.scene.showFloatingText(player.x, player.y - 25, 'Stok sudah habis diantrikan!', '#e67e22');
+                return;
+            }
+            
+            if (targetNode.type === 'campfire') {
+                if (item.id === 'cook_meat') {
+                    const hasMeat = this.scene.inventory.hasItem('meat', 1);
+                    const hasBranch = this.scene.inventory.hasItem('branch', 1);
+                    if (!hasMeat || !hasBranch) {
+                        this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
+                        return;
+                    }
+                } else if (item.id === 'dismantle') {
+                    const hasTool = this.scene.inventory.hasItem('tool', 1);
+                    if (!hasTool) {
+                        this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Alat!', '#e74c3c');
+                        return;
+                    }
+                }
+            }
+            
+            player.enqueueGather(targetNode, item, () => {
+                if (!targetNode.active) return;
+                
+                if (targetNode.type === 'campfire') {
+                    if (item.id === 'cook_meat') {
+                        this.scene.inventory.removeItem('meat', 1);
+                        this.scene.inventory.removeItem('branch', 1);
+                        const added = this.scene.inventory.addItem('cooked_meat', 'Matang', 1);
+                        if (added) {
+                            this.scene.showFloatingText(player.x, player.y - 25, '+1 Matang', '#f1c40f');
+                        } else {
+                            this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
+                        }
+                        return;
+                    } else if (item.id === 'dismantle') {
+                        this.scene.inventory.addItem('stone', 'Batu', 1);
+                        this.scene.inventory.addItem('tool', 'Alat', 1);
+                        targetNode.isDepleted = true;
+                        targetNode.destroy();
+                        this.scene.saveGame();
+                        this.scene.radialMenu.hide();
+                        return;
+                    }
+                }
+                
+                targetNode.consumeResource(item.id);
+                const added = this.scene.inventory.addItem(item.id, item.name, 1);
+                if (added) {
+                    this.scene.showFloatingText(player.x, player.y - 25, `+1 ${item.name}`, '#2ecc71');
+                } else {
+                    this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
+                }
+            });
+        });
+    }
+
+    collectLoot(lootItem) {
+        const itemData = lootItem.itemData;
+        const success = this.scene.inventory.addItem(itemData.id, itemData.name, 1);
+        if (success) {
+            this.scene.showFloatingText(lootItem.x, lootItem.y, `+1 ${itemData.name}`, '#2ecc71');
+            lootItem.destroy();
+        }
+    }
+    
+    handleLootPickup(player, lootItem) {
+        this.collectLoot(lootItem);
+    }
+}
+
+export default InteractionSystem;
