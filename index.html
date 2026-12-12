@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Top-Down Survival</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+    <script>
+      window.addEventListener('error', function(e) {
+        const div = document.createElement('div');
+        div.style.cssText = 'position:fixed;top:0;left:0;right:0;background:rgba(180,0,0,0.95);color:#fff;padding:12px;z-index:999999;font-family:monospace;font-size:12px;white-space:pre-wrap;';
+        div.textContent = 'JS ERROR: ' + e.message + '\nFile: ' + e.filename + ':' + e.lineno;
+        document.body.appendChild(div);
+      });
+    </script>
+</head>
+<body>
+    <div id="rotate-warning" style="display: none;">
+      <div class="rotate-icon">📱 ➔ 🔄</div>
+      <h2>Mode Landscape Diperlukan</h2>
+      <p>Putar perangkat Anda atau tekan tombol di bawah ini:</p>
+      <button id="force-landscape-btn" class="action-btn-large">Buka Fullscreen Landscape ⛶</button>
+    </div>
+    <button id="fullscreen-btn" aria-label="Fullscreen">⛶</button>
+    <script type="module" src="src/main.js?v=dino2"></script>
+</body>
+</html>

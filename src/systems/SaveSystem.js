@@ -1,0 +1,45 @@
+export class SaveSystem {
+    static STORAGE_KEY = 'jurassic_survival_save_v1';
+
+    static save(data) {
+        try {
+            const saveData = {
+                hp: data.hp,
+                maxHp: data.maxHp,
+                hunger: data.hunger,
+                maxHunger: data.maxHunger,
+                harvestPower: data.harvestPower,
+                attackDamage: data.attackDamage,
+                slots: data.slots
+            };
+            localStorage.setItem(this.STORAGE_KEY, JSON.stringify(saveData));
+            return true;
+        } catch (e) {
+            console.error('SaveSystem: Failed to save', e);
+            return false;
+        }
+    }
+
+    static load() {
+        try {
+            const raw = localStorage.getItem(this.STORAGE_KEY);
+            if (!raw) return null;
+            return JSON.parse(raw);
+        } catch (e) {
+            console.error('SaveSystem: Failed to load', e);
+            return null;
+        }
+    }
+
+    static clear() {
+        try {
+            localStorage.removeItem(this.STORAGE_KEY);
+            return true;
+        } catch (e) {
+            console.error('SaveSystem: Failed to clear', e);
+            return false;
+        }
+    }
+}
+
+export default SaveSystem;

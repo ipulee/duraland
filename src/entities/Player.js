@@ -1,0 +1,486 @@
+export class Player extends Phaser.Physics.Arcade.Sprite {
+    constructor(scene, x, y) {
+        // Generate 2.5D Survivor texture if not exists
+        const textureKey = 'player_25d';
+        if (!scene.textures.exists(textureKey)) {
+            const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+            // Shadow ellipse at feet (alpha 0.35)
+            graphics.fillStyle(0x000000, 0.35);
+            graphics.fillEllipse(20, 50, 26, 10);
+            // Boots & legs (dark)
+            graphics.fillStyle(0x1a1a2e, 1);
+            graphics.fillRect(12, 38, 8, 14);  // left leg
+            graphics.fillRect(20, 38, 8, 14);  // right leg
+            graphics.fillRect(10, 36, 20, 4);  // boots base
+            // Torso - survival jacket blue (#2980b9)
+            graphics.fillStyle(0x2980b9, 1);
+            graphics.fillRect(8, 18, 24, 22);  // main torso
+            // Small brown backpack on back (right side when facing right)
+            graphics.fillStyle(0x5d4037, 1);
+            graphics.fillRect(28, 20, 8, 16);
+            graphics.fillStyle(0x4e342e, 1);
+            graphics.fillRect(29, 22, 6, 4);   // backpack flap
+            // Head - skin tone
+            graphics.fillStyle(0xf5cba7, 1);
+            graphics.fillCircle(20, 14, 10);
+            // Hair / cap (dark)
+            graphics.fillStyle(0x2c1810, 1);
+            graphics.fillEllipse(20, 8, 14, 8); // cap brim
+            graphics.fillRect(13, 6, 14, 6);    // cap crown
+            graphics.generateTexture(textureKey, 40, 56);
+            graphics.destroy();
+        }
+
+        super(scene, x, y, textureKey);
+        
+        scene.add.existing(this);
+        scene.physics.add.existing(this);
+        
+        this.setCollideWorldBounds(true);
+        // Hitbox only at feet area for 2.5D
+        this.body.setSize(22, 14);
+        this.body.setOffset(9, 38);
+        // Origin at feet (bottom center)
+        this.setOrigin(0.5, 0.88);
+        
+        this.speed = 200;
+        this.interactionRange = 60;
+        
+        // Health system
+        this.maxHp = 100;
+        this.hp = 100;
+        this.isDead = false;
+        
+        // Hunger system
+        this.maxHunger = 100;
+        this.hunger = 100;
+        
+        // Equipment system
+        this.equippedWeapon = null;
+        this.harvestPower = 1;
+        this.attackDamage = 5;
+        this.baseTint = 0x0088ff;
+        
+        // Gathering state (Durango-style)
+        this.isGathering = false;
+        this.gatherBarBg = null;
+        this.gatherBarFill = null;
+        this.gatherTween = null;
+        
+        // Auto-approach state
+        this.autoApproachTarget = null;
+        
+        // Multi-Click Gathering Queue
+        this.gatherQueue = [];        // Array of { node, resourceItem, onComplete }
+        this.activeGather = null;     // Currently executing gather task
+        this.queueIcons = [];         // GameObjects for queue icons above player
+    }
+
+    move(vector, speed) {
+        // Cancel gathering if player moves manually
+        if ((this.isGathering || this.autoApproachTarget) && (vector.x !== 0 || vector.y !== 0)) {
+            this.cancelGathering();
+        }
+        
+        if (vector.x === 0 && vector.y === 0) {
+            // PENTING: Hanya set velocity 0 jika TIDAK sedang auto-approach
+            // (agar tidak menimpa kecepatan jalan otomatis)
+            if (!this.autoApproachTarget) {
+                this.setVelocity(0, 0);
+            }
+        } else {
+            this.setVelocity(vector.x * speed, vector.y * speed);
+            // Flip character horizontally based on movement direction
+            if (vector.x < -0.1) {
+                this.setFlipX(true);
+            } else if (vector.x > 0.1) {
+                this.setFlipX(false);
+            }
+        }
+    }
+    
+    playGatherAnimation() {
+        // Quick rotation and position tweak as visual feedback
+        this.scene.tweens.add({
+            targets: this,
+            angle: 30,
+            x: this.x + 5,
+            duration: 75,
+            yoyo: true,
+            ease: 'Power2',
+            onComplete: () => {
+                this.angle = 0;
+            }
+        });
+        
+        // Also flash white briefly
+        this.scene.tweens.add({
+            targets: this,
+            tint: 0xffffff,
+            duration: 75,
+            yoyo: true,
+            ease: 'Power2'
+        });
+    }
+    
+    takeDamage(amount) {
+        if (this.isDead) return;
+        
+        // Cancel gathering if damaged
+        if (this.isGathering) {
+            this.cancelGathering();
+        }
+        
+        this.hp = Math.max(0, this.hp - amount);
+        
+        // Flash alpha for Canvas2D
+        this.setAlpha(0.3);
+        this.scene.time.delayedCall(120, () => {
+            if (this.active) {
+                this.setAlpha(1);
+            }
+        });
+        
+        // Check death
+        if (this.hp <= 0) {
+            this.hp = 0;
+            this.isDead = true;
+            this.setVelocity(0, 0);
+            if (this.scene.onPlayerDeath) {
+                this.scene.onPlayerDeath();
+            }
+        }
+        
+        // Emit event for health bar update
+        this.scene.events.emit('player-health-changed', this.hp, this.maxHp);
+    }
+    
+    die() {
+        this.isDead = true;
+        this.setVelocity(0, 0);
+        this.setTint(0x333333);
+        // Could add death animation here
+        this.scene.events.emit('player-died');
+    }
+    
+    attack(targetDino) {
+        if (this.isDead) return;
+        
+        // Quick attack animation - lunge forward and back
+        const originalX = this.x;
+        const originalY = this.y;
+        const directionX = targetDino.x > this.x ? 1 : -1;
+        const directionY = targetDino.y > this.y ? 1 : -1;
+        
+        this.scene.tweens.add({
+            targets: this,
+            x: this.x + directionX * 10,
+            y: this.y + directionY * 10,
+            duration: 80,
+            yoyo: true,
+            ease: 'Power2',
+            onComplete: () => {
+                this.x = originalX;
+                this.y = originalY;
+            }
+        });
+        
+        // Flash white during attack
+        this.scene.tweens.add({
+            targets: this,
+            tint: 0xffffff,
+            duration: 80,
+            yoyo: true,
+            ease: 'Power2'
+        });
+        
+        // Deal damage to dinosaur using current attackDamage
+        targetDino.takeDamage(this.attackDamage);
+    }
+    
+    equip(gearId) {
+        if (gearId === 'stone_spear') {
+            this.equippedWeapon = 'stone_spear';
+            this.attackDamage = 15;
+            this.setTint(0xffaa00); // Orange tint for spear
+        } else if (gearId === 'stone_axe') {
+            this.equippedWeapon = 'stone_axe';
+            this.harvestPower = 2;
+            this.setTint(0x00ffaa); // Teal tint for axe
+        }
+    }
+    
+    heal(amount) {
+        if (this.isDead) return;
+        
+        this.hp = Math.min(this.maxHp, this.hp + amount);
+        
+        // Floating text for heal
+        if (this.scene.showFloatingText) {
+            this.scene.showFloatingText(this.x, this.y - 20, '+' + amount + ' HP', '#2ecc71');
+        }
+        
+        // Emit event for health bar update
+        this.scene.events.emit('player-health-changed', this.hp, this.maxHp);
+    }
+    
+    eat(amount) {
+        if (this.isDead) return;
+        
+        this.hunger = Math.min(this.maxHunger, this.hunger + amount);
+        
+        // Floating text for hunger
+        if (this.scene.showFloatingText) {
+            this.scene.showFloatingText(this.x, this.y - 20, '+' + amount + ' Lapar', '#f39c12');
+        }
+        
+        // Emit event for health bar update (includes hunger)
+        this.scene.events.emit('player-health-changed', this.hp, this.maxHp, this.hunger, this.maxHunger);
+    }
+
+    respawn(x, y) {
+        this.setPosition(x, y);
+        this.hp = this.maxHp;
+        this.hunger = this.maxHunger;
+        this.isDead = false;
+        this.clearTint();
+        this.setAlpha(1);
+    }
+    
+    // Get count of queued gathers for a specific node and resource
+    getQueuedCount(node, resourceId) {
+        let count = 0;
+        
+        // Count in queue
+        for (const task of this.gatherQueue) {
+            if (task.node === node && task.resourceItem.id === resourceId) {
+                count++;
+            }
+        }
+        
+        // Count active gather if same node and resource
+        if (this.activeGather && 
+            this.activeGather.node === node && 
+            this.activeGather.resourceItem.id === resourceId) {
+            count++;
+        }
+        
+        return count;
+    }
+    
+    // Add a gather task to the queue
+    enqueueGather(node, resourceItem, onComplete) {
+        this.gatherQueue.push({ node, resourceItem, onComplete });
+        
+        // Hitung jarak ke node
+        const dist = Phaser.Math.Distance.Between(this.x, this.y, node.x, node.y);
+        
+        if (dist > 80) {
+            // Jauh: set auto-approach target, JANGAN panggil processNextGather() dulu
+            this.autoApproachTarget = node;
+            this.renderQueueIcons(); // ikon antrian langsung muncul saat berjalan
+        } else {
+            // Dekat: langsung proses
+            this.autoApproachTarget = null;
+            this.renderQueueIcons();
+            if (!this.isGathering) {
+                this.processNextGather();
+            }
+        }
+    }
+    
+    // Process the next gather task in queue
+    processNextGather() {
+        // BARIS PERTAMA WAJIB: bersihkan bar lama sebelum membuat bar baru atau sebelum selesai
+        this.cleanupGatherBar();
+        
+        if (this.gatherQueue.length === 0) {
+            this.isGathering = false;
+            this.activeGather = null;
+            this.cleanupQueueIcons();
+            return;
+        }
+        
+        const nextTask = this.gatherQueue.shift();
+        
+        // Validate node still exists and not depleted
+        if (!nextTask.node || !nextTask.node.active || nextTask.node.isDepleted) {
+            this.gatherQueue = [];
+            this.cleanupGatherUI();
+            return;
+        }
+        
+        // Check specific resource still has stock
+        const res = nextTask.node.resources.find(r => r.id === nextTask.resourceItem.id);
+        if (!res || res.qty <= 0) {
+            // Skip to next in queue
+            this.processNextGather();
+            return;
+        }
+        
+        this.isGathering = true;
+        this.activeGather = nextTask;
+        this.setVelocity(0, 0);
+        
+        // Update queue icons (active + remaining)
+        this.renderQueueIcons();
+        
+        // Calculate duration (Stone Axe gives 35% speed boost = 0.65x time)
+        const duration = this.harvestPower > 1 ? Math.round(nextTask.resourceItem.time * 0.65) : nextTask.resourceItem.time;
+        
+        // Create progress bar above player head (adjusted for 56px height, origin at feet)
+        this.gatherBarBg = this.scene.add.rectangle(this.x, this.y - 62, 48, 8, 0x000000, 0.8)
+            .setStrokeStyle(1, 0xffffff)
+            .setDepth(1600);
+        
+        this.gatherBarFill = this.scene.add.rectangle(this.x - 22, this.y - 62, 44, 4, 0x2ecc71, 1)
+            .setOrigin(0, 0.5)
+            .setScale(0, 1)
+            .setDepth(1601);
+        
+        // Animate progress bar
+        this.gatherTween = this.scene.tweens.add({
+            targets: this.gatherBarFill,
+            scaleX: 1,
+            duration: duration,
+            ease: 'Linear',
+            onComplete: () => {
+                if (this.isGathering) {
+                    // Execute the completion callback
+                    nextTask.onComplete();
+                    this.activeGather = null;
+                    // Process next in queue automatically
+                    this.processNextGather();
+                }
+            }
+        });
+    }
+    
+    // Render queue icons above player head
+    renderQueueIcons() {
+        // Clean up old icons
+        for (const el of this.queueIcons) {
+            if (el && el.destroy) el.destroy();
+        }
+        this.queueIcons = [];
+        
+        // Build display list: active gather first, then queue
+        const displayList = [];
+        if (this.activeGather) {
+            displayList.push(this.activeGather);
+        }
+        for (const task of this.gatherQueue) {
+            displayList.push(task);
+        }
+        
+        if (displayList.length === 0) return;
+        
+        // Render horizontal row of small circles (adjusted for 56px height, origin at feet)
+        const iconRadius = 9;
+        const spacing = 22;
+        const startX = this.x - (displayList.length - 1) * spacing / 2;
+        const yPos = this.y - 78;
+        
+        for (let i = 0; i < displayList.length; i++) {
+            const task = displayList[i];
+            const item = task.resourceItem;
+            const iconX = startX + i * spacing;
+            
+            // Circle background
+            const circle = this.scene.add.circle(iconX, yPos, iconRadius, item.color, 1)
+                .setStrokeStyle(1.5, 0xffffff)
+                .setDepth(1602);
+            
+            // First letter of item name
+            const letter = item.name.charAt(0).toUpperCase();
+            const text = this.scene.add.text(iconX, yPos, letter, {
+                fontSize: '8px',
+                fontStyle: 'bold',
+                fill: '#ffffff',
+                stroke: '#000000',
+                strokeThickness: 2
+            }).setOrigin(0.5).setDepth(1603);
+            
+            this.queueIcons.push(circle, text);
+        }
+    }
+    
+    // Auto-approach: jalan otomatis menuju node target
+    updateAutoApproach() {
+        if (!this.autoApproachTarget) return;
+        
+        // Validasi target masih ada
+        if (this.isDead || !this.autoApproachTarget.active || this.autoApproachTarget.isDepleted) {
+            this.cancelGathering();
+            return;
+        }
+        
+        const dist = Phaser.Math.Distance.Between(this.x, this.y, this.autoApproachTarget.x, this.autoApproachTarget.y);
+        
+        if (dist <= 75) {
+            // Sudah sampai!
+            this.setVelocity(0, 0);
+            this.autoApproachTarget = null;
+            if (!this.isGathering && this.gatherQueue.length > 0) {
+                this.processNextGather();
+            }
+        } else {
+            // Gerakkan player mendekati node
+            this.scene.physics.moveToObject(this, this.autoApproachTarget, 200);
+            
+            // Update posisi ikon-ikon mengikuti player agar tidak tertinggal (adjusted for 56px height)
+            const yPos = this.y - 78;
+            for (let i = 0; i < this.queueIcons.length; i += 2) {
+                if (this.queueIcons[i] && this.queueIcons[i].setPosition) {
+                    const iconX = this.x - (this.queueIcons.length / 2 - 1) * 22 + (i / 2) * 22;
+                    this.queueIcons[i].setPosition(iconX, yPos);
+                    if (this.queueIcons[i + 1] && this.queueIcons[i + 1].setPosition) {
+                        this.queueIcons[i + 1].setPosition(iconX, yPos);
+                    }
+                }
+            }
+        }
+    }
+    
+    cancelGathering() {
+        if (!this.isGathering && this.gatherQueue.length === 0 && !this.autoApproachTarget) return;
+        
+        this.isGathering = false;
+        this.autoApproachTarget = null;
+        this.gatherQueue = [];
+        this.activeGather = null;
+        this.cleanupGatherUI();
+        
+        // Show cancelled text
+        if (this.scene.showFloatingText) {
+            this.scene.showFloatingText(this.x, this.y - 25, 'Dibatalkan', '#e67e22');
+        }
+    }
+    
+    cleanupGatherBar() {
+        if (this.gatherTween) {
+            this.gatherTween.stop();
+            this.gatherTween = null;
+        }
+        if (this.gatherBarBg) {
+            this.gatherBarBg.destroy();
+            this.gatherBarBg = null;
+        }
+        if (this.gatherBarFill) {
+            this.gatherBarFill.destroy();
+            this.gatherBarFill = null;
+        }
+    }
+    
+    cleanupQueueIcons() {
+        for (const el of this.queueIcons) {
+            if (el && el.destroy) el.destroy();
+        }
+        this.queueIcons = [];
+    }
+    
+    cleanupGatherUI() {
+        this.cleanupGatherBar();
+        this.cleanupQueueIcons();
+    }
+}
