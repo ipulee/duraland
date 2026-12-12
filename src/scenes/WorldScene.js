@@ -1,11 +1,11 @@
-import { Player } from '../entities/Player.js?v=surv14g';
+import { Player } from '../entities/Player.js?v=surv15d';
 import Dinosaur from '../entities/Dinosaur.js?v=combat12';
 import { VirtualJoystick } from '../ui/VirtualJoystick.js?v=ldoe1';
 import { ActionButton } from '../ui/ActionButton.js?v=ldoe1';
 import { ResourceNode } from '../entities/ResourceNode.js?v=ldoe1';
 import { Inventory } from '../systems/Inventory.js?v=surv14';
 import { InventoryHUD } from '../ui/InventoryHUD.js?v=surv14';
-import { HealthBar } from '../ui/HealthBar.js?v=surv14';
+import { HealthBar } from '../ui/HealthBar.js?v=surv15b';
 import LootItem from '../entities/LootItem.js?v=ldoe1';
 import { CraftingUI } from '../ui/CraftingUI.js?v=camp14';
 import { CraftingSystem } from '../systems/CraftingSystem.js?v=ldoe1';
@@ -642,6 +642,10 @@ export class WorldScene extends Phaser.Scene {
             // Y-DEPTH SORTING: Dynamic depth based on Y position (scale: 10 + y * 0.1)
             // Ensures entities render behind/above each other correctly (HUD depth >= 1000)
             this.player.setDepth(10 + this.player.y * 0.1);
+            // Update weapon sprite position / visibility each frame
+            if (this.player.updateWeaponVisual) {
+                this.player.updateWeaponVisual();
+            }
             
             if (this.dinoGroup) {
                 const dinos = this.dinoGroup.getChildren();

@@ -31,7 +31,37 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             graphics.destroy();
         }
 
+        // Pre‑bake gear textures if they don't exist yet
+        if (!scene.textures.exists('gear_axe')) {
+            const g = scene.make.graphics({ x: 0, y: 0, add: false });
+            // Brown wooden handle (diagonal)
+            g.fillStyle(0x8b4513, 1);
+            g.fillRect(4, 12, 12, 4);
+            // Gray stone axe head
+            g.fillStyle(0x808080, 1);
+            g.fillRect(12, 8, 6, 8);
+            g.generateTexture('gear_axe', 20, 20);
+            g.destroy();
+        }
+        if (!scene.textures.exists('gear_spear')) {
+            const g2 = scene.make.graphics({ x: 0, y: 0, add: false });
+            // Brown wooden shaft
+            g2.fillStyle(0x8b4513, 1);
+            g2.fillRect(0, 4, 32, 2);
+            // Light gray spear tip
+            g2.fillStyle(0xd3d3d3, 1);
+            g2.fillTriangle(30, 0, 32, 5, 30, 10);
+            g2.generateTexture('gear_spear', 32, 10);
+            g2.destroy();
+        }
+
         super(scene, x, y, textureKey);
+        
+        // Weapon sprite (hidden by default)
+        this.weaponSprite = scene.add.image(x, y - 22, 'gear_spear')
+            .setDepth(this.depth + 0.5)
+            .setVisible(false);
+        this.isSwinging = false;
         
         scene.add.existing(this);
         scene.physics.add.existing(this);
@@ -166,34 +196,32 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     attack(targetDino) {
         if (this.isDead) return;
         
-        // Quick attack animation - lunge forward and back
-        const originalX = this.x;
-        const originalY = this.y;
-        const directionX = targetDino.x > this.x ? 1 : -1;
-        const directionY = targetDino.y > this.y ? 1 : -1;
-        
-        this.scene.tweens.add({
-            targets: this,
-            x: this.x + directionX * 10,
-            y: this.y + directionY * 10,
-            duration: 80,
-            yoyo: true,
-            ease: 'Power2',
-            onComplete: () => {
-                this.x = originalX;
-                this.y = originalY;
-            }
-        });
-        
-        // Flash white during attack
-        this.scene.tweens.add({
-            targets: this,
-            tint: 0xffffff,
-            duration: 80,
-            yoyo: true,
-            ease: 'Power2'
-        });
-        
+        // Weapon swing animation
+        if (this.weaponSprite) {
+            this.isSwinging = true;
+            const dir = this.flipX ? -1 : 1;
+            this.weaponSprite.setVisible(true);
+            this.weaponSprite.setPosition(this.x + dir * 14, this.y - 22);
+            this.weaponSprite.setAngle(0);
+            if (this._weaponTween) this._weaponTween.stop();
+            this._weaponTween = this.scene.tweens.add({
+                targets: this.weaponSprite,
+                x: this.x + dir * 32,
+                angle: dir * 35,
+                scaleX: 1.25,
+                scaleY: 1.25,
+                duration: 120,
+                yoyo: true,
+                onComplete: () => {
+                    this.isSwinging = false;
+                    if (this.weaponSprite && this.weaponSprite.active) {
+                        this.weaponSprite.setAngle(0);
+                        this.weaponSprite.setScale(1);
+                    }
+                }
+            });
+        }
+
         // Deal damage to dinosaur using current attackDamage
         targetDino.takeDamage(this.attackDamage);
     }
@@ -208,6 +236,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             this.harvestPower = 2;
             this.setTint(0x00ffaa); // Teal tint for axe
         }
+        // Refresh weapon sprite according to new equipment
+        this.updateWeaponVisual();
     }
     
     heal(amount) {
@@ -236,6 +266,28 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         
         // Emit event for health bar update (includes hunger)
         this.scene.events.emit('player-health-changed', this.hp, this.maxHp, this.hunger, this.maxHunger);
+    }
+
+    // Update weapon sprite visibility / texture based on current equipment
+    updateWeaponVisual() {
+        if (this.isDead) {
+            this.weaponSprite.setVisible(false);
+            return;
+        }
+        if (this.attackDamage > 5) {
+            this.weaponSprite.setTexture('gear_spear');
+            this.weaponSprite.setVisible(true);
+        } else if (this.harvestPower > 1) {
+            this.weaponSprite.setTexture('gear_axe');
+            this.weaponSprite.setVisible(true);
+        } else {
+            this.weaponSprite.setVisible(false);
+            return;
+        }
+        if (this.isSwinging) return;
+        this.weaponSprite.setPosition(this.x + (this.flipX ? -14 : 14), this.y - 22);
+        this.weaponSprite.setFlipX(this.flipX);
+        this.weaponSprite.setDepth(this.depth + 0.5);
     }
 
     respawn(x, y) {

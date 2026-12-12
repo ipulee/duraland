@@ -51,8 +51,8 @@ export class HealthBar {
             .setOrigin(0, 0.5)
             .setScrollFactor(0)
             .setDepth(1001);
-        this.gearText = scene.add.text(20, 52, 'Gear: -', { fontSize: '10px', fill: '#bdc3c7' }).setScrollFactor(0).setDepth(1000);
-        this.dayText = scene.add.text(20, 66, 'Hari 1 - Siang', { fontSize: '11px', fontStyle: 'bold', fill: '#f1c40f' }).setScrollFactor(0).setDepth(1000);
+        this.gearText = scene.add.text(48, 50, 'Gear: -', { fontSize: '11px', fontStyle: 'bold', fill: '#ecf0f1' }).setScrollFactor(0).setDepth(1000);
+        this.dayText = scene.add.text(48, 65, 'Hari 1 - Siang', { fontSize: '11px', fontStyle: 'bold', fill: '#f1c40f' }).setScrollFactor(0).setDepth(1000);
     }
     
     setValue(hp, maxHp, hunger = 100, maxHunger = 100) {
