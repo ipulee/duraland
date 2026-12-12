@@ -256,6 +256,9 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                     this.hasHitDuringDash = true;
                     if (typeof player.takeDamage === 'function') {
                         player.takeDamage(this.attackDamage);
+                        if (this.scene.cameras && this.scene.cameras.main) {
+                            this.scene.cameras.main.shake(120, 0.005);
+                        }
                     }
                     if (this.scene.healthBar) {
                         this.scene.healthBar.setValue(player.hp, player.maxHp);
@@ -390,6 +393,9 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                 // Player hit!
                 if (typeof player.takeDamage === 'function') {
                     player.takeDamage(this.attackDamage);
+                    if (this.scene.cameras && this.scene.cameras.main) {
+                        this.scene.cameras.main.shake(120, 0.005);
+                    }
                 }
                 if (this.scene.healthBar) {
                     this.scene.healthBar.setValue(player.hp, player.maxHp);
@@ -477,18 +483,33 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
     }
     
     die() {
-        // Cleanup AoE indicators before destroying
         this.cleanupAoE();
-        
-        // Drop meat based on species
-        for (let i = 0; i < this.meatDropCount; i++) {
-            const offsetX = Phaser.Math.Between(-20, 20);
-            const offsetY = Phaser.Math.Between(-20, 20);
-            // Emit event for loot drop - scene will handle creating LootItem
-            this.scene.events.emit('dino-died', this.x + offsetX, this.y + offsetY, { id: 'meat', name: 'Daging', type: 'food' });
-        }
-        
-        this.destroy();
+        this.setVelocity(0, 0);
+        if (this.body) this.body.enable = false; // Matikan fisik agar tidak menabrak player saat sekarat
+
+        this.scene.tweens.add({
+          targets: this,
+          scaleY: 0.15,
+          scaleX: 1.25,
+          alpha: 0,
+          duration: 320,
+          ease: 'Power2',
+          onComplete: () => {
+            // Drop daging setelah animasi roboh selesai
+            const dropCount = this.meatDropCount || 1;
+            for (let i = 0; i < dropCount; i++) {
+              const ox = (Math.random() - 0.5) * 20;
+              const oy = (Math.random() - 0.5) * 20;
+              if (this.scene.lootGroup) {
+                const loot = new (this.scene.LootItem || this.scene.lootGroup.classType)(
+                  this.scene, this.x + ox, this.y + oy, { id: 'meat', name: 'Daging' }
+                );
+                this.scene.lootGroup.add(loot);
+              }
+            }
+            this.destroy();
+          }
+        });
     }
     
     canAttack() {

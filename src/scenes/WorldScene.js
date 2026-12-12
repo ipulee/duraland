@@ -1,5 +1,5 @@
 import { Player } from '../entities/Player.js?v=surv15d';
-import Dinosaur from '../entities/Dinosaur.js?v=combat12';
+import Dinosaur from '../entities/Dinosaur.js?v=polish16';
 import { VirtualJoystick } from '../ui/VirtualJoystick.js?v=ldoe1';
 import { ActionButton } from '../ui/ActionButton.js?v=ldoe1';
 import { ResourceNode } from '../entities/ResourceNode.js?v=ldoe1';
@@ -131,6 +131,11 @@ export class WorldScene extends Phaser.Scene {
             this.dayCycleDuration = 60000;
             this.lastDayTickTime = 0;
             this.nightOverlay = this.add.rectangle(480, 270, 960, 540, 0x090e24, 1).setScrollFactor(0).setDepth(900).setAlpha(0);
+            this.dangerOverlay = this.add.rectangle(480, 270, 960, 540, 0xc0392b, 1).setScrollFactor(0).setDepth(950).setAlpha(0);
+            if (this.player && this.player.body) {
+                this.player.body.setSize(18, 10);
+                this.player.body.setOffset(11, 42);
+            }
             this.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
             
             // Apply saved data or defaults
@@ -695,6 +700,12 @@ export class WorldScene extends Phaser.Scene {
                 this.healthBar.setDayInfo(this.dayCount, p >= 0.58);
                 this.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
                 this.structuresGroup.getChildren().forEach(s => { if (s.setNightIntensity) s.setNightIntensity(nf); });
+                if (!this.player.isDead && (this.player.hp <= 25 || this.player.hunger === 0)) {
+                    const pulse = 0.14 + Math.sin(time * 0.007) * 0.09;
+                    this.dangerOverlay.setAlpha(pulse);
+                } else {
+                    this.dangerOverlay.setAlpha(0);
+                }
             }
 
             // Magnet loot
