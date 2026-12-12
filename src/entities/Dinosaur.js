@@ -1,3 +1,4 @@
+import LootItem from './LootItem.js';
 export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, species = 'raptor') {
         // Generate 2.5D Raptor texture if not exists
@@ -487,28 +488,39 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         this.setVelocity(0, 0);
         if (this.body) this.body.enable = false; // Matikan fisik agar tidak menabrak player saat sekarat
 
-        this.scene.tweens.add({
-          targets: this,
-          scaleY: 0.15,
-          scaleX: 1.25,
-          alpha: 0,
-          duration: 320,
-          ease: 'Power2',
-          onComplete: () => {
-            // Drop daging setelah animasi roboh selesai
-            const dropCount = this.meatDropCount || 1;
-            for (let i = 0; i < dropCount; i++) {
-              const ox = (Math.random() - 0.5) * 20;
-              const oy = (Math.random() - 0.5) * 20;
-              if (this.scene.lootGroup) {
-                const loot = new (this.scene.LootItem || this.scene.lootGroup.classType)(
-                  this.scene, this.x + ox, this.y + oy, { id: 'meat', name: 'Daging' }
-                );
-                this.scene.lootGroup.add(loot);
-              }
-            }
+        const currentScene = this.scene;
+        const deathX = this.x;
+        const deathY = this.y;
+        const dropCount = this.meatDropCount || 1;
+
+        if (!currentScene) {
             this.destroy();
-          }
+            return;
+        }
+
+        currentScene.tweens.add({
+            targets: this,
+            scaleY: 0.15,
+            scaleX: 1.25,
+            alpha: 0,
+            duration: 320,
+            ease: 'Power2',
+            onComplete: () => {
+                if (currentScene && currentScene.lootGroup) {
+                    for (let i = 0; i < dropCount; i++) {
+                        const ox = (Math.random() - 0.5) * 20;
+                        const oy = (Math.random() - 0.5) * 20;
+                        const loot = new LootItem(
+                            currentScene,
+                            deathX + ox,
+                            deathY + oy,
+                            { id: 'meat', name: 'Daging' }
+                        );
+                        currentScene.lootGroup.add(loot);
+                    }
+                }
+                this.destroy();
+            }
         });
     }
     

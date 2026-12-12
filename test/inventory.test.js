@@ -1,0 +1,55 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { Inventory } from '../src/systems/Inventory.js';
+
+describe('Inventory System Unit Tests', () => {
+    it('harus berhasil menambahkan item ke slot baru', () => {
+        const inv = new Inventory(10);
+        const success = inv.addItem('branch', 'Ranting', 5);
+        assert.equal(success, true);
+        assert.equal(inv.slots[0].id, 'branch');
+        assert.equal(inv.slots[0].count, 5);
+    });
+
+    it('harus menumpuk item (stack) hingga batas maksimum 50', () => {
+        const inv = new Inventory(10);
+        inv.addItem('stone', 'Batu', 40);
+        inv.addItem('stone', 'Batu', 15); // Total 55: slot pertama jadi 50, slot kedua jadi 5
+
+        assert.equal(inv.slots[0].count, 50);
+        assert.equal(inv.slots[1].count, 5);
+        assert.equal(inv.hasItem('stone', 55), true);
+    });
+
+    it('harus menolak secara ATOMIC jika tas penuh tanpa mengubah data slot', () => {
+        const inv = new Inventory(2); // Tas kecil hanya 2 slot
+        inv.addItem('branch', 'Ranting', 50); // Slot 0 penuh
+        inv.addItem('leaf', 'Daun', 50);     // Slot 1 penuh (Tas 100% penuh)
+
+        // Coba masukkan item ketiga (harus ditolak atomic)
+        const success = inv.addItem('stone', 'Batu', 1);
+        assert.equal(success, false);
+        assert.equal(inv.slots[0].id, 'branch');
+        assert.equal(inv.slots[1].id, 'leaf');
+    });
+
+    it('harus menghapus item secara akurat dengan removeItem', () => {
+        const inv = new Inventory(10);
+        inv.addItem('branch', 'Ranting', 10);
+        const removed = inv.removeItem('branch', 4);
+
+        assert.equal(removed, true);
+        assert.equal(inv.slots[0].count, 6);
+        assert.equal(inv.hasItem('branch', 6), true);
+        assert.equal(inv.hasItem('branch', 7), false);
+    });
+
+    it('harus mengosongkan slot menjadi null jika seluruh item habis dihapus', () => {
+        const inv = new Inventory(10);
+        inv.addItem('flint', 'Flint', 3);
+        inv.removeItem('flint', 3);
+
+        assert.equal(inv.slots[0], null);
+        assert.equal(inv.hasItem('flint', 1), false);
+    });
+});

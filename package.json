@@ -1,0 +1,14 @@
+{
+  "name": "jurassic-survival-2d",
+  "version": "1.0.0",
+  "description": "2D Top-Down Survival Action RPG berbasis Phaser 3",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "serve": "npx serve -l 8000 .",
+    "test": "node --test test/**/*.test.js"
+  },
+  "keywords": ["phaser3", "survival", "game"],
+  "author": "",
+  "license": "MIT"
+}

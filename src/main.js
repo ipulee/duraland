@@ -1,4 +1,5 @@
-import { WorldScene } from './scenes/WorldScene.js?v=dino2';
+import BootScene from './scenes/BootScene.js';
+import { WorldScene } from './scenes/WorldScene.js';
 
 // Utility functions for fullscreen and orientation handling
 async function enterLandscapeFullscreen() {
@@ -48,7 +49,7 @@ const config = {
         }
     },
     disableContextMenu: true,
-    scene: [WorldScene]
+    scene: [BootScene, WorldScene]
 };
 
 const game = new Phaser.Game(config);

@@ -1,18 +1,21 @@
-import { Player } from '../entities/Player.js?v=surv15d';
-import Dinosaur from '../entities/Dinosaur.js?v=polish16';
-import { VirtualJoystick } from '../ui/VirtualJoystick.js?v=ldoe1';
-import { ActionButton } from '../ui/ActionButton.js?v=ldoe1';
-import { ResourceNode } from '../entities/ResourceNode.js?v=ldoe1';
-import { Inventory } from '../systems/Inventory.js?v=surv14';
-import { InventoryHUD } from '../ui/InventoryHUD.js?v=surv14';
-import { HealthBar } from '../ui/HealthBar.js?v=surv15b';
-import LootItem from '../entities/LootItem.js?v=ldoe1';
-import { CraftingUI } from '../ui/CraftingUI.js?v=camp14';
-import { CraftingSystem } from '../systems/CraftingSystem.js?v=ldoe1';
-import { GameOverUI } from '../ui/GameOverUI.js?v=ldoe1';
-import { RadialMenu } from '../ui/RadialMenu.js?v=ldoe1';
-import { SaveSystem } from '../systems/SaveSystem.js?v=surv14';
-import { Campfire } from '../entities/Campfire.js?v=surv14g';
+import { Player } from '../entities/Player.js';
+import Dinosaur from '../entities/Dinosaur.js';
+import { VirtualJoystick } from '../ui/VirtualJoystick.js';
+import { ActionButton } from '../ui/ActionButton.js';
+import { ResourceNode } from '../entities/ResourceNode.js';
+import { Inventory } from '../systems/Inventory.js';
+import { InventoryHUD } from '../ui/InventoryHUD.js';
+import { HealthBar } from '../ui/HealthBar.js';
+import LootItem from '../entities/LootItem.js';
+import { CraftingUI } from '../ui/CraftingUI.js';
+import { CraftingSystem } from '../systems/CraftingSystem.js';
+import { GameOverUI } from '../ui/GameOverUI.js';
+import { RadialMenu } from '../ui/RadialMenu.js';
+import { SaveSystem } from '../systems/SaveSystem.js';
+import { Campfire } from '../entities/Campfire.js';
+import { PoolManager } from '../systems/PoolManager.js';
+import { TimeCycleSystem } from '../systems/TimeCycleSystem.js';
+import { SpawningSystem } from '../systems/SpawningSystem.js';
 
 export class WorldScene extends Phaser.Scene {
     constructor() {
@@ -87,6 +90,7 @@ export class WorldScene extends Phaser.Scene {
 
             // 2. Initialize inventory system
             this.inventory = new Inventory(10);
+            this.poolManager = new PoolManager(this);
 
             // 3. Initialize HUD
             this.hud = new InventoryHUD(this, this.inventory, (slotItem, index) => {
@@ -126,11 +130,7 @@ export class WorldScene extends Phaser.Scene {
             
             // 4. Initialize Health Bar
             this.healthBar = new HealthBar(this);
-            this.dayCount = (saved && saved.dayCount) ? saved.dayCount : 1;
-            this.dayTimerMs = (saved && saved.dayTimerMs) ? saved.dayTimerMs : 0;
-            this.dayCycleDuration = 60000;
-            this.lastDayTickTime = 0;
-            this.nightOverlay = this.add.rectangle(480, 270, 960, 540, 0x090e24, 1).setScrollFactor(0).setDepth(900).setAlpha(0);
+            this.timeCycle = new TimeCycleSystem(this, saved?.dayCount, saved?.dayTimerMs);
             this.dangerOverlay = this.add.rectangle(480, 270, 960, 540, 0xc0392b, 1).setScrollFactor(0).setDepth(950).setAlpha(0);
             if (this.player && this.player.body) {
                 this.player.body.setSize(18, 10);
@@ -174,9 +174,6 @@ export class WorldScene extends Phaser.Scene {
                 this.healthBar.setValue(currentHp, maxHp, hunger ?? this.player.hunger, maxHunger ?? this.player.maxHunger);
             });
             
-            // 4. Create resource nodes group and loot group
-            this.spawnResourceNodes();
-            
             this.lootGroup = this.physics.add.group({
                 classType: LootItem,
                 runChildUpdate: true
@@ -191,7 +188,7 @@ export class WorldScene extends Phaser.Scene {
             });
             
             // Spawn dinosaurs
-            this.spawnDinosaurs();
+            // Dinosaur spawning is now handled by SpawningSystem
             
             // Register colliders and overlap after groups are ready
             this.physics.add.collider(this.player, this.resourceNodes);
@@ -200,6 +197,9 @@ export class WorldScene extends Phaser.Scene {
             this.physics.add.collider(this.dinoGroup, this.resourceNodes);
             this.physics.add.collider(this.dinoGroup, this.structuresGroup);
             this.physics.add.overlap(this.player, this.lootGroup, this.handleLootPickup, null, this);
+            // Initialize SpawningSystem after all physics groups and colliders are set up
+            this.spawningSystem = new SpawningSystem(this);
+            this.spawningSystem.spawnInitialWorld();
             
             // Listen for dino death to spawn loot
             this.events.on('dino-died', (x, y, itemData) => {
@@ -316,7 +316,18 @@ export class WorldScene extends Phaser.Scene {
         const now = this.time.now;
         if (now - this.lastAutoSave < 10000) return; // Throttle to 10 seconds
         this.lastAutoSave = now;
-        
+
+        // Serialize active campfires for persistence
+        const campfiresData = [];
+        if (this.structuresGroup) {
+            this.structuresGroup.getChildren().forEach(s => {
+                if (s.active && !s.isDepleted && s.type === 'campfire') {
+                    campfiresData.push({ x: s.x, y: s.y });
+                }
+            });
+        }
+
+        const timeData = this.timeCycle ? this.timeCycle.getSaveData() : { dayCount: 1, dayTimerMs: 0 };
         SaveSystem.save({
             hp: this.player.hp,
             maxHp: this.player.maxHp,
@@ -325,8 +336,9 @@ export class WorldScene extends Phaser.Scene {
             harvestPower: this.player.harvestPower,
             attackDamage: this.player.attackDamage,
             slots: this.inventory.slots,
-            dayCount: this.dayCount,
-            dayTimerMs: this.dayTimerMs
+            dayCount: timeData.dayCount,
+            dayTimerMs: timeData.dayTimerMs,
+            campfires: campfiresData
         });
     }
     
@@ -683,30 +695,7 @@ export class WorldScene extends Phaser.Scene {
                 this.player.updateAutoApproach();
             }
 
-            // Day progression
-            this.dayTimerMs += (delta || 16.6);
-            if (this.dayTimerMs >= this.dayCycleDuration) {
-                this.dayTimerMs -= this.dayCycleDuration;
-                this.dayCount += 1;
-            }
-            if (time > this.lastDayTickTime + 400) {
-                this.lastDayTickTime = time;
-                const p = this.dayTimerMs / this.dayCycleDuration;
-                let nf = 0;
-                if (p >= 0.50 && p < 0.65) nf = (p - 0.50) / 0.15;
-                else if (p >= 0.65 && p < 0.90) nf = 1;
-                else if (p >= 0.90) nf = (1.0 - p) / 0.10;
-                this.nightOverlay.setAlpha(nf * 0.48);
-                this.healthBar.setDayInfo(this.dayCount, p >= 0.58);
-                this.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
-                this.structuresGroup.getChildren().forEach(s => { if (s.setNightIntensity) s.setNightIntensity(nf); });
-                if (!this.player.isDead && (this.player.hp <= 25 || this.player.hunger === 0)) {
-                    const pulse = 0.14 + Math.sin(time * 0.007) * 0.09;
-                    this.dangerOverlay.setAlpha(pulse);
-                } else {
-                    this.dangerOverlay.setAlpha(0);
-                }
-            }
+            if (this.timeCycle) this.timeCycle.update(delta, time);
 
             // Magnet loot
             if (this.lootGroup && this.lootGroup.getLength() > 0) {
@@ -775,10 +764,9 @@ export class WorldScene extends Phaser.Scene {
                 }
             }
 
-            // Ecosystem Respawner - check every 10 seconds
-            if (time > this.lastRespawnCheck + 10000) {
-                this.lastRespawnCheck = time;
-                this.checkAndRespawnEntities();
+            // Ecosystem Respawner - delegated to SpawningSystem
+            if (this.spawningSystem) {
+                this.spawningSystem.update(time);
             }
 
             // HUNGER DRAIN - every 4 seconds
@@ -841,23 +829,9 @@ export class WorldScene extends Phaser.Scene {
 
     // Floating Combat Text Helper
     showFloatingText(x, y, message, color = '#ffffff') {
-        const txt = this.add.text(x, y - 15, message, {
-            fontSize: '13px',
-            fill: color,
-            fontStyle: 'bold',
-            stroke: '#000000',
-            strokeThickness: 3
-        }).setOrigin(0.5).setDepth(1500);
-
-        this.tweens.add({
-            targets: txt,
-            y: y - 40,
-            alpha: { value: 0, ease: 'Expo.easeIn' },
-            duration: 1500,
-            onComplete: () => {
-                if (txt && txt.active) txt.destroy();
-            }
-        });
+        if (this.poolManager) {
+            this.poolManager.spawnFloatingText(x, y, message, color);
+        }
     }
 
     // Game Over & Respawn

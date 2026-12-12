@@ -1,0 +1,57 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { Inventory } from '../src/systems/Inventory.js';
+import { CraftingSystem } from '../src/systems/CraftingSystem.js';
+
+describe('Crafting System Unit Tests', () => {
+    it('harus menolak canCraft jika material di inventaris tidak cukup', () => {
+        const inv = new Inventory(10);
+        inv.addItem('branch', 'Ranting', 1); // Butuh 2 untuk stone_axe
+        inv.addItem('stone', 'Batu', 2);
+
+        const canCraft = CraftingSystem.canCraft('stone_axe', inv);
+        assert.equal(canCraft, false);
+    });
+
+    it('harus mengizinkan canCraft jika seluruh material terpenuhi', () => {
+        const inv = new Inventory(10);
+        inv.addItem('branch', 'Ranting', 2);
+        inv.addItem('stone', 'Batu', 2);
+
+        const canCraft = CraftingSystem.canCraft('stone_axe', inv);
+        assert.equal(canCraft, true);
+    });
+
+    it('harus mengurangi material secara akurat saat berhasil meng-craft Stone Axe', () => {
+        const inv = new Inventory(10);
+        inv.addItem('branch', 'Ranting', 5);
+        inv.addItem('stone', 'Batu', 3);
+
+        const mockPlayer = {
+            equip: (gearId) => { mockPlayer.equipped = gearId; }
+        };
+
+        const success = CraftingSystem.craft('stone_axe', inv, mockPlayer);
+        assert.equal(success, true);
+        assert.equal(mockPlayer.equipped, 'stone_axe');
+
+        // Biaya stone_axe: 2 branch, 2 stone
+        // Sisa harus: 3 branch, 1 stone
+        assert.equal(inv.hasItem('branch', 3), true);
+        assert.equal(inv.hasItem('branch', 4), false);
+        assert.equal(inv.hasItem('stone', 1), true);
+        assert.equal(inv.hasItem('stone', 2), false);
+    });
+
+    it('harus gagal dan TIDAK mengurangi material jika mencoba craft tanpa bahan cukup', () => {
+        const inv = new Inventory(10);
+        inv.addItem('leaf', 'Daun', 1); // Bandage butuh 2 leaf
+
+        const mockPlayer = {};
+        const success = CraftingSystem.craft('bandage', inv, mockPlayer);
+
+        assert.equal(success, false);
+        // Daun tidak boleh berkurang
+        assert.equal(inv.hasItem('leaf', 1), true);
+    });
+});

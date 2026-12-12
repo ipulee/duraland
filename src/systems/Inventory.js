@@ -11,39 +11,50 @@ export class Inventory extends EventTarget {
     }
 
     addItem(itemId, name, amount = 1) {
-        // First, try to stack with existing items
+        const maxStack = this.maxStack;
+        // Verify total free capacity before mutating any slot
+        let remainingNeeded = amount;
         for (let i = 0; i < this.slots.length; i++) {
             const slot = this.slots[i];
-            if (slot && slot.id === itemId && slot.count < this.maxStack) {
-                const spaceAvailable = this.maxStack - slot.count;
-                const amountToAdd = Math.min(amount, spaceAvailable);
-                slot.count += amountToAdd;
-                amount -= amountToAdd;
-                
-                if (amount <= 0) {
-                    this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
-                    return true;
-                }
+            if (slot && slot.id === itemId && slot.count < maxStack) {
+                remainingNeeded -= (maxStack - slot.count);
+            } else if (slot === null) {
+                remainingNeeded -= maxStack;
+            }
+            if (remainingNeeded <= 0) break;
+        }
+        // Not enough space – abort without changing slots
+        if (remainingNeeded > 0) {
+            this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
+            return false;
+        }
+
+        // Sufficient space – actually add items
+        let toAdd = amount;
+
+        // Fill existing stacks first
+        for (let i = 0; i < this.slots.length && toAdd > 0; i++) {
+            const slot = this.slots[i];
+            if (slot && slot.id === itemId && slot.count < maxStack) {
+                const canFit = maxStack - slot.count;
+                const added = Math.min(canFit, toAdd);
+                slot.count += added;
+                toAdd -= added;
             }
         }
 
-        // Then, try to find empty slots for remaining amount
-        while (amount > 0) {
-            const emptyIndex = this.slots.findIndex(slot => slot === null);
-            if (emptyIndex === -1) {
-                // Inventory full
-                this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
-                return false;
+        // Use empty slots for any remaining amount
+        for (let i = 0; i < this.slots.length && toAdd > 0; i++) {
+            if (this.slots[i] === null) {
+                const added = Math.min(maxStack, toAdd);
+                this.slots[i] = {
+                    id: itemId,
+                    name: name,
+                    count: added,
+                    maxStack: maxStack
+                };
+                toAdd -= added;
             }
-
-            const amountToAdd = Math.min(amount, this.maxStack);
-            this.slots[emptyIndex] = {
-                id: itemId,
-                name: name,
-                count: amountToAdd,
-                maxStack: this.maxStack
-            };
-            amount -= amountToAdd;
         }
 
         this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));

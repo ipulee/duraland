@@ -1,0 +1,134 @@
+export class BootScene extends Phaser.Scene {
+    constructor() {
+        super({ key: 'BootScene' });
+    }
+
+    create() {
+        // Tampilkan teks loading sederhana
+        const { width, height } = this.scale;
+        this.add.text(width / 2, height / 2, 'MEMUAT DUNIA PURBA...', {
+            fontSize: '16px',
+            fontStyle: 'bold',
+            fill: '#f1c40f'
+        }).setOrigin(0.5);
+
+        // Pre-bake seluruh tekstur secara terpusat
+        this.bakeAllTextures();
+
+        // Langsung pindah ke WorldScene setelah selesai
+        this.time.delayedCall(50, () => {
+            this.scene.start('WorldScene');
+        });
+    }
+
+    bakeAllTextures() {
+        const createTex = (key, w, h, drawFn) => {
+            if (this.textures.exists(key)) return;
+            const g = this.make.graphics({ x: 0, y: 0, add: false });
+            drawFn(g);
+            g.generateTexture(key, w, h);
+            g.destroy();
+        };
+
+        // 1. Lantai Isometrik
+        createTex('ground_iso', 160, 80, (g) => {
+            g.fillStyle(0x263222, 1);
+            g.fillRect(0, 0, 160, 80);
+            g.lineStyle(1, 0x33442d, 0.7);
+            g.beginPath();
+            g.moveTo(80, 0); g.lineTo(160, 40); g.lineTo(80, 80); g.lineTo(0, 40);
+            g.closePath(); g.strokePath();
+        });
+
+        // 2. Player Survivor 2.5D
+        createTex('player_25d', 40, 56, (g) => {
+            g.fillStyle(0x000000, 0.35); g.fillEllipse(20, 50, 26, 10); // shadow
+            g.fillStyle(0x1a252f, 1); g.fillRect(14, 38, 5, 12); g.fillRect(21, 38, 5, 12); // kaki
+            g.fillStyle(0x2980b9, 1); g.fillRoundedRect(10, 18, 20, 22, 3); // badan
+            g.fillStyle(0x563820, 1); g.fillRect(8, 20, 4, 14); // ransel
+            g.fillStyle(0xf5cba7, 1); g.fillCircle(20, 12, 7); // kepala
+            g.fillStyle(0x2c3e50, 1); g.fillCircle(20, 9, 6.5); // topi/rambut
+        });
+
+        // 3. Pohon 2.5D
+        createTex('tree_25d', 64, 88, (g) => {
+            g.fillStyle(0x000000, 0.35); g.fillEllipse(32, 80, 38, 14);
+            g.fillStyle(0x563820, 1); g.fillRect(26, 44, 12, 38);
+            g.fillStyle(0x196f3d, 1); g.fillCircle(32, 38, 24);
+            g.fillStyle(0x229954, 1); g.fillCircle(32, 28, 20);
+            g.fillStyle(0x2ecc71, 1); g.fillCircle(30, 22, 14);
+        });
+
+        // 4. Batu 2.5D
+        createTex('rock_25d', 52, 44, (g) => {
+            g.fillStyle(0x000000, 0.35); g.fillEllipse(26, 38, 40, 14);
+            g.fillStyle(0x7f8c8d, 1); g.fillCircle(26, 24, 18);
+            g.fillStyle(0x95a5a6, 1); g.fillCircle(24, 20, 13);
+        });
+
+        // 5. Dinosaur Raptor 2.5D
+        createTex('dino_25d', 56, 44, (g) => {
+            g.fillStyle(0x000000, 0.35); g.fillEllipse(28, 38, 36, 12);
+            g.fillStyle(0xd35400, 1); g.fillRoundedRect(16, 14, 24, 16, 4);
+            g.fillTriangle(16, 22, 4, 18, 16, 16); // ekor
+            g.fillCircle(38, 12, 8); // kepala
+            g.fillStyle(0xf1c40f, 1); g.fillCircle(40, 11, 2); // mata
+            g.fillStyle(0xba4a00, 1); g.fillRect(20, 28, 5, 10); g.fillRect(30, 28, 5, 10); // kaki
+        });
+
+        // 6. Triceratops 2.5D
+        createTex('trike_25d', 68, 52, (g) => {
+            g.fillStyle(0x000000, 0.35); g.fillEllipse(34, 46, 48, 14);
+            g.fillStyle(0x4a6b53, 1); g.fillRoundedRect(16, 18, 34, 22, 5);
+            g.fillStyle(0x385240, 1); g.fillCircle(48, 22, 14); // frill
+            g.fillStyle(0xffffff, 1); g.fillRect(54, 17, 8, 3); g.fillRect(52, 23, 7, 3); // tanduk
+            g.fillStyle(0x2d4233, 1); g.fillRect(20, 36, 7, 12); g.fillRect(38, 36, 7, 12); // kaki
+        });
+
+        // 7. Campfire 2.5D & Glow
+        createTex('campfire_25d', 44, 44, (g) => {
+            g.fillStyle(0x000000, 0.35); g.fillEllipse(22, 38, 32, 10);
+            g.fillStyle(0x7f8c8d, 1); g.fillCircle(14, 34, 5); g.fillCircle(30, 34, 5); g.fillCircle(22, 36, 5);
+            g.lineStyle(3, 0x563820, 1);
+            g.beginPath(); g.moveTo(12, 32); g.lineTo(32, 24); g.moveTo(32, 32); g.lineTo(12, 24); g.strokePath();
+            g.fillStyle(0xe67e22, 1); g.fillTriangle(22, 8, 14, 28, 30, 28);
+            g.fillStyle(0xf1c40f, 1); g.fillTriangle(22, 14, 17, 28, 27, 28);
+        });
+
+        createTex('campfire_glow', 170, 170, (g) => {
+            g.fillStyle(0xe67e22, 0.09); g.fillCircle(85, 85, 85);
+            g.fillStyle(0xf1c40f, 0.13); g.fillCircle(85, 85, 42);
+        });
+
+        // 8. AoE Attack Indicators
+        createTex('aoe_bg', 114, 114, (g) => {
+            g.fillStyle(0xe74c3c, 0.15); g.fillCircle(57, 57, 56);
+            g.lineStyle(2, 0xe74c3c, 0.85); g.strokeCircle(57, 57, 56);
+        });
+        createTex('aoe_fill', 114, 114, (g) => {
+            g.fillStyle(0xe74c3c, 0.4); g.fillCircle(57, 57, 56);
+        });
+        createTex('aoe_rect_bg', 160, 44, (g) => {
+            g.fillStyle(0xe74c3c, 0.15); g.fillRect(0, 0, 160, 44);
+            g.lineStyle(2, 0xe74c3c, 0.85); g.strokeRect(0, 0, 160, 44);
+        });
+        createTex('aoe_rect_fill', 160, 44, (g) => {
+            g.fillStyle(0xe74c3c, 0.4); g.fillRect(0, 0, 160, 44);
+        });
+
+        // 9. Gear Weapons di tangan player
+        createTex('gear_axe', 20, 20, (g) => {
+            g.lineStyle(2.5, 0x8e5831, 1);
+            g.beginPath(); g.moveTo(4, 16); g.lineTo(15, 5); g.strokePath();
+            g.fillStyle(0x95a5a6, 1);
+            g.fillTriangle(14, 3, 19, 8, 12, 10);
+        });
+        createTex('gear_spear', 32, 10, (g) => {
+            g.lineStyle(2, 0x8e5831, 1);
+            g.beginPath(); g.moveTo(2, 5); g.lineTo(24, 5); g.strokePath();
+            g.fillStyle(0xbdc3c7, 1);
+            g.fillTriangle(24, 1, 31, 5, 24, 9);
+        });
+    }
+}
+export default BootScene;
