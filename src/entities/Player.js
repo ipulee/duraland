@@ -217,7 +217,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         
         // Floating text for heal
         if (this.scene.showFloatingText) {
-            this.scene.showFloatingText(this.x, this.y - 20, '+' + amount + ' HP', '#2ecc71');
+            this.scene.showFloatingText(this.x, this.y - 44, '+' + amount + ' HP', '#2ecc71');
         }
         
         // Emit event for health bar update
@@ -231,7 +231,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         
         // Floating text for hunger
         if (this.scene.showFloatingText) {
-            this.scene.showFloatingText(this.x, this.y - 20, '+' + amount + ' Lapar', '#f39c12');
+            this.scene.showFloatingText(this.x, this.y - 24, '+' + amount + ' Lapar', '#f39c12');
         }
         
         // Emit event for health bar update (includes hunger)

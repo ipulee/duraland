@@ -1,273 +1,310 @@
-import { Player } from '../entities/Player.js?v=ldoe1';
-import Dinosaur from '../entities/Dinosaur.js?v=ldoe1';
+import { Player } from '../entities/Player.js?v=surv14g';
+import Dinosaur from '../entities/Dinosaur.js?v=combat12';
 import { VirtualJoystick } from '../ui/VirtualJoystick.js?v=ldoe1';
 import { ActionButton } from '../ui/ActionButton.js?v=ldoe1';
 import { ResourceNode } from '../entities/ResourceNode.js?v=ldoe1';
-import { Inventory } from '../systems/Inventory.js?v=ldoe1';
-import { InventoryHUD } from '../ui/InventoryHUD.js?v=ldoe1';
-import { HealthBar } from '../ui/HealthBar.js?v=ldoe1';
+import { Inventory } from '../systems/Inventory.js?v=surv14';
+import { InventoryHUD } from '../ui/InventoryHUD.js?v=surv14';
+import { HealthBar } from '../ui/HealthBar.js?v=surv14';
 import LootItem from '../entities/LootItem.js?v=ldoe1';
-import { CraftingUI } from '../ui/CraftingUI.js?v=ldoe1';
+import { CraftingUI } from '../ui/CraftingUI.js?v=camp14';
 import { CraftingSystem } from '../systems/CraftingSystem.js?v=ldoe1';
 import { GameOverUI } from '../ui/GameOverUI.js?v=ldoe1';
 import { RadialMenu } from '../ui/RadialMenu.js?v=ldoe1';
-import { SaveSystem } from '../systems/SaveSystem.js?v=ldoe1';
+import { SaveSystem } from '../systems/SaveSystem.js?v=surv14';
+import { Campfire } from '../entities/Campfire.js?v=surv14g';
 
 export class WorldScene extends Phaser.Scene {
     constructor() {
         super({ key: 'WorldScene' });
     }
-    
+
+    showFatalError(err) {
+        const div = document.createElement('div');
+        div.style.cssText = 'position:fixed;top:0;left:0;right:0;background:rgba(160,0,0,0.95);color:#fff;padding:12px;z-index:999999;font-family:monospace;font-size:11px;white-space:pre-wrap;max-height:80vh;overflow:auto;';
+        div.textContent = 'SCENE CRASH: ' + (err && err.message ? err.message : err) + '\n' + (err && err.stack ? err.stack : '');
+        document.body.appendChild(div);
+    }
+
     create() {
-        // 1. Setup map bounds & player
-        this.worldWidth = 2000;
-        this.worldHeight = 2000;
-        this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
-        
-        // Native camera background color (zero fillrate overhead)
-        this.cameras.main.setBackgroundColor('#161a23');
-        
-        // ISOMETRIC GROUND BACKGROUND (Viewport-only TileSprite)
-        // Generate isometric grass pattern texture if not exists
-        if (!this.textures.exists('ground_iso')) {
-            const graphics = this.make.graphics({ x: 0, y: 0, add: false });
-            // Base dark natural grass
-            graphics.fillStyle(0x263222, 1);
-            graphics.fillRect(0, 0, 160, 80);
-            // Thin isometric diamond grid lines
-            graphics.lineStyle(1, 0x33442d, 0.7);
-            graphics.beginPath();
-            graphics.moveTo(80, 0);
-            graphics.lineTo(160, 40);
-            graphics.lineTo(80, 80);
-            graphics.lineTo(0, 40);
-            graphics.closePath();
-            graphics.strokePath();
-            // Random organic grass/pebble dots
-            graphics.fillStyle(0x2e4a2a, 0.6);
-            for (let i = 0; i < 30; i++) {
-                const rx = Phaser.Math.Between(0, 159);
-                const ry = Phaser.Math.Between(0, 79);
-                graphics.fillCircle(rx, ry, Phaser.Math.Between(1, 2));
-            }
-            graphics.generateTexture('ground_iso', 160, 80);
-            graphics.destroy();
-        }
-        
-        // Single viewport-sized TileSprite (960x540) fixed to camera
-        this.groundBg = this.add.tileSprite(480, 270, 960, 540, 'ground_iso')
-            .setScrollFactor(0)
-            .setDepth(-100);
-        
-        // Create player at center of map
-        this.player = new Player(this, this.worldWidth / 2, this.worldHeight / 2);
-        
-        // Setup camera
-        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
-        this.cameras.main.startFollow(this.player, false, 0.12, 0.12);
-        // Default zoom for proper UI fit
-        this.cameras.main.setZoom(1.0);
-        
-        // LOAD SAVE
-        const saved = SaveSystem.load();
-        
-        // 2. Initialize inventory system
-        this.inventory = new Inventory(6);
-        
-        // 3. Initialize HUD
-        this.hud = new InventoryHUD(this, this.inventory, (slotItem, index) => {
-            if (this.player.isDead) return;
+        try {
+            // 1. Setup map bounds & player
+            this.worldWidth = 2000;
+            this.worldHeight = 2000;
+            this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
             
-            if (slotItem.id === 'meat') {
-                // Consume meat: +25 hunger
-                const removed = this.inventory.removeItem('meat', 1);
-                if (removed) {
-                    this.player.eat(25);
-                    this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-                    this.saveGame();
+            // Native camera background color (zero fillrate overhead)
+            this.cameras.main.setBackgroundColor('#161a23');
+            
+            // ISOMETRIC GROUND BACKGROUND (Viewport-only TileSprite)
+            // Generate isometric grass pattern texture if not exists
+            if (!this.textures.exists('ground_iso')) {
+                const graphics = this.make.graphics({ x: 0, y: 0, add: false });
+                // Base dark natural grass
+                graphics.fillStyle(0x263222, 1);
+                graphics.fillRect(0, 0, 160, 80);
+                // Thin isometric diamond grid lines
+                graphics.lineStyle(1, 0x33442d, 0.7);
+                graphics.beginPath();
+                graphics.moveTo(80, 0);
+                graphics.lineTo(160, 40);
+                graphics.lineTo(80, 80);
+                graphics.lineTo(0, 40);
+                graphics.closePath();
+                graphics.strokePath();
+                // Random organic grass/pebble dots
+                graphics.fillStyle(0x2e4a2a, 0.6);
+                for (let i = 0; i < 30; i++) {
+                    const rx = Phaser.Math.Between(0, 159);
+                    const ry = Phaser.Math.Between(0, 79);
+                    graphics.fillCircle(rx, ry, Phaser.Math.Between(1, 2));
                 }
-            } else if (slotItem.id === 'bandage') {
-                // Use bandage: heal 30 HP if not full
-                if (this.player.hp < this.player.maxHp) {
-                    const removed = this.inventory.removeItem('bandage', 1);
+                graphics.generateTexture('ground_iso', 160, 80);
+                graphics.destroy();
+            }
+            
+            // Single viewport-sized TileSprite (960x540) fixed to camera
+            this.groundBg = this.add.tileSprite(480, 270, 960, 540, 'ground_iso')
+                .setScrollFactor(0)
+                .setDepth(-100);
+            
+            // Create player at center of map
+            this.player = new Player(this, this.worldWidth / 2, this.worldHeight / 2);
+            
+            // Setup camera
+            this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
+            this.cameras.main.startFollow(this.player, false, 0.12, 0.12);
+            // Default zoom for proper UI fit
+            this.cameras.main.setZoom(1.0);
+            
+            // Structures group (campfires)
+
+            // LOAD SAVE
+            // Initialize physics groups in required order
+            this.resourceNodes = this.physics.add.staticGroup();
+            this.structuresGroup = this.physics.add.staticGroup();
+            const saved = SaveSystem.load();
+
+            // 2. Initialize inventory system
+            this.inventory = new Inventory(10);
+
+            // 3. Initialize HUD
+            this.hud = new InventoryHUD(this, this.inventory, (slotItem, index) => {
+                if (this.player.isDead) return;
+            
+                if (slotItem.id === 'meat') {
+                    // Consume meat: +25 hunger
+                    const removed = this.inventory.removeItem('meat', 1);
                     if (removed) {
-                        this.player.heal(30);
+                        this.player.eat(25);
                         this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
                         this.saveGame();
                     }
-                } else {
-                    this.showFloatingText(this.player.x, this.player.y - 25, 'HP Penuh!', '#f39c12');
+                } else if (slotItem.id === 'bandage') {
+                    // Use bandage: heal 30 HP if not full
+                    if (this.player.hp < this.player.maxHp) {
+                        const removed = this.inventory.removeItem('bandage', 1);
+                        if (removed) {
+                            this.player.heal(30);
+                            this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
+                            this.saveGame();
+                        }
+                    } else {
+                        this.showFloatingText(this.player.x, this.player.y - 25, 'HP Penuh!', '#f39c12');
+                    }
+                } else if (slotItem.id === 'cooked_meat') {
+                    // Consume cooked meat: +50 hunger, +20 HP
+                    const removed = this.inventory.removeItem('cooked_meat', 1);
+                    if (removed) {
+                        this.player.eat(50);
+                        this.player.heal(20);
+                        this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
+                        this.saveGame();
+                    }
+                }
+            });
+            
+            // 4. Initialize Health Bar
+            this.healthBar = new HealthBar(this);
+            this.dayCount = (saved && saved.dayCount) ? saved.dayCount : 1;
+            this.dayTimerMs = (saved && saved.dayTimerMs) ? saved.dayTimerMs : 0;
+            this.dayCycleDuration = 60000;
+            this.lastDayTickTime = 0;
+            this.nightOverlay = this.add.rectangle(480, 270, 960, 540, 0x090e24, 1).setScrollFactor(0).setDepth(900).setAlpha(0);
+            this.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
+            
+            // Apply saved data or defaults
+            if (saved) {
+                // Restore inventory
+                if (saved.slots) {
+                    this.inventory.loadSlots(saved.slots);
+                }
+                // Restore player stats
+                this.player.hp = saved.hp ?? this.player.maxHp;
+                this.player.maxHp = saved.maxHp ?? this.player.maxHp;
+                this.player.hunger = saved.hunger ?? this.player.maxHunger;
+                this.player.maxHunger = saved.maxHunger ?? this.player.maxHunger;
+                this.player.harvestPower = saved.harvestPower ?? 1;
+                this.player.attackDamage = saved.attackDamage ?? 5;
+                
+                // Update visual equip
+                if (this.player.harvestPower > 1) {
+                    this.player.setTint(0x00ffaa); // Axe tint
+                } else if (this.player.attackDamage > 5) {
+                    this.player.setTint(0xffaa00); // Spear tint
+                }
+                
+                // Restore campfires
+                if (saved && Array.isArray(saved.campfires)) {
+                    for (const cf of saved.campfires) {
+                        this.createCampfire(cf.x, cf.y);
+                    }
                 }
             }
-        });
-        
-        // 4. Initialize Health Bar
-        this.healthBar = new HealthBar(this);
-        
-        // Apply saved data or defaults
-        if (saved) {
-            // Restore inventory
-            if (saved.slots) {
-                this.inventory.slots = saved.slots;
-            }
-            // Restore player stats
-            this.player.hp = saved.hp ?? this.player.maxHp;
-            this.player.maxHp = saved.maxHp ?? this.player.maxHp;
-            this.player.hunger = saved.hunger ?? this.player.maxHunger;
-            this.player.maxHunger = saved.maxHunger ?? this.player.maxHunger;
-            this.player.harvestPower = saved.harvestPower ?? 1;
-            this.player.attackDamage = saved.attackDamage ?? 5;
             
-            // Update visual equip
-            if (this.player.harvestPower > 1) {
-                this.player.setTint(0x00ffaa); // Axe tint
-            } else if (this.player.attackDamage > 5) {
-                this.player.setTint(0xffaa00); // Spear tint
-            }
-        }
-        
-        this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-        
-        // Listen for player health/hunger changes
-        this.events.on('player-health-changed', (currentHp, maxHp, hunger, maxHunger) => {
-            this.healthBar.setValue(currentHp, maxHp, hunger ?? this.player.hunger, maxHunger ?? this.player.maxHunger);
-        });
-        
-        // 4. Create resource nodes group and loot group
-        this.resourceNodes = this.physics.add.staticGroup();
-        this.spawnResourceNodes();
-        
-        this.lootGroup = this.physics.add.group({
-            classType: LootItem,
-            runChildUpdate: true
-        });
-        
-        // Add collider between player and resource nodes
-        this.physics.add.collider(this.player, this.resourceNodes);
-        
-        // Setup overlap between player and loot items
-        this.physics.add.overlap(this.player, this.lootGroup, (player, lootItem) => {
-            this.collectLoot(lootItem);
-        });
-        
-        // 5. Create dinosaur group
-        this.dinoGroup = this.physics.add.group({
-            classType: Dinosaur,
-            runChildUpdate: true
-        });
-        
-        // Spawn dinosaurs
-        this.spawnDinosaurs();
-        
-        // Collider between dinos and resource nodes
-        this.physics.add.collider(this.dinoGroup, this.resourceNodes);
-        
-        // Collider between player and dinos (for physics separation)
-        this.physics.add.collider(this.player, this.dinoGroup);
-        
-        // Listen for dino death to spawn loot
-        this.events.on('dino-died', (x, y, itemData) => {
-            this.spawnMeatLoot(x, y, itemData);
-        });
-        
-        // 6. Create virtual joystick at bottom-left (last for depth)
-        this.joystick = new VirtualJoystick(this, {
-            x: 100,
-            y: this.scale.height - 100,
-            baseRadius: 60,
-            knobRadius: 30
-        });
-        
-        // Add enabled property to joystick for crafting UI
-        this.joystick.enabled = true;
-        this.joystick.setEnabled = function(enabled) {
-            this.enabled = enabled;
-        };
-        
-        // Create action button at bottom-right (last for depth)
-        this.actionButton = new ActionButton(this, {
-            x: this.scale.width - 80,
-            y: this.scale.height - 80,
-            radius: 35,
-            onPress: () => this.handleActionPress()
-        });
-        
-        // Initialize Crafting UI
-        this.craftingUI = new CraftingUI(this, this.inventory, this.player);
-        
-        // Initialize Game Over UI
-        this.gameOverUI = new GameOverUI(this);
-        
-        // Initialize Radial Menu
-        this.radialMenu = new RadialMenu(this);
-        
-        // Camera focus flag
-        this.isCameraFocusedOnNode = false;
-        
-        
-        // Close radial menu when clicking empty space
-        this.input.on('pointerdown', (pointer) => {
-            if (this.radialMenu) {
-                this.radialMenu.hide();
-            }
-            this.resetCameraToPlayer();
-            // NOTE: Don't cancel gathering here - player can close menu while queue runs
-        });
-        
-        // Throttling for AI and distance calculations
-        this.lastTickTime = 0;
-        this.nearestInteractive = null;
-        this.lastRespawnCheck = 0;
-        this.lastAITickTime = 0;
-        this.lastHungerTick = 0;
-        this.lastAutoSave = 0;
-        
-        // Handle resize to reposition joystick and action button
-        this.scale.on('resize', (gameSize) => {
-            const wasEnabled = this.joystick.enabled;
+            this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
             
-            // Reposition joystick graphics instead of destroying/recreating
-            this.joystick.x = 100;
-            this.joystick.y = gameSize.height - 100;
-            this.joystick.base.setPosition(100, gameSize.height - 100);
-            this.joystick.knob.setPosition(100, gameSize.height - 100);
+            // Listen for player health/hunger changes
+            this.events.on('player-health-changed', (currentHp, maxHp, hunger, maxHunger) => {
+                this.healthBar.setValue(currentHp, maxHp, hunger ?? this.player.hunger, maxHunger ?? this.player.maxHunger);
+            });
             
-            // Restore enabled property
-            this.joystick.enabled = wasEnabled;
+            // 4. Create resource nodes group and loot group
+            this.spawnResourceNodes();
             
-            if (this.actionButton) {
-                this.actionButton.destroy();
-            }
+            this.lootGroup = this.physics.add.group({
+                classType: LootItem,
+                runChildUpdate: true
+            });
+            
+            // Structures group (campfires)
+            
+            // 5. Create dinosaur group
+            this.dinoGroup = this.physics.add.group({
+                classType: Dinosaur,
+                runChildUpdate: true
+            });
+            
+            // Spawn dinosaurs
+            this.spawnDinosaurs();
+            
+            // Register colliders and overlap after groups are ready
+            this.physics.add.collider(this.player, this.resourceNodes);
+            this.physics.add.collider(this.player, this.structuresGroup);
+            this.physics.add.collider(this.player, this.dinoGroup);
+            this.physics.add.collider(this.dinoGroup, this.resourceNodes);
+            this.physics.add.collider(this.dinoGroup, this.structuresGroup);
+            this.physics.add.overlap(this.player, this.lootGroup, this.handleLootPickup, null, this);
+            
+            // Listen for dino death to spawn loot
+            this.events.on('dino-died', (x, y, itemData) => {
+                this.spawnMeatLoot(x, y, itemData);
+            });
+            
+            // 6. Create virtual joystick at bottom-left (last for depth)
+            this.joystick = new VirtualJoystick(this, {
+                x: 100,
+                y: this.scale.height - 100,
+                baseRadius: 60,
+                knobRadius: 30
+            });
+            
+            // Add enabled property to joystick for crafting UI
+            this.joystick.enabled = true;
+            this.joystick.setEnabled = function(enabled) {
+                this.enabled = enabled;
+            };
+            
+            // Create action button at bottom-right (last for depth)
             this.actionButton = new ActionButton(this, {
-                x: gameSize.width - 80,
-                y: gameSize.height - 80,
+                x: this.scale.width - 80,
+                y: this.scale.height - 80,
                 radius: 35,
                 onPress: () => this.handleActionPress()
             });
             
-            // Reposition HUD
-            if (this.hud) {
-                this.hud.reposition(gameSize.width, gameSize.height);
-            }
+            // Initialize Crafting UI
+            this.craftingUI = new CraftingUI(this, this.inventory, this.player);
             
-            // Reposition crafting UI toggle button
-            if (this.craftingUI && this.craftingUI.toggleButton) {
-                this.craftingUI.toggleButton.setPosition(gameSize.width - 60, 60);
-            }
+            // Initialize Game Over UI
+            this.gameOverUI = new GameOverUI(this);
             
-            // Reposition health bar (it's fixed to camera, so no need to reposition)
+            // Initialize Radial Menu
+            this.radialMenu = new RadialMenu(this);
             
-            // Resize ground TileSprite to new viewport
-            if (this.groundBg) {
-                this.groundBg.setSize(gameSize.width, gameSize.height);
-                this.groundBg.setPosition(gameSize.width / 2, gameSize.height / 2);
-            }
-        });
-        
-        // Auto-save on inventory change
-        this.inventory.on('inventory-updated', () => {
-            this.saveGame();
-        });
+            // Camera focus flag
+            this.isCameraFocusedOnNode = false;
+            
+            
+            // Close radial menu when clicking empty space
+            this.input.on('pointerdown', (pointer) => {
+                if (this.radialMenu) {
+                    this.radialMenu.hide();
+                }
+                this.resetCameraToPlayer();
+                // NOTE: Don't cancel gathering here - player can close menu while queue runs
+            });
+            
+            // Throttling for AI and distance calculations
+            this.lastTickTime = 0;
+            this.nearestInteractive = null;
+            this.lastRespawnCheck = 0;
+            this.lastAITickTime = 0;
+            this.lastHungerTick = 0;
+            this.lastAutoSave = 0;
+            
+            // Handle resize to reposition joystick and action button
+            this.scale.on('resize', (gameSize) => {
+                const wasEnabled = this.joystick.enabled;
+                
+                // Reposition joystick graphics instead of destroying/recreating
+                this.joystick.x = 100;
+                this.joystick.y = gameSize.height - 100;
+                this.joystick.base.setPosition(100, gameSize.height - 100);
+                this.joystick.knob.setPosition(100, gameSize.height - 100);
+                
+                // Restore enabled property
+                this.joystick.enabled = wasEnabled;
+                
+                if (this.actionButton) {
+                    this.actionButton.destroy();
+                }
+                this.actionButton = new ActionButton(this, {
+                    x: gameSize.width - 80,
+                    y: gameSize.height - 80,
+                    radius: 35,
+                    onPress: () => this.handleActionPress()
+                });
+                
+                // Reposition HUD
+                if (this.hud) {
+                    this.hud.reposition(gameSize.width, gameSize.height);
+                }
+                
+                // Reposition crafting UI toggle button
+                if (this.craftingUI && this.craftingUI.toggleButton) {
+                    this.craftingUI.toggleButton.setPosition(gameSize.width - 60, 60);
+                }
+                
+                // Reposition health bar (it's fixed to camera, so no need to reposition)
+                
+                // Resize ground TileSprite to new viewport
+                if (this.groundBg) {
+                    this.groundBg.setSize(gameSize.width, gameSize.height);
+                    this.groundBg.setPosition(gameSize.width / 2, gameSize.height / 2);
+                }
+            });
+            
+            // Auto-save on inventory change
+            this.inventory.on('inventory-updated', () => {
+                this.saveGame();
+            });
+            
+            // Track last heal tick for campfire aura
+            this.lastCampfireHealTick = 0;
+        } catch (err) {
+            this.showFatalError(err);
+        }
     }
     
     saveGame() {
@@ -282,7 +319,9 @@ export class WorldScene extends Phaser.Scene {
             maxHunger: this.player.maxHunger,
             harvestPower: this.player.harvestPower,
             attackDamage: this.player.attackDamage,
-            slots: this.inventory.slots
+            slots: this.inventory.slots,
+            dayCount: this.dayCount,
+            dayTimerMs: this.dayTimerMs
         });
     }
     
@@ -303,16 +342,17 @@ export class WorldScene extends Phaser.Scene {
     }
     
     spawnDinosaurs() {
-        const dinoCount = Phaser.Math.Between(3, 5);
+        // Spawn 3 raptors and 2 trikes = 5 total
+        const raptorCount = 3;
+        const trikeCount = 2;
         const playerX = this.player.x;
         const playerY = this.player.y;
         const minDistanceFromPlayer = 300;
         
-        for (let i = 0; i < dinoCount; i++) {
+        const spawnDino = (species) => {
             let x, y;
             let attempts = 0;
             
-            // Find position far enough from player
             do {
                 const margin = 100;
                 x = Phaser.Math.Between(margin, this.worldWidth - margin);
@@ -323,8 +363,15 @@ export class WorldScene extends Phaser.Scene {
                 attempts < 50
             );
             
-            const dino = new Dinosaur(this, x, y);
+            const dino = new Dinosaur(this, x, y, species);
             this.dinoGroup.add(dino);
+        };
+        
+        for (let i = 0; i < raptorCount; i++) {
+            spawnDino('raptor');
+        }
+        for (let i = 0; i < trikeCount; i++) {
+            spawnDino('trike');
         }
     }
     
@@ -340,6 +387,30 @@ export class WorldScene extends Phaser.Scene {
                 Phaser.Math.Between(-50, 50),
                 Phaser.Math.Between(-50, 50)
             );
+        }
+    }
+    
+    createCampfire(x, y) {
+        const fire = new Campfire(this, x, y);
+        this.structuresGroup.add(fire);
+        return fire;
+    }
+    
+    spawnCampfireNearPlayer() {
+        // Place campfire to the right of player
+        let x = this.player.x + 52;
+        let y = this.player.y;
+        
+        // Clamp to world bounds
+        x = Phaser.Math.Clamp(x, 40, this.worldWidth - 40);
+        y = Phaser.Math.Clamp(y, 40, this.worldHeight - 40);
+        
+        this.createCampfire(x, y);
+        this.saveGame();
+        
+        // Close crafting UI so player can see the campfire
+        if (this.craftingUI && typeof this.craftingUI.closeModal === 'function') {
+            this.craftingUI.closeModal();
         }
     }
     
@@ -430,12 +501,59 @@ export class WorldScene extends Phaser.Scene {
                 return;
             }
             
+            // Campfire special handling
+            if (targetNode.type === 'campfire') {
+                if (item.id === 'cook_meat') {
+                    // Check materials before queueing: need 1 meat + 1 branch
+                    const hasMeat = this.inventory.hasItem('meat', 1);
+                    const hasBranch = this.inventory.hasItem('branch', 1);
+                    if (!hasMeat || !hasBranch) {
+                        this.showFloatingText(this.player.x, this.player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
+                        return;
+                    }
+                } else if (item.id === 'dismantle') {
+                    // dismantle doesn't need pre-check
+                    const hasTool = this.inventory.hasItem('tool', 1);
+                    if (!hasTool) {
+                        this.showFloatingText(this.player.x, this.player.y - 25, 'Butuh 1 Alat!', '#e74c3c');
+                        return;
+                    }
+                }
+            }
+            
             // Enqueue gather task - player will auto-approach if far, or gather immediately if close
             this.player.enqueueGather(targetNode, item, () => {
                 // Check if node is still valid
                 if (!targetNode.active) return;
                 
-                // Consume resource from node
+                // Campfire special handling on completion
+                if (targetNode.type === 'campfire') {
+                    if (item.id === 'cook_meat') {
+                        // Consume 1 meat and 1 branch
+                        this.inventory.removeItem('meat', 1);
+                        this.inventory.removeItem('branch', 1);
+                        // Add cooked meat
+                        const added = this.inventory.addItem('cooked_meat', 'Matang', 1);
+                        if (added) {
+                            this.showFloatingText(this.player.x, this.player.y - 25, '+1 Matang', '#f1c40f');
+                        } else {
+                            this.showFloatingText(this.player.x, this.player.y - 25, 'Tas Penuh!', '#e74c3c');
+                        }
+                        return;
+                    } else if (item.id === 'dismantle') {
+                        // Return 1 stone and 1 tool
+                        this.inventory.addItem('stone', 'Batu', 1);
+                        this.inventory.addItem('tool', 'Alat', 1);
+                        // Destroy campfire
+                        targetNode.isDepleted = true;
+                        targetNode.destroy();
+                        this.saveGame();
+                        this.radialMenu.hide();
+                        return;
+                    }
+                }
+                
+                // Consume resource from node (for regular nodes)
                 targetNode.consumeResource(item.id);
                 
                 // Add to inventory
@@ -504,139 +622,191 @@ export class WorldScene extends Phaser.Scene {
         // If inventory full, loot stays on ground
     }
     
+    handleLootPickup(player, lootItem) {
+        this.collectLoot(lootItem);
+    }
+    
     update(time, delta) {
-        // Skip player movement if dead
-        if (this.player.isDead) {
-            return;
-        }
-
-        // ISOMETRIC GROUND SYNC: Move tileSprite with camera for 1:1 parallax
-        if (this.groundBg) {
-            this.groundBg.tilePositionX = this.cameras.main.scrollX;
-            this.groundBg.tilePositionY = this.cameras.main.scrollY;
-        }
-
-        // Y-DEPTH SORTING: Dynamic depth based on Y position (scale: 10 + y * 0.1)
-        // Ensures entities render behind/above each other correctly (HUD depth >= 1000)
-        this.player.setDepth(10 + this.player.y * 0.1);
-        
-        if (this.dinoGroup) {
-            const dinos = this.dinoGroup.getChildren();
-            for (let i = 0; i < dinos.length; i++) {
-                const dino = dinos[i];
-                if (dino.active) {
-                    dino.setDepth(10 + dino.y * 0.1);
-                }
+        try {
+            // Skip player movement if dead
+            if (this.player.isDead) {
+                return;
             }
-        }
-        
-        if (this.lootGroup) {
-            const loots = this.lootGroup.getChildren();
-            for (let i = 0; i < loots.length; i++) {
-                const loot = loots[i];
-                if (loot.active) {
-                    loot.setDepth(10 + loot.y * 0.1);
-                }
-            }
-        }
 
-        // Logika pergerakan player
-        const inputVec = this.joystick ? this.joystick.getVector() : { x: 0, y: 0 };
-        if (this.player && this.player.move) {
-            this.player.move(inputVec, 200);
-        }
-        
-        // Auto-approach update
-        if (!this.player.isDead && this.player.updateAutoApproach) {
-            this.player.updateAutoApproach();
-        }
-
-        // Magnet loot
-        if (this.lootGroup && this.lootGroup.getLength() > 0) {
-            const px = this.player.x;
-            const py = this.player.y;
-            const loots = this.lootGroup.getChildren();
-            for (let i = 0; i < loots.length; i++) {
-                const loot = loots[i];
-                const dist = Phaser.Math.Distance.Between(loot.x, loot.y, px, py);
-                if (dist < 80) {
-                    this.physics.moveTo(loot, px, py, 250);
-                } else if (loot.body && (loot.body.velocity.x !== 0 || loot.body.velocity.y !== 0)) {
-                    loot.setVelocity(0, 0);
-                }
+            // ISOMETRIC GROUND SYNC: Move tileSprite with camera for 1:1 parallax
+            if (this.groundBg) {
+                this.groundBg.tilePositionX = this.cameras.main.scrollX;
+                this.groundBg.tilePositionY = this.cameras.main.scrollY;
             }
-        }
 
-        // Auto-hide radial menu if player moves too far from node (increased to 420 for camera focus)
-        if (this.radialMenu && this.radialMenu.targetNode) {
-            const node = this.radialMenu.targetNode;
-            const distance = Phaser.Math.Distance.Between(
-                this.player.x, this.player.y,
-                node.x, node.y
-            );
-            if (distance > 420) {
-                this.radialMenu.hide();
-            }
-        }
-
-        // Reset camera follow if player moves via joystick while camera is focused on node
-        // OR if player is auto-approaching and user manually moves joystick
-        if (this.isCameraFocusedOnNode && (inputVec.x !== 0 || inputVec.y !== 0)) {
-            this.resetCameraToPlayer();
-            if (this.radialMenu) {
-                this.radialMenu.hide();
-            }
-            // Player movement via joystick will trigger cancelGathering() in Player.move()
-        }
-        
-        // Also cancel auto-approach if user manually moves joystick
-        if (this.player.autoApproachTarget && (inputVec.x !== 0 || inputVec.y !== 0)) {
-            if (this.radialMenu) {
-                this.radialMenu.hide();
-            }
-            this.resetCameraToPlayer();
-        }
-
-        // AI update every 100ms for responsive attack behavior
-        if (time > this.lastAITickTime + 100) {
-            this.lastAITickTime = time;
+            // Y-DEPTH SORTING: Dynamic depth based on Y position (scale: 10 + y * 0.1)
+            // Ensures entities render behind/above each other correctly (HUD depth >= 1000)
+            this.player.setDepth(10 + this.player.y * 0.1);
+            
             if (this.dinoGroup) {
                 const dinos = this.dinoGroup.getChildren();
                 for (let i = 0; i < dinos.length; i++) {
-                    if (dinos[i].active) {
-                        dinos[i].updateAI(this.player);
+                    const dino = dinos[i];
+                    if (dino.active) {
+                        dino.setDepth(10 + dino.y * 0.1);
                     }
                 }
             }
-        }
-
-        // Target range update every 200ms
-        if (time > this.lastTickTime + 200) {
-            this.lastTickTime = time;
-            if (this.updateNearestTarget) {
-                this.updateNearestTarget();
-            }
-        }
-
-        // Ecosystem Respawner - check every 10 seconds
-        if (time > this.lastRespawnCheck + 10000) {
-            this.lastRespawnCheck = time;
-            this.checkAndRespawnEntities();
-        }
-
-        // HUNGER DRAIN - every 4 seconds
-        if (time > this.lastHungerTick + 4000) {
-            this.lastHungerTick = time;
-            if (!this.player.isDead) {
-                this.player.hunger = Math.max(0, this.player.hunger - 1);
-                
-                if (this.player.hunger === 0) {
-                    // Starvation damage
-                    this.player.takeDamage(2);
-                    this.showFloatingText(this.player.x, this.player.y - 25, 'Lapar!', '#e67e22');
+            
+            if (this.lootGroup) {
+                const loots = this.lootGroup.getChildren();
+                for (let i = 0; i < loots.length; i++) {
+                    const loot = loots[i];
+                    if (loot.active) {
+                        loot.setDepth(10 + loot.y * 0.1);
+                    }
                 }
-                
-                this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
+            }
+
+            // Logika pergerakan player
+            const inputVec = this.joystick ? this.joystick.getVector() : { x: 0, y: 0 };
+            if (this.player && this.player.move) {
+                this.player.move(inputVec, 200);
+            }
+            
+            // Auto-approach update
+            if (!this.player.isDead && this.player.updateAutoApproach) {
+                this.player.updateAutoApproach();
+            }
+
+            // Day progression
+            this.dayTimerMs += (delta || 16.6);
+            if (this.dayTimerMs >= this.dayCycleDuration) {
+                this.dayTimerMs -= this.dayCycleDuration;
+                this.dayCount += 1;
+            }
+            if (time > this.lastDayTickTime + 400) {
+                this.lastDayTickTime = time;
+                const p = this.dayTimerMs / this.dayCycleDuration;
+                let nf = 0;
+                if (p >= 0.50 && p < 0.65) nf = (p - 0.50) / 0.15;
+                else if (p >= 0.65 && p < 0.90) nf = 1;
+                else if (p >= 0.90) nf = (1.0 - p) / 0.10;
+                this.nightOverlay.setAlpha(nf * 0.48);
+                this.healthBar.setDayInfo(this.dayCount, p >= 0.58);
+                this.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
+                this.structuresGroup.getChildren().forEach(s => { if (s.setNightIntensity) s.setNightIntensity(nf); });
+            }
+
+            // Magnet loot
+            if (this.lootGroup && this.lootGroup.getLength() > 0) {
+                const px = this.player.x;
+                const py = this.player.y;
+                const loots = this.lootGroup.getChildren();
+                for (let i = 0; i < loots.length; i++) {
+                    const loot = loots[i];
+                    const dist = Phaser.Math.Distance.Between(loot.x, loot.y, px, py);
+                    if (dist < 80) {
+                        this.physics.moveTo(loot, px, py, 250);
+                    } else if (loot.body && (loot.body.velocity.x !== 0 || loot.body.velocity.y !== 0)) {
+                        loot.setVelocity(0, 0);
+                    }
+                }
+            }
+
+            // Auto-hide radial menu if player moves too far from node (increased to 420 for camera focus)
+            if (this.radialMenu && this.radialMenu.targetNode) {
+                const node = this.radialMenu.targetNode;
+                const distance = Phaser.Math.Distance.Between(
+                    this.player.x, this.player.y,
+                    node.x, node.y
+                );
+                if (distance > 420) {
+                    this.radialMenu.hide();
+                }
+            }
+
+            // Reset camera follow if player moves via joystick while camera is focused on node
+            // OR if player is auto-approaching and user manually moves joystick
+            if (this.isCameraFocusedOnNode && (inputVec.x !== 0 || inputVec.y !== 0)) {
+                this.resetCameraToPlayer();
+                if (this.radialMenu) {
+                    this.radialMenu.hide();
+                }
+                // Player movement via joystick will trigger cancelGathering() in Player.move()
+            }
+            
+            // Also cancel auto-approach if user manually moves joystick
+            if (this.player.autoApproachTarget && (inputVec.x !== 0 || inputVec.y !== 0)) {
+                if (this.radialMenu) {
+                    this.radialMenu.hide();
+                }
+                this.resetCameraToPlayer();
+            }
+
+            // AI update every 100ms for responsive attack behavior
+            if (time > this.lastAITickTime + 100) {
+                this.lastAITickTime = time;
+                if (this.dinoGroup) {
+                    const dinos = this.dinoGroup.getChildren();
+                    for (let i = 0; i < dinos.length; i++) {
+                        if (dinos[i].active) {
+                            dinos[i].updateAI(this.player);
+                        }
+                    }
+                }
+            }
+
+            // Target range update every 200ms
+            if (time > this.lastTickTime + 200) {
+                this.lastTickTime = time;
+                if (this.updateNearestTarget) {
+                    this.updateNearestTarget();
+                }
+            }
+
+            // Ecosystem Respawner - check every 10 seconds
+            if (time > this.lastRespawnCheck + 10000) {
+                this.lastRespawnCheck = time;
+                this.checkAndRespawnEntities();
+            }
+
+            // HUNGER DRAIN - every 4 seconds
+            if (time > this.lastHungerTick + 4000) {
+                this.lastHungerTick = time;
+                if (!this.player.isDead) {
+                    this.player.hunger = Math.max(0, this.player.hunger - 1);
+                    
+                    if (this.player.hunger === 0) {
+                        // Starvation damage
+                        this.player.takeDamage(2);
+                        this.showFloatingText(this.player.x, this.player.y - 25, 'Lapar!', '#e67e22');
+                    }
+                    
+                    this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
+                }
+            }
+            
+            // CAMPFIRE HEAL AURA - every 2.5 seconds
+            if (time > this.lastCampfireHealTick + 2500) {
+                this.lastCampfireHealTick = time;
+                if (!this.player.isDead && this.player.hp < this.player.maxHp) {
+                    // Check for nearby campfires
+                    const campfires = this.structuresGroup.getChildren();
+                    for (let i = 0; i < campfires.length; i++) {
+                        const cf = campfires[i];
+                        if (cf.active && !cf.isDepleted) {
+                            const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, cf.x, cf.y);
+                            if (dist <= 95) {
+                                this.player.heal(2);
+                                this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
+                                this.showFloatingText(this.player.x, this.player.y - 30, '+2 HP', '#2ecc71');
+                                break; // Only heal from one campfire per tick
+                            }
+                        }
+                    }
+                }
+            }
+            // Day cycle update every 400 ms
+        } catch (err) {
+            if (!this._crashed) {
+                this._crashed = true;
+                this.showFatalError(err);
             }
         }
     }
@@ -693,8 +863,8 @@ export class WorldScene extends Phaser.Scene {
             this.spawnResourceNodeAwayFromPlayer();
         }
 
-        // Respawn dinosaurs if less than 4
-        if (this.dinoGroup.getLength() < 4) {
+        // Respawn dinosaurs if less than 5
+        if (this.dinoGroup.getLength() < 5) {
             this.spawnDinosaurAwayFromPlayer();
         }
     }
@@ -735,7 +905,9 @@ export class WorldScene extends Phaser.Scene {
             attempts < 50
         );
 
-        const dino = new Dinosaur(this, x, y);
+        // 40% chance for trike, 60% for raptor
+        const species = Math.random() < 0.4 ? 'trike' : 'raptor';
+        const dino = new Dinosaur(this, x, y, species);
         this.dinoGroup.add(dino);
     }
     

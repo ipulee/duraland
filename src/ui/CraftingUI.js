@@ -145,8 +145,13 @@ export class CraftingUI {
                     if (event) event.stopPropagation();
                     const success = CraftingSystem.craft(recipe.id, this.inventory, this.player);
                     if (success) {
-                        // Refresh modal to update material counts
-                        this.openModal();
+                        // If the crafted item is a structure (e.g., campfire), close the modal;
+                        // otherwise refresh to show updated material counts
+                        if (recipe.type === 'structure') {
+                            this.closeModal();
+                        } else {
+                            this.openModal();
+                        }
                         // Update health bar if player was healed
                         if (this.scene.healthBar && typeof this.scene.healthBar.setValue === 'function') {
                             this.scene.healthBar.setValue(this.player.hp, this.player.maxHp);

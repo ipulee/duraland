@@ -54,6 +54,17 @@ export class Inventory extends EventTarget {
         return this.slots;
     }
 
+    loadSlots(savedSlots) {
+        this.slots = new Array(this.maxSlots).fill(null);
+        if (Array.isArray(savedSlots)) {
+            const len = Math.min(savedSlots.length, this.maxSlots);
+            for (let i = 0; i < len; i++) {
+                this.slots[i] = savedSlots[i];
+            }
+        }
+        this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
+    }
+
     hasItem(itemId, count) {
         return this.getItemCount(itemId) >= count;
     }

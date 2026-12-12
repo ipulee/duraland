@@ -20,6 +20,13 @@ export class CraftingSystem {
             cost: [{ id: 'leaf', count: 2 }], 
             type: 'consumable', 
             desc: 'Heal 30 HP' 
+        },
+        { 
+            id: 'campfire', 
+            name: 'Campfire', 
+            cost: [{ id: 'log', count: 2 }, { id: 'branch', count: 3 }, { id: 'stone', count: 2 }], 
+            type: 'structure', 
+            desc: 'Cook Meat & Heal' 
         }
     ];
 
@@ -63,6 +70,10 @@ export class CraftingSystem {
             }
         } else if (recipe.type === 'weapon' || recipe.type === 'tool') {
             player.equip(recipeId);
+        } else if (recipe.type === 'structure') {
+            if (recipe.id === 'campfire') {
+                player.scene.spawnCampfireNearPlayer();
+            }
         }
         
         return true;

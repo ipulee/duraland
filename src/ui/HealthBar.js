@@ -51,6 +51,8 @@ export class HealthBar {
             .setOrigin(0, 0.5)
             .setScrollFactor(0)
             .setDepth(1001);
+        this.gearText = scene.add.text(20, 52, 'Gear: -', { fontSize: '10px', fill: '#bdc3c7' }).setScrollFactor(0).setDepth(1000);
+        this.dayText = scene.add.text(20, 66, 'Hari 1 - Siang', { fontSize: '11px', fontStyle: 'bold', fill: '#f1c40f' }).setScrollFactor(0).setDepth(1000);
     }
     
     setValue(hp, maxHp, hunger = 100, maxHunger = 100) {
@@ -62,6 +64,17 @@ export class HealthBar {
         // Hunger Bar - use scale instead of width
         const hungerRatio = Phaser.Math.Clamp(hunger / maxHunger, 0, 1);
         this.hungerFill.setScale(hungerRatio, 1);
+    }
+
+    setGearInfo(harvestPower, attackDamage) {
+        const list = [];
+        if (harvestPower > 1) list.push('Kapak');
+        if (attackDamage > 5) list.push('Tombak');
+        this.gearText.setText('Gear: ' + (list.length ? list.join(', ') : '-'));
+    }
+    setDayInfo(dayNumber, isNight) {
+        this.dayText.setText(`Hari ${dayNumber} - ${isNight ? 'Malam' : 'Siang'}`);
+        this.dayText.setFill(isNight ? '#3498db' : '#f1c40f');
     }
     
     destroy() {

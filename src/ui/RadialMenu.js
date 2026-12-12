@@ -17,6 +17,7 @@ export class RadialMenu {
         if (total === 0) return;
         
         // Position radial center higher for tall nodes (trees) so menu sits at visual center
+        // Campfire uses same center as rocks
         const centerY = node.type === 'tree' ? node.y - 34 : node.y - 16;
         
         for (let i = 0; i < total; i++) {
@@ -59,7 +60,13 @@ export class RadialMenu {
             // Has stock
             fillColor = item.color;
             strokeColor = item.isRoot ? 0xe74c3c : 0xffffff;
-            labelText = `${item.name}\n(${available})${queued > 0 ? `\n[+${queued}]` : ''}`;
+            
+            // Support hideQty flag (for campfire)
+            if (item.hideQty) {
+                labelText = `${item.name}${queued > 0 ? `\n[+${queued}]` : ''}`;
+            } else {
+                labelText = `${item.name}\n(${available})${queued > 0 ? `\n[+${queued}]` : ''}`;
+            }
             isInteractive = true;
             
             // Dim if all stock is queued

@@ -1,8 +1,8 @@
 export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
-    constructor(scene, x, y) {
+    constructor(scene, x, y, species = 'raptor') {
         // Generate 2.5D Raptor texture if not exists
-        const textureKey = 'dino_25d';
-        if (!scene.textures.exists(textureKey)) {
+        const raptorTextureKey = 'dino_25d';
+        if (!scene.textures.exists(raptorTextureKey)) {
             const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
             // Shadow ellipse at feet
             graphics.fillStyle(0x000000, 0.35);
@@ -51,7 +51,60 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             // Yellow eye
             graphics.fillStyle(0xf1c40f, 1);
             graphics.fillCircle(52, 13, 2);
-            graphics.generateTexture(textureKey, 56, 44);
+            graphics.generateTexture(raptorTextureKey, 56, 44);
+            graphics.destroy();
+        }
+
+        // Generate 2.5D Triceratops texture if not exists
+        const trikeTextureKey = 'trike_25d';
+        if (!scene.textures.exists(trikeTextureKey)) {
+            const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+            // Shadow ellipse at feet (wider for trike)
+            graphics.fillStyle(0x000000, 0.35);
+            graphics.fillEllipse(34, 44, 48, 14);
+            // Body (green-grey)
+            graphics.fillStyle(0x5d6d7e, 1);
+            graphics.beginPath();
+            graphics.moveTo(10, 36);
+            graphics.lineTo(18, 28);
+            graphics.lineTo(50, 24);
+            graphics.lineTo(56, 32);
+            graphics.lineTo(52, 40);
+            graphics.lineTo(14, 44);
+            graphics.closePath();
+            graphics.fillPath();
+            // Head & Frill (large shield)
+            graphics.fillStyle(0x4a6b53, 1);
+            graphics.beginPath();
+            graphics.moveTo(50, 24);
+            graphics.lineTo(62, 16);
+            graphics.lineTo(68, 22);
+            graphics.lineTo(62, 30);
+            graphics.closePath();
+            graphics.fillPath();
+            // Frill extension (back of head)
+            graphics.fillStyle(0x4a6b53, 1);
+            graphics.beginPath();
+            graphics.moveTo(50, 24);
+            graphics.lineTo(58, 12);
+            graphics.lineTo(64, 18);
+            graphics.lineTo(58, 26);
+            graphics.closePath();
+            graphics.fillPath();
+            // Two white horns pointing right
+            graphics.fillStyle(0xffffff, 1);
+            graphics.fillTriangle(56, 18, 60, 10, 62, 16);
+            graphics.fillTriangle(58, 22, 62, 14, 64, 20);
+            // Thick legs
+            graphics.fillStyle(0x3d5a40, 1);
+            graphics.fillRect(18, 36, 10, 14);
+            graphics.fillRect(30, 36, 10, 14);
+            graphics.fillRect(42, 32, 10, 14);
+            graphics.fillRect(52, 32, 10, 14);
+            // Yellow eye
+            graphics.fillStyle(0xf1c40f, 1);
+            graphics.fillCircle(58, 19, 2);
+            graphics.generateTexture(trikeTextureKey, 68, 52);
             graphics.destroy();
         }
 
@@ -77,6 +130,32 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             graphics.destroy();
         }
 
+        // Pre-bake Linear Dash AoE textures (160x44)
+        const dashWidth = 160;
+        const dashHeight = 44;
+        
+        if (!scene.textures.exists('aoe_rect_bg')) {
+            const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+            graphics.lineStyle(2, 0xe74c3c, 0.85);
+            graphics.fillStyle(0xe74c3c, 0.15);
+            graphics.fillRect(0, 0, dashWidth, dashHeight);
+            graphics.strokeRect(0, 0, dashWidth, dashHeight);
+            graphics.generateTexture('aoe_rect_bg', dashWidth, dashHeight);
+            graphics.destroy();
+        }
+        
+        if (!scene.textures.exists('aoe_rect_fill')) {
+            const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+            graphics.fillStyle(0xe74c3c, 0.4);
+            graphics.fillRect(0, 0, dashWidth, dashHeight);
+            graphics.generateTexture('aoe_rect_fill', dashWidth, dashHeight);
+            graphics.destroy();
+        }
+
+        // Determine species config
+        const isTrike = species === 'trike';
+        const textureKey = isTrike ? trikeTextureKey : raptorTextureKey;
+        
         // super() MUST be first statement that accesses this
         super(scene, x, y, textureKey);
         
@@ -85,20 +164,46 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         
         this.setCollideWorldBounds(true);
         this.setDrag(100);
-        // Hitbox at feet only for 2.5D
-        this.body.setSize(30, 16);
-        this.body.setOffset(13, 24);
         // Origin at feet
         this.setOrigin(0.5, 0.85);
         
-        // Stats
-        this.hp = 20;
-        this.maxHp = 20;
-        this.wanderSpeed = 60;
-        this.chaseSpeed = 135;
-        this.aggroRadius = 200;
-        this.attackRange = 68;
-        this.attackDamage = 10;
+        // Species-specific stats
+        if (isTrike) {
+            // Triceratops - Tanky, Linear Dash Charge
+            this.body.setSize(42, 20);
+            this.body.setOffset(13, 28);
+            
+            this.maxHp = 45;
+            this.hp = 45;
+            this.wanderSpeed = 45;
+            this.chaseSpeed = 95;
+            this.aggroRadius = 220;
+            this.attackRange = 145; // Start charge from medium range!
+            this.attackDamage = 18;
+            this.chargeDuration = 1100;
+            this.recoveryDuration = 1100;
+            this.attackPattern = 'LINE_DASH';
+            this.dashDuration = 380;
+            this.dashSpeed = 420;
+            this.meatDropCount = 2;
+        } else {
+            // Raptor - Fast, Circle AoE Bite
+            this.body.setSize(30, 16);
+            this.body.setOffset(13, 24);
+            
+            this.maxHp = 20;
+            this.hp = 20;
+            this.wanderSpeed = 60;
+            this.chaseSpeed = 140;
+            this.aggroRadius = 200;
+            this.attackRange = 68;
+            this.attackDamage = 10;
+            this.chargeDuration = 850;
+            this.recoveryDuration = 700;
+            this.attackPattern = 'CIRCLE_BITE';
+            this.meatDropCount = 1;
+        }
+        
         this.attackCooldown = 1200;
         this.lastAttackTime = -2000;
         
@@ -108,9 +213,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         this.wanderVy = 0;
         
         // State Machine for Telegraphed AoE Attack
-        this.aiState = 'WANDER'; // 'WANDER', 'CHASE', 'CHARGING', 'RECOVERY'
-        this.chargeDuration = 900; // ms
-        this.recoveryDuration = 700; // ms
+        this.aiState = 'WANDER'; // 'WANDER', 'CHASE', 'CHARGING', 'DASHING', 'RECOVERY'
         this.stateEndTime = 0;
         this.aoeTargetX = 0;
         this.aoeTargetY = 0;
@@ -120,6 +223,8 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         
         // Store aoeRadius as instance property AFTER super()
         this.aoeRadius = aoeRadius;
+        this.dashAngle = 0;
+        this.hasHitDuringDash = false;
     }
     
     updateAI(player) {
@@ -138,6 +243,36 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             this.setVelocity(0, 0);
             if (now >= this.stateEndTime) {
                 this.executeAoEAttack(player);
+            }
+            return;
+        }
+
+        // STATE: DASHING - Linear dash attack (Triceratops)
+        if (this.aiState === 'DASHING') {
+            // Check collision with player during dash
+            if (!this.hasHitDuringDash) {
+                const hitDist = Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y);
+                if (hitDist <= 42) {
+                    this.hasHitDuringDash = true;
+                    if (typeof player.takeDamage === 'function') {
+                        player.takeDamage(this.attackDamage);
+                    }
+                    if (this.scene.healthBar) {
+                        this.scene.healthBar.setValue(player.hp, player.maxHp);
+                    }
+                    if (this.scene.showFloatingText) {
+                        this.scene.showFloatingText(player.x, player.y - 15, `-${this.attackDamage}`, '#ff4444');
+                    }
+                }
+            }
+            
+            if (now >= this.stateEndTime) {
+                this.setVelocity(0, 0);
+                if (!this.hasHitDuringDash && this.scene.showFloatingText) {
+                    this.scene.showFloatingText(player.x, player.y - 15, 'DODGE!', '#3498db');
+                }
+                this.aiState = 'RECOVERY';
+                this.stateEndTime = this.scene.time.now + this.recoveryDuration;
             }
             return;
         }
@@ -179,69 +314,106 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         this.setVelocity(0, 0);
         this.stateEndTime = this.scene.time.now + this.chargeDuration;
         
-        // Lock target coordinates (don't follow player after this)
-        this.aoeTargetX = player.x;
-        this.aoeTargetY = player.y;
-        
-        // Face the target during charge
-        this.setFlipX(player.x < this.x);
-        
         // Cleanup any existing indicators
         this.cleanupAoE();
         
-        // Create background indicator (outline) - depth 5: above ground (-100), below entities (>=10)
-        this.aoeBg = this.scene.add.image(this.aoeTargetX, this.aoeTargetY, 'aoe_bg').setDepth(5);
-        
-        // Create fill indicator (animates from small to full) - depth 6
-        this.aoeFill = this.scene.add.image(this.aoeTargetX, this.aoeTargetY, 'aoe_fill').setDepth(6).setScale(0.05);
-        
-        // Animate fill expanding
-        this.aoeTween = this.scene.tweens.add({
-            targets: this.aoeFill,
-            scaleX: 1,
-            scaleY: 1,
-            duration: this.chargeDuration - 50,
-            ease: 'Linear'
-        });
+        if (this.attackPattern === 'CIRCLE_BITE') {
+            // Raptor: Circle AoE at player position
+            this.aoeTargetX = player.x;
+            this.aoeTargetY = player.y;
+            
+            // Face the target during charge
+            this.setFlipX(player.x < this.x);
+            
+            // Create background indicator (outline) - depth 5
+            this.aoeBg = this.scene.add.image(this.aoeTargetX, this.aoeTargetY, 'aoe_bg').setDepth(5);
+            
+            // Create fill indicator (animates from small to full) - depth 6
+            this.aoeFill = this.scene.add.image(this.aoeTargetX, this.aoeTargetY, 'aoe_fill').setDepth(6).setScale(0.05);
+            
+            // Animate fill expanding
+            this.aoeTween = this.scene.tweens.add({
+                targets: this.aoeFill,
+                scaleX: 1,
+                scaleY: 1,
+                duration: this.chargeDuration - 50,
+                ease: 'Linear'
+            });
+        } else if (this.attackPattern === 'LINE_DASH') {
+            // Triceratops: Linear dash from dino position toward player
+            this.dashAngle = Phaser.Math.Angle.Between(this.x, this.y, player.x, player.y);
+            
+            // Face the dash direction
+            this.setFlipX(Math.cos(this.dashAngle) < 0);
+            
+            // Create linear indicator from dino position
+            this.aoeBg = this.scene.add.image(this.x, this.y, 'aoe_rect_bg')
+                .setOrigin(0, 0.5)
+                .setRotation(this.dashAngle)
+                .setDepth(5);
+            
+            this.aoeFill = this.scene.add.image(this.x, this.y, 'aoe_rect_fill')
+                .setOrigin(0, 0.5)
+                .setRotation(this.dashAngle)
+                .setScale(0.02, 1)
+                .setDepth(6);
+            
+            // Animate fill expanding along X axis
+            this.aoeTween = this.scene.tweens.add({
+                targets: this.aoeFill,
+                scaleX: 1,
+                duration: this.chargeDuration - 50,
+                ease: 'Linear'
+            });
+        }
     }
 
     executeAoEAttack(player) {
         this.cleanupAoE();
         
-        // Lunge/flash effect
-        this.setScale(1.3);
-        this.setAlpha(0.6);
-        this.scene.time.delayedCall(120, () => {
-            if (this.active) {
-                this.setScale(1.0);
-                this.setAlpha(1);
+        if (this.attackPattern === 'CIRCLE_BITE') {
+            // Raptor: Circle AoE bite
+            // Lunge/flash effect
+            this.setScale(1.3);
+            this.setAlpha(0.6);
+            this.scene.time.delayedCall(120, () => {
+                if (this.active) {
+                    this.setScale(1.0);
+                    this.setAlpha(1);
+                }
+            });
+            
+            // Check if player is still in the AoE zone
+            const hitDist = Phaser.Math.Distance.Between(player.x, player.y, this.aoeTargetX, this.aoeTargetY);
+            
+            if (hitDist <= this.aoeRadius) {
+                // Player hit!
+                if (typeof player.takeDamage === 'function') {
+                    player.takeDamage(this.attackDamage);
+                }
+                if (this.scene.healthBar) {
+                    this.scene.healthBar.setValue(player.hp, player.maxHp);
+                }
+                if (this.scene.showFloatingText) {
+                    this.scene.showFloatingText(player.x, player.y - 15, `-${this.attackDamage}`, '#ff4444');
+                }
+            } else {
+                // Player dodged!
+                if (this.scene.showFloatingText) {
+                    this.scene.showFloatingText(player.x, player.y - 15, 'DODGE!', '#3498db');
+                }
             }
-        });
-        
-        // Check if player is still in the AoE zone
-        const hitDist = Phaser.Math.Distance.Between(player.x, player.y, this.aoeTargetX, this.aoeTargetY);
-        
-        if (hitDist <= this.aoeRadius) {
-            // Player hit!
-            if (typeof player.takeDamage === 'function') {
-                player.takeDamage(this.attackDamage);
-            }
-            if (this.scene.healthBar) {
-                this.scene.healthBar.setValue(player.hp, player.maxHp);
-            }
-            if (this.scene.showFloatingText) {
-                this.scene.showFloatingText(player.x, player.y - 15, `-${this.attackDamage}`, '#ff4444');
-            }
-        } else {
-            // Player dodged!
-            if (this.scene.showFloatingText) {
-                this.scene.showFloatingText(player.x, player.y - 15, 'DODGE!', '#3498db');
-            }
+            
+            // Enter recovery state
+            this.aiState = 'RECOVERY';
+            this.stateEndTime = this.scene.time.now + this.recoveryDuration;
+        } else if (this.attackPattern === 'LINE_DASH') {
+            // Triceratops: Linear dash charge
+            this.aiState = 'DASHING';
+            this.hasHitDuringDash = false;
+            this.stateEndTime = this.scene.time.now + this.dashDuration;
+            this.scene.physics.velocityFromRotation(this.dashAngle, this.dashSpeed, this.body.velocity);
         }
-        
-        // Enter recovery state
-        this.aiState = 'RECOVERY';
-        this.stateEndTime = this.scene.time.now + this.recoveryDuration;
     }
 
     cleanupAoE() {
@@ -308,9 +480,8 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         // Cleanup AoE indicators before destroying
         this.cleanupAoE();
         
-        // Drop 1-2 meat
-        const meatCount = Phaser.Math.Between(1, 2);
-        for (let i = 0; i < meatCount; i++) {
+        // Drop meat based on species
+        for (let i = 0; i < this.meatDropCount; i++) {
             const offsetX = Phaser.Math.Between(-20, 20);
             const offsetY = Phaser.Math.Between(-20, 20);
             // Emit event for loot drop - scene will handle creating LootItem

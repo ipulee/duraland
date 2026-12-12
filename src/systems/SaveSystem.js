@@ -10,7 +10,10 @@ export class SaveSystem {
                 maxHunger: data.maxHunger,
                 harvestPower: data.harvestPower,
                 attackDamage: data.attackDamage,
-                slots: data.slots
+                dayCount: data.dayCount,
+                dayTimerMs: data.dayTimerMs,
+                slots: data.slots,
+                campfires: data.campfires || []
             };
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify(saveData));
             return true;

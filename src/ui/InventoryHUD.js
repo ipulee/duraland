@@ -10,10 +10,10 @@ export class InventoryHUD {
         this.slotCounts = [];
         
         const maxSlots = this.inventory.maxSlots || 6;
-        const slotSize = 38;
-        const spacing = 44;
+        const slotSize = 34;
+        const spacing = 38;
         const totalWidth = maxSlots * spacing - (spacing - slotSize);
-        const startX = (scene.scale.width - totalWidth) / 2 + slotSize / 2;
+        const startX = (scene.scale.width / 2) - ((this.inventory.maxSlots - 1) * 38) / 2;
         const startY = 20 + slotSize / 2;
         
         for (let i = 0; i < maxSlots; i++) {
@@ -39,15 +39,15 @@ export class InventoryHUD {
             
             // Item name abbreviation text (centered, slightly above center)
             const nameTxt = scene.add.text(x, y - 4, '', {
-                fontSize: '10px',
+                fontSize: '9px',
                 fontStyle: 'bold',
                 fill: '#ffffff'
             }).setOrigin(0.5).setScrollFactor(0).setDepth(1001);
             this.slotNames.push(nameTxt);
             
             // Count text (bottom right)
-            const countTxt = scene.add.text(x + 15, y + 15, '', {
-                fontSize: '9px',
+            const countTxt = scene.add.text(x + 14, y + 14, '', {
+                fontSize: '8px',
                 fill: '#f1c40f'
             }).setOrigin(1, 1).setScrollFactor(0).setDepth(1001);
             this.slotCounts.push(countTxt);
