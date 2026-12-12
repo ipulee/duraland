@@ -129,6 +129,40 @@ export class BootScene extends Phaser.Scene {
             g.fillStyle(0xbdc3c7, 1);
             g.fillTriangle(24, 1, 31, 5, 24, 9);
         });
+
+        // 10. Item Icons (24x24) untuk UI Inventory
+        createTex('icon_branch', 24, 24, (g) => {
+            g.lineStyle(3, 0x8b5a2b, 1);
+            g.beginPath(); g.moveTo(4, 20); g.lineTo(20, 4); g.moveTo(12, 12); g.lineTo(18, 16); g.strokePath();
+        });
+        createTex('icon_log', 24, 24, (g) => {
+            g.fillStyle(0x6e4726, 1); g.fillRoundedRect(3, 7, 18, 10, 3);
+            g.fillStyle(0xcda472, 1); g.fillCircle(19, 12, 4);
+        });
+        createTex('icon_leaf', 24, 24, (g) => {
+            g.fillStyle(0x2ecc71, 1); g.fillEllipse(12, 12, 16, 10);
+            g.lineStyle(1.5, 0x1e8449, 1); g.beginPath(); g.moveTo(4, 12); g.lineTo(20, 12); g.strokePath();
+        });
+        createTex('icon_stone', 24, 24, (g) => {
+            g.fillStyle(0x95a5a6, 1); g.fillCircle(12, 13, 8);
+            g.fillStyle(0xbdc3c7, 1); g.fillCircle(10, 10, 4);
+        });
+        createTex('icon_flint', 24, 24, (g) => {
+            g.fillStyle(0x34495e, 1); g.fillTriangle(12, 3, 4, 20, 20, 18);
+            g.fillStyle(0x5d6d7e, 1); g.fillTriangle(12, 3, 12, 19, 20, 18);
+        });
+        createTex('icon_meat', 24, 24, (g) => {
+            g.fillStyle(0xc0392b, 1); g.fillEllipse(13, 12, 16, 11);
+            g.fillStyle(0xecf0f1, 1); g.fillCircle(6, 12, 3);
+        });
+        createTex('icon_cooked_meat', 24, 24, (g) => {
+            g.fillStyle(0xd35400, 1); g.fillEllipse(13, 12, 16, 11);
+            g.fillStyle(0xf1c40f, 1); g.fillCircle(6, 12, 3);
+        });
+        createTex('icon_bandage', 24, 24, (g) => {
+            g.fillStyle(0xecf0f1, 1); g.fillRoundedRect(4, 7, 16, 10, 2);
+            g.fillStyle(0xe74c3c, 1); g.fillRect(10, 8, 4, 8); g.fillRect(8, 10, 8, 4);
+        });
     }
 }
 export default BootScene;

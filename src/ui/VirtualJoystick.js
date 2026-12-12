@@ -35,6 +35,8 @@ export class VirtualJoystick {
     }
     
     onPointerDown(pointer) {
+        if (this.enabled === false) return;
+        
         // Check if pointer is within base radius
         const dx = pointer.x - this.x;
         const dy = pointer.y - this.y;

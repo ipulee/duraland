@@ -160,6 +160,9 @@ export class InteractionSystem {
     }
     
     handleLootPickup(player, lootItem) {
+        if (lootItem.pickupImmunityUntil && this.scene.time.now < lootItem.pickupImmunityUntil) {
+            return;
+        }
         this.collectLoot(lootItem);
     }
 }

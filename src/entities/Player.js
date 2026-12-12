@@ -226,17 +226,33 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         targetDino.takeDamage(this.attackDamage);
     }
     
+    getEquippedId() {
+        if (this.attackDamage > 5) return 'stone_spear';
+        if (this.harvestPower > 1) return 'stone_axe';
+        return null;
+    }
+
+    unequip() {
+        this.equippedWeapon = null;
+        this.harvestPower = 1;
+        this.attackDamage = 5;
+        this.clearTint();
+        this.updateWeaponVisual();
+    }
+
     equip(gearId) {
+        // Reset stat dasar agar tidak menumpuk saat ganti gear
+        this.harvestPower = 1;
+        this.attackDamage = 5;
         if (gearId === 'stone_spear') {
             this.equippedWeapon = 'stone_spear';
             this.attackDamage = 15;
-            this.setTint(0xffaa00); // Orange tint for spear
+            this.setTint(0xffaa00);
         } else if (gearId === 'stone_axe') {
             this.equippedWeapon = 'stone_axe';
             this.harvestPower = 2;
-            this.setTint(0x00ffaa); // Teal tint for axe
+            this.setTint(0x00ffaa);
         }
-        // Refresh weapon sprite according to new equipment
         this.updateWeaponVisual();
     }
     

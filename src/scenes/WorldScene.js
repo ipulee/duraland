@@ -9,6 +9,7 @@ import { HealthBar } from '../ui/HealthBar.js';
 import LootItem from '../entities/LootItem.js';
 import { CraftingUI } from '../ui/CraftingUI.js';
 import { CraftingSystem } from '../systems/CraftingSystem.js';
+import { InventoryModal } from '../ui/InventoryModal.js';
 import { GameOverUI } from '../ui/GameOverUI.js';
 import { RadialMenu } from '../ui/RadialMenu.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
@@ -235,8 +236,9 @@ export class WorldScene extends Phaser.Scene {
                 onPress: () => this.handleActionPress()
             });
             
-            // Initialize Crafting UI
+            // Initialize Crafting UI & Inventory Modal
             this.craftingUI = new CraftingUI(this, this.inventory, this.player);
+            this.inventoryModal = new InventoryModal(this, this.inventory, this.player);
             
             // Initialize Game Over UI
             this.gameOverUI = new GameOverUI(this);
@@ -291,9 +293,13 @@ export class WorldScene extends Phaser.Scene {
                     this.hud.reposition(gameSize.width, gameSize.height);
                 }
                 
-                // Reposition crafting UI toggle button
+                // Reposition crafting UI & bag button
                 if (this.craftingUI && this.craftingUI.toggleButton) {
                     this.craftingUI.toggleButton.setPosition(gameSize.width - 60, 60);
+                }
+                if (this.inventoryModal && this.inventoryModal.bagButton) {
+                    this.inventoryModal.bagButton.setPosition(gameSize.width - 120, 60);
+                    this.inventoryModal.bagButtonText.setPosition(gameSize.width - 120, 60);
                 }
                 
                 // Reposition health bar (it's fixed to camera, so no need to reposition)
@@ -522,9 +528,12 @@ export class WorldScene extends Phaser.Scene {
                 const loots = this.lootGroup.getChildren();
                 for (let i = 0; i < loots.length; i++) {
                     const loot = loots[i];
+                    if (loot.pickupImmunityUntil && time < loot.pickupImmunityUntil) {
+                        continue;
+                    }
                     const dist = Phaser.Math.Distance.Between(loot.x, loot.y, px, py);
-                    if (dist < 80) {
-                        this.physics.moveTo(loot, px, py, 250);
+                    if (dist < 45) {
+                        this.physics.moveTo(loot, px, py, 180);
                     } else if (loot.body && (loot.body.velocity.x !== 0 || loot.body.velocity.y !== 0)) {
                         loot.setVelocity(0, 0);
                     }

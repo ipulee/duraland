@@ -69,7 +69,15 @@ export class CraftingSystem {
                 }
             }
         } else if (recipe.type === 'weapon' || recipe.type === 'tool') {
-            player.equip(recipeId);
+            // Masukkan ke inventory terlebih dahulu, player dapat equip via modal inventory
+            const added = inventory.addItem(recipe.id, recipe.name, 1);
+            if (!added) {
+                // Refund bahan jika tas penuh
+                for (const cost of recipe.cost) {
+                    inventory.addItem(cost.id, cost.id, cost.count);
+                }
+                return false;
+            }
         } else if (recipe.type === 'structure') {
             if (recipe.id === 'campfire') {
                 player.scene.spawnCampfireNearPlayer();

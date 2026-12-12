@@ -12,9 +12,8 @@ export class InventoryHUD {
         const maxSlots = this.inventory.maxSlots || 6;
         const slotSize = 34;
         const spacing = 38;
-        const totalWidth = maxSlots * spacing - (spacing - slotSize);
         const startX = (scene.scale.width / 2) - ((this.inventory.maxSlots - 1) * 38) / 2;
-        const startY = 20 + slotSize / 2;
+        const startY = scene.scale.height - 45; // Posisi di bawah tengah layar
         
         for (let i = 0; i < maxSlots; i++) {
             const x = startX + i * spacing;
@@ -68,11 +67,10 @@ export class InventoryHUD {
     
     reposition(screenWidth, screenHeight) {
         const maxSlots = this.inventory.maxSlots || 6;
-        const slotSize = 38;
-        const spacing = 44;
-        const totalWidth = maxSlots * spacing - (spacing - slotSize);
-        const startX = (screenWidth - totalWidth) / 2 + slotSize / 2;
-        const startY = 20 + slotSize / 2;
+        const slotSize = 34;
+        const spacing = 38;
+        const startX = (screenWidth / 2) - ((maxSlots - 1) * spacing) / 2;
+        const startY = screenHeight - 45;
         
         for (let i = 0; i < maxSlots; i++) {
             const x = startX + i * spacing;

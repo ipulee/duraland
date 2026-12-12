@@ -106,9 +106,13 @@ export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
         // Static depth based on Y position (will be refreshed after positioning)
         this.setDepth(10 + y * 0.1);
         
-        // Enable direct touch interaction on node
+        // Enable direct touch interaction on node with joystick area deadzone protection
         this.setInteractive({ useHandCursor: true });
         this.on('pointerdown', (pointer, localX, localY, event) => {
+            // Cek area joystick SEBELUM menghentikan propagasi event!
+            if (pointer.x < 180 && pointer.y > this.scene.scale.height - 180) {
+                return;
+            }
             if (event) event.stopPropagation();
             if (this.scene.onNodeClicked) this.scene.onNodeClicked(this);
         });

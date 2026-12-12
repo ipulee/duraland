@@ -88,6 +88,10 @@ export class Campfire extends Phaser.Physics.Arcade.Sprite {
         this.setInteractive({ useHandCursor: true });
         this.on('pointerdown', (pointer, localX, localY, event) => {
             if (event) event.stopPropagation();
+            // Proteksi area joystick sudut kiri bawah diperluas
+            if (pointer.x < 160 && pointer.y > this.scene.scale.height - 160) {
+                return;
+            }
             this.scene.onNodeClicked(this);
         });
         

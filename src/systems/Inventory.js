@@ -11,7 +11,8 @@ export class Inventory extends EventTarget {
     }
 
     addItem(itemId, name, amount = 1) {
-        const maxStack = this.maxStack;
+        const isTool = ['stone_axe', 'stone_spear'].includes(itemId);
+        const maxStack = isTool ? 1 : this.maxStack;
         // Verify total free capacity before mutating any slot
         let remainingNeeded = amount;
         for (let i = 0; i < this.slots.length; i++) {
@@ -101,6 +102,19 @@ export class Inventory extends EventTarget {
             return true;
         }
         return false;
+    }
+
+    removeFromSlot(slotIndex, amount = 1) {
+        const slot = this.slots[slotIndex];
+        if (!slot || slot.count < amount) return false;
+        
+        slot.count -= amount;
+        if (slot.count <= 0) {
+            this.slots[slotIndex] = null;
+        }
+        
+        this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
+        return true;
     }
 
     getItemCount(itemId) {

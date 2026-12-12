@@ -56,6 +56,11 @@ export class LootItem extends Phaser.Physics.Arcade.Sprite {
     }
     
     magnetTo(targetX, targetY, speed = 300) {
+        // Jika baru saja dibuang/dibuat, abaikan magnet sejenak
+        if (this.spawnTime && this.scene.time.now - this.spawnTime < 600) {
+            return;
+        }
+
         const distance = Phaser.Math.Distance.Between(this.x, this.y, targetX, targetY);
         
         if (distance < 80) {
