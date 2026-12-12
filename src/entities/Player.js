@@ -327,7 +327,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         // Hitung jarak ke node
         const dist = Phaser.Math.Distance.Between(this.x, this.y, node.x, node.y);
         
-        if (dist > 80) {
+        if (dist > this.interactionRange) {
             // Jauh: set auto-approach target, JANGAN panggil processNextGather() dulu
             this.autoApproachTarget = node;
             this.renderQueueIcons(); // ikon antrian langsung muncul saat berjalan
@@ -469,7 +469,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         
         const dist = Phaser.Math.Distance.Between(this.x, this.y, this.autoApproachTarget.x, this.autoApproachTarget.y);
         
-        if (dist <= 75) {
+        if (dist <= this.interactionRange) {
             // Sudah sampai!
             this.setVelocity(0, 0);
             this.autoApproachTarget = null;

@@ -16,6 +16,9 @@ import { Campfire } from '../entities/Campfire.js';
 import { PoolManager } from '../systems/PoolManager.js';
 import { TimeCycleSystem } from '../systems/TimeCycleSystem.js';
 import { SpawningSystem } from '../systems/SpawningSystem.js';
+import { SurvivalTickSystem } from '../systems/SurvivalTickSystem.js';
+import { InteractionSystem } from '../systems/InteractionSystem.js';
+import { CampfireSystem } from '../systems/CampfireSystem.js';
 
 export class WorldScene extends Phaser.Scene {
     constructor() {
@@ -82,6 +85,13 @@ export class WorldScene extends Phaser.Scene {
             
             // Structures group (campfires)
 
+            // Initialize Systems first
+            this.spawningSystem = new SpawningSystem(this);
+            this.spawningSystem.spawnInitialWorld();
+            this.survivalSystem = new SurvivalTickSystem(this);
+            this.interactionSystem = new InteractionSystem(this);
+            this.campfireSystem = new CampfireSystem(this);
+            
             // LOAD SAVE
             // Initialize physics groups in required order
             this.resourceNodes = this.physics.add.staticGroup();
@@ -197,9 +207,6 @@ export class WorldScene extends Phaser.Scene {
             this.physics.add.collider(this.dinoGroup, this.resourceNodes);
             this.physics.add.collider(this.dinoGroup, this.structuresGroup);
             this.physics.add.overlap(this.player, this.lootGroup, this.handleLootPickup, null, this);
-            // Initialize SpawningSystem after all physics groups and colliders are set up
-            this.spawningSystem = new SpawningSystem(this);
-            this.spawningSystem.spawnInitialWorld();
             
             // Listen for dino death to spawn loot
             this.events.on('dino-died', (x, y, itemData) => {
@@ -241,13 +248,11 @@ export class WorldScene extends Phaser.Scene {
             this.isCameraFocusedOnNode = false;
             
             
-            // Close radial menu when clicking empty space
             this.input.on('pointerdown', (pointer) => {
                 if (this.radialMenu) {
                     this.radialMenu.hide();
                 }
                 this.resetCameraToPlayer();
-                // NOTE: Don't cancel gathering here - player can close menu while queue runs
             });
             
             // Throttling for AI and distance calculations
@@ -313,10 +318,6 @@ export class WorldScene extends Phaser.Scene {
     }
     
     saveGame() {
-        const now = this.time.now;
-        if (now - this.lastAutoSave < 10000) return; // Throttle to 10 seconds
-        this.lastAutoSave = now;
-
         // Serialize active campfires for persistence
         const campfiresData = [];
         if (this.structuresGroup) {
@@ -408,27 +409,11 @@ export class WorldScene extends Phaser.Scene {
     }
     
     createCampfire(x, y) {
-        const fire = new Campfire(this, x, y);
-        this.structuresGroup.add(fire);
-        return fire;
+        return this.campfireSystem.createCampfire(x, y);
     }
     
     spawnCampfireNearPlayer() {
-        // Place campfire to the right of player
-        let x = this.player.x + 52;
-        let y = this.player.y;
-        
-        // Clamp to world bounds
-        x = Phaser.Math.Clamp(x, 40, this.worldWidth - 40);
-        y = Phaser.Math.Clamp(y, 40, this.worldHeight - 40);
-        
-        this.createCampfire(x, y);
-        this.saveGame();
-        
-        // Close crafting UI so player can see the campfire
-        if (this.craftingUI && typeof this.craftingUI.closeModal === 'function') {
-            this.craftingUI.closeModal();
-        }
+        this.campfireSystem.spawnCampfireNearPlayer();
     }
     
     handleDinoAttackPlayer(dino) {
@@ -446,201 +431,34 @@ export class WorldScene extends Phaser.Scene {
     }
     
     handleActionPress() {
-        if (this.player.isDead) return;
-        
-        // Combat only: find nearest dino in attack range
-        const nearestDino = this.findNearestDino();
-        
-        if (nearestDino) {
-            const dinoDistance = Phaser.Math.Distance.Between(
-                this.player.x, this.player.y,
-                nearestDino.x, nearestDino.y
-            );
-            
-            if (dinoDistance <= this.player.interactionRange) {
-                // Attack the dinosaur
-                this.player.attack(nearestDino);
-                // Floating text for damage dealt to dino
-                this.showFloatingText(nearestDino.x, nearestDino.y - 20, `-${this.player.attackDamage}`, '#f1c40f');
-                return;
-            }
+        if (this.interactionSystem) {
+            this.interactionSystem.handleActionPress();
         }
-        
-        // No dino in range - action button does nothing for resource nodes
-        // (Resource nodes are interacted via direct tap)
     }
     
     // Camera focus helper
     resetCameraToPlayer() {
-        if (!this.isCameraFocusedOnNode) return;
-        this.isCameraFocusedOnNode = false;
-        this.cameras.main.stopFollow();
-        this.cameras.main.pan(
-            this.player.x,
-            this.player.y,
-            320,
-            'Sine.easeInOut',
-            true,
-            (camera, progress) => {
-                if (progress === 1 && !this.isCameraFocusedOnNode) {
-                    camera.startFollow(this.player, false, 0.12, 0.12);
-                }
-            }
-        );
+        this.interactionSystem.resetCameraToPlayer();
     }
     
     onNodeClicked(node) {
-        if (this.player.isDead) return;
-        
-        // Check distance from player to node
-        const dist = Phaser.Math.Distance.Between(
-            this.player.x, this.player.y,
-            node.x, node.y
-        );
-        
-        // Too far to even open menu
-        if (dist > 400) {
-            this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
-            return;
-        }
-        
-        // Focus camera on node smoothly
-        this.isCameraFocusedOnNode = true;
-        this.cameras.main.stopFollow();
-        this.cameras.main.pan(node.x, node.y, 350, 'Sine.easeInOut', true);
-        
-        // Open radial menu with player reference for queue system
-        this.radialMenu.show(node, this.player, (targetNode, item) => {
-            // Check available stock (excluding queued)
-            const available = item.qty - this.player.getQueuedCount(targetNode, item.id);
-            if (available <= 0) {
-                this.showFloatingText(this.player.x, this.player.y - 25, 'Stok sudah habis diantrikan!', '#e67e22');
-                return;
-            }
-            
-            // Campfire special handling
-            if (targetNode.type === 'campfire') {
-                if (item.id === 'cook_meat') {
-                    // Check materials before queueing: need 1 meat + 1 branch
-                    const hasMeat = this.inventory.hasItem('meat', 1);
-                    const hasBranch = this.inventory.hasItem('branch', 1);
-                    if (!hasMeat || !hasBranch) {
-                        this.showFloatingText(this.player.x, this.player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
-                        return;
-                    }
-                } else if (item.id === 'dismantle') {
-                    // dismantle doesn't need pre-check
-                    const hasTool = this.inventory.hasItem('tool', 1);
-                    if (!hasTool) {
-                        this.showFloatingText(this.player.x, this.player.y - 25, 'Butuh 1 Alat!', '#e74c3c');
-                        return;
-                    }
-                }
-            }
-            
-            // Enqueue gather task - player will auto-approach if far, or gather immediately if close
-            this.player.enqueueGather(targetNode, item, () => {
-                // Check if node is still valid
-                if (!targetNode.active) return;
-                
-                // Campfire special handling on completion
-                if (targetNode.type === 'campfire') {
-                    if (item.id === 'cook_meat') {
-                        // Consume 1 meat and 1 branch
-                        this.inventory.removeItem('meat', 1);
-                        this.inventory.removeItem('branch', 1);
-                        // Add cooked meat
-                        const added = this.inventory.addItem('cooked_meat', 'Matang', 1);
-                        if (added) {
-                            this.showFloatingText(this.player.x, this.player.y - 25, '+1 Matang', '#f1c40f');
-                        } else {
-                            this.showFloatingText(this.player.x, this.player.y - 25, 'Tas Penuh!', '#e74c3c');
-                        }
-                        return;
-                    } else if (item.id === 'dismantle') {
-                        // Return 1 stone and 1 tool
-                        this.inventory.addItem('stone', 'Batu', 1);
-                        this.inventory.addItem('tool', 'Alat', 1);
-                        // Destroy campfire
-                        targetNode.isDepleted = true;
-                        targetNode.destroy();
-                        this.saveGame();
-                        this.radialMenu.hide();
-                        return;
-                    }
-                }
-                
-                // Consume resource from node (for regular nodes)
-                targetNode.consumeResource(item.id);
-                
-                // Add to inventory
-                const added = this.inventory.addItem(item.id, item.name, 1);
-                
-                if (added) {
-                    this.showFloatingText(this.player.x, this.player.y - 25, `+1 ${item.name}`, '#2ecc71');
-                } else {
-                    this.showFloatingText(this.player.x, this.player.y - 25, 'Tas Penuh!', '#e74c3c');
-                }
-            });
-        });
+        this.interactionSystem.onNodeClicked(node);
     }
     
     findNearestDino() {
-        let nearestDino = null;
-        let nearestDistance = Infinity;
-        
-        this.dinoGroup.getChildren().forEach(dino => {
-            if (!dino.active) return;
-            
-            const distance = Phaser.Math.Distance.Between(
-                this.player.x, this.player.y,
-                dino.x, dino.y
-            );
-            
-            if (distance < nearestDistance && distance <= this.player.interactionRange) {
-                nearestDistance = distance;
-                nearestDino = dino;
-            }
-        });
-        
-        return nearestDino;
+        return this.interactionSystem.findNearestDino();
     }
     
     findNearestResourceNode() {
-        let nearestNode = null;
-        let nearestDistance = Infinity;
-        
-        this.resourceNodes.getChildren().forEach(node => {
-            if (node.isDepleted) return;
-            
-            const distance = Phaser.Math.Distance.Between(
-                this.player.x, this.player.y,
-                node.x, node.y
-            );
-            
-            if (distance < nearestDistance && distance <= this.player.interactionRange) {
-                nearestDistance = distance;
-                nearestNode = node;
-            }
-        });
-        
-        return nearestNode;
+        return this.interactionSystem.findNearestResourceNode();
     }
     
     collectLoot(lootItem) {
-        const itemData = lootItem.itemData;
-        const success = this.inventory.addItem(itemData.id, itemData.name, 1);
-        
-        if (success) {
-            // Floating combat text for loot pickup
-            this.showFloatingText(lootItem.x, lootItem.y, `+1 ${itemData.name}`, '#2ecc71');
-            lootItem.destroy();
-        }
-        // If inventory full, loot stays on ground
+        this.interactionSystem.collectLoot(lootItem);
     }
     
     handleLootPickup(player, lootItem) {
-        this.collectLoot(lootItem);
+        this.interactionSystem.handleLootPickup(player, lootItem);
     }
     
     update(time, delta) {
@@ -769,41 +587,9 @@ export class WorldScene extends Phaser.Scene {
                 this.spawningSystem.update(time);
             }
 
-            // HUNGER DRAIN - every 4 seconds
-            if (time > this.lastHungerTick + 4000) {
-                this.lastHungerTick = time;
-                if (!this.player.isDead) {
-                    this.player.hunger = Math.max(0, this.player.hunger - 1);
-                    
-                    if (this.player.hunger === 0) {
-                        // Starvation damage
-                        this.player.takeDamage(2);
-                        this.showFloatingText(this.player.x, this.player.y - 25, 'Lapar!', '#e67e22');
-                    }
-                    
-                    this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-                }
-            }
-            
-            // CAMPFIRE HEAL AURA - every 2.5 seconds
-            if (time > this.lastCampfireHealTick + 2500) {
-                this.lastCampfireHealTick = time;
-                if (!this.player.isDead && this.player.hp < this.player.maxHp) {
-                    // Check for nearby campfires
-                    const campfires = this.structuresGroup.getChildren();
-                    for (let i = 0; i < campfires.length; i++) {
-                        const cf = campfires[i];
-                        if (cf.active && !cf.isDepleted) {
-                            const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, cf.x, cf.y);
-                            if (dist <= 95) {
-                                this.player.heal(2);
-                                this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-                                this.showFloatingText(this.player.x, this.player.y - 30, '+2 HP', '#2ecc71');
-                                break; // Only heal from one campfire per tick
-                            }
-                        }
-                    }
-                }
+            // Delegate survival ticks (hunger, campfire heal, autosave)
+            if (this.survivalSystem) {
+                this.survivalSystem.update(time);
             }
             // Day cycle update every 400 ms
         } catch (err) {
