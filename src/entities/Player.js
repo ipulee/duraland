@@ -87,8 +87,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         
         // Equipment system
         this.equippedWeapon = null;
+        this.equippedArmor = null; // Tambahkan slot armor
         this.harvestPower = 1;
         this.attackDamage = 5;
+        this.defense = 0; // Tambahkan stat defense
         this.baseTint = 0x0088ff;
         
         // Gathering state (Durango-style)
@@ -156,12 +158,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     takeDamage(amount) {
         if (this.isDead) return;
         
-        // Cancel gathering if damaged
+        // Kurangi damage berdasarkan defense
+        const finalDamage = Math.max(1, amount - this.defense);
+        
         if (this.isGathering) {
             this.cancelGathering();
         }
         
-        this.hp = Math.max(0, this.hp - amount);
+        this.hp = Math.max(0, this.hp - finalDamage);
         
         // Flash alpha for Canvas2D
         this.setAlpha(0.3);

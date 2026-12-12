@@ -163,6 +163,10 @@ export class BootScene extends Phaser.Scene {
             g.fillStyle(0xecf0f1, 1); g.fillRoundedRect(4, 7, 16, 10, 2);
             g.fillStyle(0xe74c3c, 1); g.fillRect(10, 8, 4, 8); g.fillRect(8, 10, 8, 4);
         });
+        createTex('leather_armor', 24, 24, (g) => {
+            g.fillStyle(0xd35400, 1); g.fillRoundedRect(2, 2, 20, 20, 4);
+            g.fillStyle(0xba4a00, 1); g.fillRect(6, 6, 12, 4);
+        });
     }
 }
 export default BootScene;

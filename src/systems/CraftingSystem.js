@@ -27,6 +27,13 @@ export class CraftingSystem {
             cost: [{ id: 'log', count: 2 }, { id: 'branch', count: 3 }, { id: 'stone', count: 2 }], 
             type: 'structure', 
             desc: 'Cook Meat & Heal' 
+        },
+        { 
+            id: 'leather_armor', 
+            name: 'Baju Kulit', 
+            cost: [{ id: 'leaf', count: 5 }, { id: 'branch', count: 2 }], 
+            type: 'armor', 
+            desc: '+5 Defense' 
         }
     ];
 
@@ -68,7 +75,7 @@ export class CraftingSystem {
                     return false;
                 }
             }
-        } else if (recipe.type === 'weapon' || recipe.type === 'tool') {
+        } else if (recipe.type === 'weapon' || recipe.type === 'tool' || recipe.type === 'armor') {
             // Masukkan ke inventory terlebih dahulu, player dapat equip via modal inventory
             const added = inventory.addItem(recipe.id, recipe.name, 1);
             if (!added) {

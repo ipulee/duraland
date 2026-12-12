@@ -135,18 +135,34 @@ export class InventoryModal {
             }
         });
 
-        const rightSlotBg = scene.add.rectangle(cx + 75, dollY + 25, 62, 62, 0x222222, 0.9)
-            .setStrokeStyle(2, 0x7f8c8d)
-            .setScrollFactor(0).setDepth(2001);
-        const rightTxt = scene.add.text(cx + 75, dollY + 25, 'Armor', {
-            fontSize: '12px',
-            fontStyle: 'bold',
-            fill: '#7f8c8d',
-            align: 'center'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
-        const rightLabel = scene.add.text(cx + 75, dollY - 14, 'Badan', { fontSize: '11px', fill: '#aaaaaa' }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+        // Kanan: Armor / Body Slot (dengan interaksi Unequip & Visual Ikon)
+        const armorId = this.player.equippedArmor;
+        const rightSlotBg = scene.add.rectangle(cx + 75, dollY + 25, 62, 62, 0x222222, 0.95)
+            .setStrokeStyle(2.5, armorId ? 0x9b59b6 : 0x7f8c8d)
+            .setScrollFactor(0).setDepth(2001).setInteractive();
+        
+        const rightLabel = scene.add.text(cx + 75, dollY - 14, 'Armor (Klik Lepas)', { fontSize: '11px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+        
+        if (armorId) {
+            const eqSprite = scene.add.image(cx + 75, dollY + 25, 'leather_armor').setScale(1.6).setScrollFactor(0).setDepth(2002);
+            this.modalElements.push(eqSprite);
+        } else {
+            const emptyTxt = scene.add.text(cx + 75, dollY + 25, 'Kosong', { fontSize: '12px', fill: '#7f8c8d', fontStyle: 'bold' }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+            this.modalElements.push(emptyTxt);
+        }
 
-        this.modalElements.push(leftSlotBg, leftLabel, rightSlotBg, rightTxt, rightLabel);
+        rightSlotBg.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
+            if (armorId) {
+                const added = this.inventory.addItem(armorId, 'Baju Kulit', 1);
+                if (added) {
+                    this.player.equippedArmor = null;
+                    this.player.defense = 0;
+                    this.openModal(null);
+                }
+            }
+        });
+        this.modalElements.push(leftSlotBg, leftLabel, rightSlotBg, rightLabel);
 
         // 6. Render Grid Slots Tas Besar & Jelas (5 kolom x 2 baris)
         const slots = this.inventory.getSlots();
@@ -174,7 +190,8 @@ export class InventoryModal {
                     branch: 'icon_branch', log: 'icon_log', leaf: 'icon_leaf',
                     stone: 'icon_stone', flint: 'icon_flint', meat: 'icon_meat',
                     cooked_meat: 'icon_cooked_meat', bandage: 'icon_bandage',
-                    stone_axe: 'gear_axe', stone_spear: 'gear_spear'
+                    stone_axe: 'gear_axe', stone_spear: 'gear_spear',
+                    leather_armor: 'leather_armor'
                 };
                 const texKey = texMap[item.id];
                 if (texKey && scene.textures.exists(texKey)) {
@@ -234,16 +251,14 @@ export class InventoryModal {
             const isUsable = ['meat', 'cooked_meat', 'bandage'].includes(selectedItem.id);
             const isEquipable = ['stone_axe', 'stone_spear'].includes(selectedItem.id);
 
-            if (isUsable || isEquipable) {
+            if (isUsable || isEquipable || selectedItem.id === 'leather_armor') {
                 const actionBtn = scene.add.rectangle(cx - 85, ay + 12, 120, 34, 0x27ae60)
                     .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
-                const actionTxt = scene.add.text(cx - 85, ay + 12, isUsable ? 'GUNAKAN' : 'EQUIP', {
-                    fontSize: '12px',
-                    fontStyle: 'bold',
-                    fill: '#ffffff'
+                const actionTxt = scene.add.text(cx - 85, ay + 12, isUsable ? 'GUNAKAN' : 'PASANG', {
+                    fontSize: '12px', fontStyle: 'bold', fill: '#ffffff'
                 }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
                 this.modalElements.push(actionBtn, actionTxt);
-
+                
                 actionBtn.on('pointerdown', (p, lx, ly, e) => {
                     if (e) e.stopPropagation();
                     this.handleItemAction(selectedItem);
@@ -312,6 +327,15 @@ export class InventoryModal {
                 if (this.scene.healthBar) {
                     this.scene.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
                 }
+            }
+        } else if (item.id === 'leather_armor') {
+            if (this.player.equippedArmor) {
+                this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Sudah pakai armor!', '#f39c12');
+                return;
+            }
+            if (this.inventory.removeFromSlot(slotIdx, 1)) {
+                this.player.equippedArmor = 'leather_armor';
+                this.player.defense = 5; // Armor kasih 5 defense
             }
         }
         this.openModal(null);

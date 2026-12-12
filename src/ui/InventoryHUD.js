@@ -19,36 +19,23 @@ export class InventoryHUD {
             const x = startX + i * spacing;
             const y = startY;
             
-            // Slot background - interactive rectangle
             const bg = scene.add.rectangle(x, y, slotSize, slotSize, 0x222222, 0.85)
-                .setStrokeStyle(2, 0x888888)
-                .setScrollFactor(0)
-                .setDepth(1000)
-                .setInteractive({ useHandCursor: true });
+                .setStrokeStyle(2, 0x888888).setScrollFactor(0).setDepth(1000).setInteractive();
             
-            // Pointer down event - attached once in constructor
-            bg.on('pointerdown', (pointer, localX, localY, event) => {
-                if (event) event.stopPropagation();
+            bg.on('pointerdown', (p, lx, ly, e) => {
+                if (e) e.stopPropagation();
                 const item = this.inventory.slots[i];
-                if (item && typeof this.onSlotClick === 'function') {
-                    this.onSlotClick(item, i);
-                }
+                if (item && typeof this.onSlotClick === 'function') this.onSlotClick(item, i);
             });
             this.slotBgs.push(bg);
             
-            // Item name abbreviation text (centered, slightly above center)
-            const nameTxt = scene.add.text(x, y - 4, '', {
-                fontSize: '9px',
-                fontStyle: 'bold',
-                fill: '#ffffff'
-            }).setOrigin(0.5).setScrollFactor(0).setDepth(1001);
-            this.slotNames.push(nameTxt);
+            // Placeholder untuk ikon sprite
+            const icon = scene.add.image(x, y, '').setVisible(false).setScrollFactor(0).setDepth(1001);
+            this.slotNames.push(icon); // Kita reuse array slotNames untuk menyimpan sprite
             
-            // Count text (bottom right)
-            const countTxt = scene.add.text(x + 14, y + 14, '', {
-                fontSize: '8px',
-                fill: '#f1c40f'
-            }).setOrigin(1, 1).setScrollFactor(0).setDepth(1001);
+            const countTxt = scene.add.text(x + 12, y + 12, '', {
+                fontSize: '9px', fill: '#f1c40f', fontStyle: 'bold', stroke: '#000', strokeThickness: 2
+            }).setOrigin(1, 1).setScrollFactor(0).setDepth(1002);
             this.slotCounts.push(countTxt);
         }
         
@@ -84,16 +71,20 @@ export class InventoryHUD {
     
     render() {
         const maxSlots = this.inventory.maxSlots || 6;
+        const texMap = {
+            branch: 'icon_branch', log: 'icon_log', leaf: 'icon_leaf', stone: 'icon_stone',
+            flint: 'icon_flint', meat: 'icon_meat', cooked_meat: 'icon_cooked_meat',
+            bandage: 'icon_bandage', stone_axe: 'gear_axe', stone_spear: 'gear_spear'
+        };
         
         for (let i = 0; i < maxSlots; i++) {
             const item = this.inventory.slots[i];
-            
             if (item) {
-                this.slotNames[i].setText(item.name.substring(0, 3).toUpperCase());
+                this.slotNames[i].setTexture(texMap[item.id] || '').setVisible(true);
                 this.slotCounts[i].setText(item.count.toString());
                 this.slotBgs[i].setFillStyle(0x2c3e50, 0.95);
             } else {
-                this.slotNames[i].setText('');
+                this.slotNames[i].setVisible(false);
                 this.slotCounts[i].setText('');
                 this.slotBgs[i].setFillStyle(0x222222, 0.85);
             }
