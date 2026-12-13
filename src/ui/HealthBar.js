@@ -84,5 +84,7 @@ export class HealthBar {
         this.hungerFill.destroy();
         this.hpLabel.destroy();
         this.hungerLabel.destroy();
+        if (this.gearText) this.gearText.destroy();
+        if (this.dayText) this.dayText.destroy();
     }
 }

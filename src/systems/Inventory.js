@@ -10,6 +10,10 @@ export class Inventory extends EventTarget {
         this.addEventListener(event, callback);
     }
 
+    off(event, callback) {
+        this.removeEventListener(event, callback);
+    }
+
     // Menambah parameter quality dengan default 1
     addItem(itemId, name, amount = 1, quality = 1) {
         const isTool = ['stone_axe', 'stone_spear', 'leather_armor'].includes(itemId);

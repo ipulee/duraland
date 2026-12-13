@@ -72,10 +72,11 @@ export class LootItem extends Phaser.Physics.Arcade.Sprite {
         }
     }
     
-    destroy() {
-        // Stop all tweens on this object
-        this.scene.tweens.killTweensOf(this);
-        super.destroy();
+    destroy(fromScene) {
+        if (this.scene && this.scene.tweens) {
+            this.scene.tweens.killTweensOf(this);
+        }
+        super.destroy(fromScene);
     }
 }
 

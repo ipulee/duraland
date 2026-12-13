@@ -34,6 +34,14 @@ export class CraftingUI {
         this.toggleButton.on('pointerdown', () => this.toggleModal());
         this.toggleButton.on('pointerover', () => this.toggleButton.setFillStyle(0x555555, 0.9));
         this.toggleButton.on('pointerout', () => this.toggleButton.setFillStyle(0x333333, 0.9));
+
+        this.handleResize = (gameSize) => {
+            if (this.toggleButton && this.toggleButton.active) {
+                this.toggleButton.setPosition(gameSize.width - 40, 40);
+                this.toggleButtonText.setPosition(gameSize.width - 40, 40);
+            }
+        };
+        this.scene.scale.on('resize', this.handleResize);
     }
 
     formatCost(costArray) {
@@ -318,6 +326,15 @@ export class CraftingUI {
 
     toggleModal() {
         this.isOpen ? this.closeModal() : this.openModal();
+    }
+
+    destroy() {
+        if (this.handleResize) {
+            this.scene.scale.off('resize', this.handleResize);
+        }
+        this.closeModal();
+        if (this.toggleButton) this.toggleButton.destroy();
+        if (this.toggleButtonText) this.toggleButtonText.destroy();
     }
 }
 

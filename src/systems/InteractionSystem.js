@@ -97,20 +97,12 @@ export class InteractionSystem {
                 return;
             }
             
-            if (targetNode.type === 'campfire') {
-                if (item.id === 'cook_meat') {
-                    const hasMeat = this.scene.inventory.hasItem('meat', 1);
-                    const hasBranch = this.scene.inventory.hasItem('branch', 1);
-                    if (!hasMeat || !hasBranch) {
-                        this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
-                        return;
-                    }
-                } else if (item.id === 'dismantle') {
-                    const hasTool = this.scene.inventory.hasItem('tool', 1);
-                    if (!hasTool) {
-                        this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Alat!', '#e74c3c');
-                        return;
-                    }
+            if (targetNode.type === 'campfire' && item.id === 'cook_meat') {
+                const hasMeat = this.scene.inventory.hasItem('meat', 1);
+                const hasBranch = this.scene.inventory.hasItem('branch', 1);
+                if (!hasMeat || !hasBranch) {
+                    this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
+                    return;
                 }
             }
             
@@ -129,8 +121,8 @@ export class InteractionSystem {
                         }
                         return;
                     } else if (item.id === 'dismantle') {
-                        this.scene.inventory.addItem('stone', 'Batu', 1);
-                        this.scene.inventory.addItem('tool', 'Alat', 1);
+                        this.scene.inventory.addItem('stone', 'Batu', 1, 1);
+                        this.scene.inventory.addItem('log', 'Batang', 1, 1);
                         targetNode.isDepleted = true;
                         targetNode.destroy();
                         this.scene.saveGame();

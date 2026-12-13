@@ -17,8 +17,9 @@ export class SaveSystem {
                 defense: data.defense || 0,
                 dayCount: data.dayCount,
                 dayTimerMs: data.dayTimerMs,
+                currentIslandId: data.currentIslandId || 'tropical',
                 slots: data.slots,
-                campfires: data.campfires || []
+                campfiresByIsland: data.campfiresByIsland || {}
             };
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify(saveData));
             return true;

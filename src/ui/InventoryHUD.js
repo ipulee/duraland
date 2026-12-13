@@ -42,9 +42,8 @@ export class InventoryHUD {
         this.render();
         
         // Listen for inventory updates
-        this.inventory.on('inventory-updated', () => {
-            this.render();
-        });
+        this._onInventoryUpdated = () => this.render();
+        this.inventory.on('inventory-updated', this._onInventoryUpdated);
         
         // Handle resize
         this.handleResize = (gameSize) => {
@@ -96,7 +95,9 @@ export class InventoryHUD {
     destroy() {
         // Remove listeners
         this.scene.scale.off('resize', this.handleResize);
-        this.inventory.off('inventory-updated', this.render);
+        if (this._onInventoryUpdated) {
+            this.inventory.removeEventListener('inventory-updated', this._onInventoryUpdated);
+        }
         // Clean up visual elements
         for (const bg of this.slotBgs) {
             bg.destroy();

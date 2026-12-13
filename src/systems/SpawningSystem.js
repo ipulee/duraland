@@ -1,5 +1,6 @@
 import { ResourceNode } from '../entities/ResourceNode.js';
 import Dinosaur from '../entities/Dinosaur.js';
+import { IslandSystem } from './IslandSystem.js';
 
 export class SpawningSystem {
     constructor(scene) {
@@ -9,16 +10,18 @@ export class SpawningSystem {
     }
 
     spawnInitialWorld() {
-        // Spawn 14 resource nodes acak (pohon & batu)
-        for (let i = 0; i < 14; i++) {
+        const cfg = this.scene.islandConfig || IslandSystem.getIsland('tropical');
+        const resCount = cfg.resourceCount || 14;
+        const dinoCount = cfg.maxDinos || 4;
+
+        for (let i = 0; i < resCount; i++) {
             this.spawnRandomResource();
         }
 
-        // Spawn 4 dinosaurus awal (3 raptor, 1 trike)
-        for (let i = 0; i < 3; i++) {
-            this.spawnDino('raptor');
+        for (let i = 0; i < dinoCount; i++) {
+            const species = IslandSystem.pickDinoSpecies(cfg);
+            this.spawnDino(species);
         }
-        this.spawnDino('trike');
     }
 
     update(time) {
@@ -29,14 +32,16 @@ export class SpawningSystem {
     }
 
     maintainEcosystem() {
-        // Jaga populasi pohon/batu minimal 14
-        if (this.scene.resourceNodes && this.scene.resourceNodes.getLength() < 14) {
+        const cfg = this.scene.islandConfig || IslandSystem.getIsland('tropical');
+        const resCount = cfg.resourceCount || 14;
+        const dinoCount = cfg.maxDinos || 4;
+
+        if (this.scene.resourceNodes && this.scene.resourceNodes.getLength() < resCount) {
             this.spawnRandomResource();
         }
 
-        // Jaga populasi dino minimal 4
-        if (this.scene.dinoGroup && this.scene.dinoGroup.getLength() < 4) {
-            const species = Math.random() < 0.35 ? 'trike' : 'raptor';
+        if (this.scene.dinoGroup && this.scene.dinoGroup.getLength() < dinoCount) {
+            const species = IslandSystem.pickDinoSpecies(cfg);
             this.spawnDino(species);
         }
     }

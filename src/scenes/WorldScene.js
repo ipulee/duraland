@@ -20,10 +20,19 @@ import { SpawningSystem } from '../systems/SpawningSystem.js';
 import { SurvivalTickSystem } from '../systems/SurvivalTickSystem.js';
 import { InteractionSystem } from '../systems/InteractionSystem.js';
 import { CampfireSystem } from '../systems/CampfireSystem.js';
+import { IslandSystem } from '../systems/IslandSystem.js';
+import { IslandTravelUI } from '../ui/IslandTravelUI.js';
 
 export class WorldScene extends Phaser.Scene {
     constructor() {
         super({ key: 'WorldScene' });
+    }
+
+    init(data) {
+        const saved = SaveSystem.load();
+        this.currentIslandId = (data && data.islandId) || (saved && saved.currentIslandId) || 'tropical';
+        this.fromTravel = !!(data && data.fromTravel);
+        this.islandConfig = IslandSystem.getIsland(this.currentIslandId);
     }
 
     showFatalError(err) {
@@ -38,7 +47,7 @@ export class WorldScene extends Phaser.Scene {
             // 1. Setup map bounds & player
             this.worldWidth = 2000;
             this.worldHeight = 2000;
-            this.dangerLevel = 1; // Default pulau aman
+            this.dangerLevel = this.islandConfig ? this.islandConfig.dangerLevel : 1;
             this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
         
             // Native camera background color (zero fillrate overhead)
@@ -71,13 +80,15 @@ export class WorldScene extends Phaser.Scene {
                 graphics.destroy();
             }
             
-            // Single viewport-sized TileSprite (960x540) fixed to camera
+            // Single viewport-sized TileSprite (960x540) fixed to camera dengan tint bioma pulau
             this.groundBg = this.add.tileSprite(480, 270, 960, 540, 'ground_iso')
                 .setScrollFactor(0)
-                .setDepth(-100);
+                .setDepth(-100)
+                .setTint(this.islandConfig ? this.islandConfig.groundTint : 0xffffff);
             
-            // Create player at center of map
-            this.player = new Player(this, this.worldWidth / 2, this.worldHeight / 2);
+            // Create player (di dekat dermaga jika baru berlayar, atau tengah peta)
+            const spawnY = this.fromTravel ? 220 : this.worldHeight / 2;
+            this.player = new Player(this, this.worldWidth / 2, spawnY);
             
             // Setup camera
             this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
@@ -87,9 +98,8 @@ export class WorldScene extends Phaser.Scene {
             
             // Structures group (campfires)
 
-            // Initialize Systems first
+            // Initialize Systems first (spawnInitialWorld dipanggil setelah physics groups siap)
             this.spawningSystem = new SpawningSystem(this);
-            this.spawningSystem.spawnInitialWorld();
             this.survivalSystem = new SurvivalTickSystem(this);
             this.interactionSystem = new InteractionSystem(this);
             this.campfireSystem = new CampfireSystem(this);
@@ -140,9 +150,17 @@ export class WorldScene extends Phaser.Scene {
                 }
             });
             
-            // 4. Initialize Health Bar
+            // 4. Initialize Health Bar, Info Pulau, & TimeCycle
             this.healthBar = new HealthBar(this);
+            this.islandLabel = this.add.text(48, 80,
+                `${this.islandConfig.name} (Lv.${this.islandConfig.dangerLevel} - ${this.islandConfig.season})`,
+                { fontSize: '11px', fontStyle: 'bold', fill: '#3498db', stroke: '#000000', strokeThickness: 2 }
+            ).setScrollFactor(0).setDepth(1000);
+
             this.timeCycle = new TimeCycleSystem(this, saved?.dayCount, saved?.dayTimerMs);
+            if (this.islandConfig && this.islandConfig.dayDuration) {
+                this.timeCycle.dayCycleDuration = this.islandConfig.dayDuration;
+            }
             this.dangerOverlay = this.add.rectangle(480, 270, 960, 540, 0xc0392b, 1).setScrollFactor(0).setDepth(950).setAlpha(0);
             if (this.player && this.player.body) {
                 this.player.body.setSize(18, 10);
@@ -167,11 +185,11 @@ export class WorldScene extends Phaser.Scene {
                 this.player.equippedArmorQuality = saved.equippedArmorQuality ?? 1;
                 this.player.refreshGear();
                 
-                // Restore campfires
-                if (saved && Array.isArray(saved.campfires)) {
-                    for (const cf of saved.campfires) {
-                        this.createCampfire(cf.x, cf.y);
-                    }
+                // Restore campfires sesuai pulau aktif (dengan migrasi save lama ke tropical)
+                const islandFires = (saved.campfiresByIsland && saved.campfiresByIsland[this.currentIslandId])
+                    || (this.currentIslandId === 'tropical' && Array.isArray(saved.campfires) ? saved.campfires : []);
+                for (const cf of islandFires) {
+                    this.createCampfire(cf.x, cf.y);
                 }
             }
             
@@ -205,6 +223,7 @@ export class WorldScene extends Phaser.Scene {
             this.physics.add.collider(this.dinoGroup, this.resourceNodes);
             this.physics.add.collider(this.dinoGroup, this.structuresGroup);
             this.physics.add.overlap(this.player, this.lootGroup, this.handleLootPickup, null, this);
+            this.spawningSystem.spawnInitialWorld();
             
             // Listen for dino death to spawn loot
             this.events.on('dino-died', (x, y, itemData) => {
@@ -233,9 +252,12 @@ export class WorldScene extends Phaser.Scene {
                 onPress: () => this.handleActionPress()
             });
             
-            // Initialize Crafting UI & Inventory Modal
+            // Initialize Crafting UI, Inventory Modal, & Dermaga Travel UI
             this.craftingUI = new CraftingUI(this, this.inventory, this.player);
             this.inventoryModal = new InventoryModal(this, this.inventory, this.player);
+            this.islandTravelUI = new IslandTravelUI(this);
+            this.createDock();
+            this.events.once('shutdown', this.shutdown, this);
             
             // Initialize Game Over UI
             this.gameOverUI = new GameOverUI(this);
@@ -290,16 +312,7 @@ export class WorldScene extends Phaser.Scene {
                     this.hud.reposition(gameSize.width, gameSize.height);
                 }
                 
-                // Reposition crafting UI & bag button
-                if (this.craftingUI && this.craftingUI.toggleButton) {
-                    this.craftingUI.toggleButton.setPosition(gameSize.width - 60, 60);
-                }
-                if (this.inventoryModal && this.inventoryModal.bagButton) {
-                    this.inventoryModal.bagButton.setPosition(gameSize.width - 120, 60);
-                    this.inventoryModal.bagButtonText.setPosition(gameSize.width - 120, 60);
-                }
-                
-                // Reposition health bar (it's fixed to camera, so no need to reposition)
+                // Reposition health bar (fixed to camera)
                 
                 // Resize ground TileSprite to new viewport
                 if (this.groundBg) {
@@ -320,8 +333,7 @@ export class WorldScene extends Phaser.Scene {
         }
     }
     
-    saveGame() {
-        // Serialize active campfires for persistence
+    saveGame(overrideIslandId = null) {
         const campfiresData = [];
         if (this.structuresGroup) {
             this.structuresGroup.getChildren().forEach(s => {
@@ -330,6 +342,10 @@ export class WorldScene extends Phaser.Scene {
                 }
             });
         }
+
+        const prevSave = SaveSystem.load();
+        const campfiresByIsland = (prevSave && prevSave.campfiresByIsland) ? { ...prevSave.campfiresByIsland } : {};
+        campfiresByIsland[this.currentIslandId] = campfiresData;
 
         const timeData = this.timeCycle ? this.timeCycle.getSaveData() : { dayCount: 1, dayTimerMs: 0 };
         SaveSystem.save({
@@ -347,8 +363,50 @@ export class WorldScene extends Phaser.Scene {
             slots: this.inventory.slots,
             dayCount: timeData.dayCount,
             dayTimerMs: timeData.dayTimerMs,
-            campfires: campfiresData
+            currentIslandId: overrideIslandId || this.currentIslandId,
+            campfiresByIsland
         });
+    }
+
+    createDock() {
+        if (!this.textures.exists('dock_25d')) {
+            const g = this.make.graphics({ x: 0, y: 0, add: false });
+            g.fillStyle(0x000000, 0.35); g.fillEllipse(55, 56, 96, 16);
+            g.fillStyle(0x6e4726, 1); g.fillRoundedRect(10, 14, 90, 38, 4);
+            g.lineStyle(2, 0x4a2f18, 1);
+            for (let px = 22; px < 96; px += 14) {
+                g.beginPath(); g.moveTo(px, 14); g.lineTo(px, 52); g.strokePath();
+            }
+            g.generateTexture('dock_25d', 110, 64);
+            g.destroy();
+        }
+
+        const dockX = this.worldWidth / 2;
+        const dockY = 120;
+        const dock = this.physics.add.staticImage(dockX, dockY, 'dock_25d').setDepth(10 + dockY * 0.1);
+        dock.setInteractive({ useHandCursor: true });
+        this.physics.add.collider(this.player, dock);
+
+        this.add.text(dockX, dockY - 42, '⛵ DERMAGA', {
+            fontSize: '13px', fontStyle: 'bold', fill: '#3498db', stroke: '#000000', strokeThickness: 3
+        }).setOrigin(0.5).setDepth(500);
+
+        dock.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
+            if (this.player.isDead) return;
+            const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, dockX, dockY);
+            if (dist > 260) {
+                this.showFloatingText(this.player.x, this.player.y - 25, 'Mendekatlah ke Dermaga!', '#3498db');
+                return;
+            }
+            this.islandTravelUI.openModal();
+        });
+    }
+
+    travelToIsland(targetIslandId) {
+        if (!targetIslandId || targetIslandId === this.currentIslandId) return;
+        this.saveGame(targetIslandId);
+        this.scene.restart({ islandId: targetIslandId, fromTravel: true });
     }
     
     spawnResourceNodes() {
@@ -471,8 +529,7 @@ export class WorldScene extends Phaser.Scene {
     
     update(time, delta) {
         try {
-            // Skip player movement if dead
-            if (this.player.isDead) {
+            if (!this.sys || !this.sys.isActive() || !this.player || this.player.isDead) {
                 return;
             }
 
@@ -490,7 +547,7 @@ export class WorldScene extends Phaser.Scene {
                 this.player.updateWeaponVisual();
             }
             
-            if (this.dinoGroup) {
+            if (this.dinoGroup && this.dinoGroup.children) {
                 const dinos = this.dinoGroup.getChildren();
                 for (let i = 0; i < dinos.length; i++) {
                     const dino = dinos[i];
@@ -500,7 +557,7 @@ export class WorldScene extends Phaser.Scene {
                 }
             }
             
-            if (this.lootGroup) {
+            if (this.lootGroup && this.lootGroup.children) {
                 const loots = this.lootGroup.getChildren();
                 for (let i = 0; i < loots.length; i++) {
                     const loot = loots[i];
@@ -575,7 +632,7 @@ export class WorldScene extends Phaser.Scene {
             // AI update every 100ms for responsive attack behavior
             if (time > this.lastAITickTime + 100) {
                 this.lastAITickTime = time;
-                if (this.dinoGroup) {
+                if (this.dinoGroup && this.dinoGroup.children) {
                     const dinos = this.dinoGroup.getChildren();
                     for (let i = 0; i < dinos.length; i++) {
                         if (dinos[i].active) {
@@ -698,33 +755,39 @@ export class WorldScene extends Phaser.Scene {
     }
     
     shutdown() {
+        if (this.lootGroup && this.lootGroup.children) {
+            this.lootGroup.clear(true, true);
+        }
         // Clean up systems with destroy methods
-        if (this.poolManager) this.poolManager.destroy();
-        if (this.survivalSystem) this.survivalSystem.destroy();
-        if (this.spawningSystem) this.spawningSystem.destroy();
-        if (this.interactionSystem) this.interactionSystem.destroy();
-        if (this.campfireSystem) this.campfireSystem.destroy();
-        if (this.timeCycle) this.timeCycle.destroy();
-        if (this.hud) this.hud.destroy();
-        if (this.healthBar) this.healthBar.destroy();
-        if (this.craftingUI) this.craftingUI.destroy();
-        if (this.inventoryModal) this.inventoryModal.destroy();
-        if (this.gameOverUI) this.gameOverUI.destroy();
-        if (this.radialMenu) this.radialMenu.destroy();
-        if (this.joystick) this.joystick.destroy();
-        if (this.actionButton) this.actionButton.destroy();
+        if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
+        if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();
+        if (this.interactionSystem && typeof this.interactionSystem.destroy === 'function') this.interactionSystem.destroy();
+        if (this.campfireSystem && typeof this.campfireSystem.destroy === 'function') this.campfireSystem.destroy();
+        if (this.timeCycle && typeof this.timeCycle.destroy === 'function') this.timeCycle.destroy();
+        if (this.hud && typeof this.hud.destroy === 'function') this.hud.destroy();
+        if (this.healthBar && typeof this.healthBar.destroy === 'function') this.healthBar.destroy();
+        if (this.craftingUI && typeof this.craftingUI.destroy === 'function') this.craftingUI.destroy();
+        else if (this.craftingUI && typeof this.craftingUI.closeModal === 'function') this.craftingUI.closeModal();
+        if (this.inventoryModal && typeof this.inventoryModal.destroy === 'function') this.inventoryModal.destroy();
+        if (this.islandTravelUI && typeof this.islandTravelUI.destroy === 'function') this.islandTravelUI.destroy();
+        if (this.gameOverUI && typeof this.gameOverUI.destroy === 'function') this.gameOverUI.destroy();
+        if (this.radialMenu && typeof this.radialMenu.destroy === 'function') this.radialMenu.destroy();
+        if (this.joystick && typeof this.joystick.destroy === 'function') this.joystick.destroy();
+        if (this.actionButton && typeof this.actionButton.destroy === 'function') this.actionButton.destroy();
 
         // Clean up game loop event listeners to prevent leaks
-        this.game.events.off('prestep', this._onPreStep);
-        this.game.events.off('prerender', this._onPreRender);
-        this.game.events.off('postrender', this._onPostRender);
+        if (this._onPreStep) this.game.events.off('prestep', this._onPreStep);
+        if (this._onPreRender) this.game.events.off('prerender', this._onPreRender);
+        if (this._onPostRender) this.game.events.off('postrender', this._onPostRender);
+        this.events.off('player-health-changed');
+        this.events.off('dino-died');
+        this.scale.removeAllListeners('resize');
     }
     
     destroy() {
         // Clean up systems with destroy methods
-        if (this.poolManager) this.poolManager.destroy();
-        if (this.survivalSystem) this.survivalSystem.destroy();
-        if (this.spawningSystem) this.spawningSystem.destroy();
+        if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
+        if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();
         if (this.interactionSystem) this.interactionSystem.destroy();
         if (this.campfireSystem) this.campfireSystem.destroy();
         if (this.timeCycle) this.timeCycle.destroy();
