@@ -236,28 +236,40 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         return null;
     }
 
-    unequip() {
-        this.equippedWeapon = null;
+
+    refreshGear() {
+        // Reset stat dasar
         this.harvestPower = 1;
         this.attackDamage = 5;
-        this.clearTint();
+        this.defense = this.equippedArmor ? 5 : 0; // Asumsi armor level 1 = 5 defense
+
+        // Terapkan stat senjata
+        if (this.equippedWeapon === 'stone_spear') {
+            this.attackDamage = 15;
+        } else if (this.equippedWeapon === 'stone_axe') {
+            this.harvestPower = 2;
+        }
+
+        // Terapkan tint
+        if (this.equippedWeapon === 'stone_spear') this.setTint(0xffaa00);
+        else if (this.equippedWeapon === 'stone_axe') this.setTint(0x00ffaa);
+        else this.clearTint();
+
         this.updateWeaponVisual();
     }
 
     equip(gearId) {
-        // Reset stat dasar agar tidak menumpuk saat ganti gear
-        this.harvestPower = 1;
-        this.attackDamage = 5;
-        if (gearId === 'stone_spear') {
-            this.equippedWeapon = 'stone_spear';
-            this.attackDamage = 15;
-            this.setTint(0xffaa00);
-        } else if (gearId === 'stone_axe') {
-            this.equippedWeapon = 'stone_axe';
-            this.harvestPower = 2;
-            this.setTint(0x00ffaa);
+        if (gearId === 'stone_spear' || gearId === 'stone_axe') {
+            this.equippedWeapon = gearId;
+        } else if (gearId === 'leather_armor') {
+            this.equippedArmor = 'leather_armor';
         }
-        this.updateWeaponVisual();
+        this.refreshGear();
+    }
+
+    unequip() {
+        this.equippedWeapon = null;
+        this.refreshGear();
     }
     
     heal(amount) {

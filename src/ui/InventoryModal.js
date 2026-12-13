@@ -32,10 +32,18 @@ export class InventoryModal {
         this.bagButton.on('pointerover', () => this.bagButton.setFillStyle(0x34495e, 0.9));
         this.bagButton.on('pointerout', () => this.bagButton.setFillStyle(0x2c3e50, 0.9));
 
-        this.scene.scale.on('resize', (gameSize) => {
+        this.handleResize = (gameSize) => {
             this.bagButton.setPosition(gameSize.width - 100, 40);
             this.bagButtonText.setPosition(gameSize.width - 100, 40);
-        });
+        };
+        this.scene.scale.on('resize', this.handleResize);
+    }
+
+    destroy() {
+        this.scene.scale.off('resize', this.handleResize);
+        this.closeModal();
+        if (this.bagButton) this.bagButton.destroy();
+        if (this.bagButtonText) this.bagButtonText.destroy();
     }
 
     openModal(keepSelected = null) {

@@ -10,6 +10,8 @@ export class SaveSystem {
                 maxHunger: data.maxHunger,
                 harvestPower: data.harvestPower,
                 attackDamage: data.attackDamage,
+                equippedArmor: data.equippedArmor,
+                defense: data.defense,
                 dayCount: data.dayCount,
                 dayTimerMs: data.dayTimerMs,
                 slots: data.slots,

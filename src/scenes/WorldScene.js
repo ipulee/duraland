@@ -162,13 +162,11 @@ export class WorldScene extends Phaser.Scene {
                 this.player.maxHunger = saved.maxHunger ?? this.player.maxHunger;
                 this.player.harvestPower = saved.harvestPower ?? 1;
                 this.player.attackDamage = saved.attackDamage ?? 5;
+                this.player.equippedArmor = saved.equippedArmor ?? null;
+                this.player.defense = saved.defense ?? 0;
                 
-                // Update visual equip
-                if (this.player.harvestPower > 1) {
-                    this.player.setTint(0x00ffaa); // Axe tint
-                } else if (this.player.attackDamage > 5) {
-                    this.player.setTint(0xffaa00); // Spear tint
-                }
+                // Refresh visual & stats
+                this.player.refreshGear();
                 
                 // Restore campfires
                 if (saved && Array.isArray(saved.campfires)) {
@@ -696,6 +694,22 @@ export class WorldScene extends Phaser.Scene {
     }
     
     shutdown() {
+        // Clean up systems with destroy methods
+        if (this.poolManager) this.poolManager.destroy();
+        if (this.survivalSystem) this.survivalSystem.destroy();
+        if (this.spawningSystem) this.spawningSystem.destroy();
+        if (this.interactionSystem) this.interactionSystem.destroy();
+        if (this.campfireSystem) this.campfireSystem.destroy();
+        if (this.timeCycle) this.timeCycle.destroy();
+        if (this.hud) this.hud.destroy();
+        if (this.healthBar) this.healthBar.destroy();
+        if (this.craftingUI) this.craftingUI.destroy();
+        if (this.inventoryModal) this.inventoryModal.destroy();
+        if (this.gameOverUI) this.gameOverUI.destroy();
+        if (this.radialMenu) this.radialMenu.destroy();
+        if (this.joystick) this.joystick.destroy();
+        if (this.actionButton) this.actionButton.destroy();
+
         // Clean up game loop event listeners to prevent leaks
         this.game.events.off('prestep', this._onPreStep);
         this.game.events.off('prerender', this._onPreRender);
@@ -703,6 +717,22 @@ export class WorldScene extends Phaser.Scene {
     }
     
     destroy() {
+        // Clean up systems with destroy methods
+        if (this.poolManager) this.poolManager.destroy();
+        if (this.survivalSystem) this.survivalSystem.destroy();
+        if (this.spawningSystem) this.spawningSystem.destroy();
+        if (this.interactionSystem) this.interactionSystem.destroy();
+        if (this.campfireSystem) this.campfireSystem.destroy();
+        if (this.timeCycle) this.timeCycle.destroy();
+        if (this.hud) this.hud.destroy();
+        if (this.healthBar) this.healthBar.destroy();
+        if (this.craftingUI) this.craftingUI.destroy();
+        if (this.inventoryModal) this.inventoryModal.destroy();
+        if (this.gameOverUI) this.gameOverUI.destroy();
+        if (this.radialMenu) this.radialMenu.destroy();
+        if (this.joystick) this.joystick.destroy();
+        if (this.actionButton) this.actionButton.destroy();
+
         // Clean up game loop event listeners to prevent leaks
         this.game.events.off('prestep', this._onPreStep);
         this.game.events.off('prerender', this._onPreRender);

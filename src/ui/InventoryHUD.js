@@ -47,9 +47,10 @@ export class InventoryHUD {
         });
         
         // Handle resize
-        scene.scale.on('resize', (gameSize) => {
+        this.handleResize = (gameSize) => {
             this.reposition(gameSize.width, gameSize.height);
-        });
+        };
+        scene.scale.on('resize', this.handleResize);
     }
     
     reposition(screenWidth, screenHeight) {
@@ -74,7 +75,8 @@ export class InventoryHUD {
         const texMap = {
             branch: 'icon_branch', log: 'icon_log', leaf: 'icon_leaf', stone: 'icon_stone',
             flint: 'icon_flint', meat: 'icon_meat', cooked_meat: 'icon_cooked_meat',
-            bandage: 'icon_bandage', stone_axe: 'gear_axe', stone_spear: 'gear_spear'
+            bandage: 'icon_bandage', stone_axe: 'gear_axe', stone_spear: 'gear_spear',
+            leather_armor: 'leather_armor'
         };
         
         for (let i = 0; i < maxSlots; i++) {
@@ -92,7 +94,10 @@ export class InventoryHUD {
     }
     
     destroy() {
+        // Remove listeners
+        this.scene.scale.off('resize', this.handleResize);
         this.inventory.off('inventory-updated', this.render);
+        // Clean up visual elements
         for (const bg of this.slotBgs) {
             bg.destroy();
         }

@@ -59,11 +59,12 @@ export class ActionButton {
         });
         
         // Handle resize
-        this.scene.scale.on('resize', (gameSize) => {
+        this.handleResize = (gameSize) => {
             this.x = gameSize.width - 80;
             this.y = gameSize.height - 80;
             this.button.setPosition(this.x, this.y);
-        });
+        };
+        this.scene.scale.on('resize', this.handleResize);
     }
     
     setActiveState(active) {
@@ -79,8 +80,7 @@ export class ActionButton {
     }
     
     destroy() {
-        if (this.button) {
-            this.button.destroy();
-        }
+        this.scene.scale.off('resize', this.handleResize);
+        if (this.button) this.button.destroy();
     }
 }
