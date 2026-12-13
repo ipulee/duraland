@@ -6,9 +6,62 @@ export class SurvivalTickSystem {
         this.lastAutoSave = 0;
     }
 
-    update(time) {
-        const player = this.scene.player;
+    update(timeOrPlayer, maybeDelta) {
+        // Support unit test signature update(player) vs engine signature update(time)
+        let time = timeOrPlayer;
+        let player;
+        if (timeOrPlayer && typeof timeOrPlayer === 'object' && ('x' in timeOrPlayer || 'isCold' in timeOrPlayer)) {
+            player = timeOrPlayer;
+            time = Date.now();
+        } else {
+            player = this.scene && this.scene.player;
+        }
+
         if (!player || player.isDead) return;
+
+        // Cold / Night survival check
+        const tc = this.scene && (this.scene.timeCycle || this.scene.timeCycleSystem);
+        let isNight = false;
+        if (tc) {
+            if (typeof tc.isNight === 'function') {
+                isNight = tc.isNight();
+            } else if (typeof tc.dayTimerMs === 'number' && typeof tc.dayCycleDuration === 'number') {
+                const p = (tc.dayTimerMs % tc.dayCycleDuration) / tc.dayCycleDuration;
+                isNight = p > 0.6 || p < 0.1;
+            } else if (typeof tc.isNight === 'boolean') {
+                isNight = tc.isNight;
+            }
+        }
+        if (this.scene && typeof this.scene.isNight === 'function') {
+            isNight = isNight || this.scene.isNight();
+        }
+
+        if (isNight) {
+            let hasArmor = Boolean(player.equippedArmor || (player.equipment && player.equipment.armor));
+            let nearCampfire = false;
+            const campfiresRef = (this.scene && this.scene.campfires) || (this.scene && this.scene.structuresGroup);
+            if (Array.isArray(campfiresRef)) {
+                for (let i = 0; i < campfiresRef.length; i++) {
+                    const cf = campfiresRef[i];
+                    if (cf && Math.hypot(player.x - cf.x, player.y - cf.y) <= 100) {
+                        nearCampfire = true;
+                        break;
+                    }
+                }
+            } else if (campfiresRef && typeof campfiresRef.getChildren === 'function') {
+                const campfires = campfiresRef.getChildren();
+                for (let i = 0; i < campfires.length; i++) {
+                    const cf = campfires[i];
+                    if (cf && cf.active && !cf.isDepleted && Math.hypot(player.x - cf.x, player.y - cf.y) <= 100) {
+                        nearCampfire = true;
+                        break;
+                    }
+                }
+            }
+            player.isCold = !hasArmor && !nearCampfire;
+        } else {
+            player.isCold = false;
+        }
 
         // HUNGER DRAIN - every 4 seconds
         if (time > this.lastHungerTick + 4000) {

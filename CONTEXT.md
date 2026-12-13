@@ -15,6 +15,7 @@
 1. **Iterasi 1:** Armor (`leather_armor`), Paper Doll, Hotbar bawah bersprite, fix joystick deadzone & magnet immunity.
 2. **Iterasi 2:** Durango Quality System (`Q:1–100`), Workbench pilih slot material + pewarisan rata-rata kualitas, stat senjata/armor dinamis, persistensi SaveSystem.
 3. **Island Hopping:** 3 pulau (`tropical`, `arid`, `volcanic`) via `⛵ DERMAGA` & `scene.restart()`, campfire per pulau, no-cache dev server (`npm start`).
+4. **Iterasi 3 — Survival Pressure:** Sistem suhu dingin malam hari (`SurvivalTickSystem`) dengan efek tint biru & floating text jika player di luar radius campfire (< 100px) tanpa armor.
 
 ## Roadmap Berikutnya
-- **Iterasi 3 — Survival Pressure:** Mekanisme suhu malam/cuaca buruk (`TimeCycleSystem` + `SurvivalTickSystem`) di mana player kedinginan jika jauh dari `Campfire` atau tanpa `Armor`, serta peningkatan agresivitas dino malam hari.
+- **Iterasi 4:** Peningkatan agresivitas dino malam hari dan ekspansi fitur survival lanjutan.

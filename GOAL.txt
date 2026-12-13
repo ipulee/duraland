@@ -1,0 +1,5 @@
+Implementasikan sistem suhu dingin malam hari (Survival Pressure):
+1. Di src/systems/SurvivalTickSystem.js, periksa siklus malam. Jika malam dan player di luar radius campfire (< 100px) tanpa armor (leather_armor), set player.isCold = true.
+2. Di src/scenes/WorldScene.js, pastikan SurvivalTickSystem dipanggil di update(). Jika player.isCold bernilai true, langsung ubah tint sprite player menjadi biru (player.setTint(0x0000ff)) dan tampilkan floating text "Dingin!".
+3. Jika player dekat api atau memakai armor, set player.isCold = false dan clearTint().
+4. Pastikan npm test lolos.

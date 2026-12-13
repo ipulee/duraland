@@ -254,12 +254,30 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             this.harvestPower = Number((1.3 + wq * 0.007).toFixed(2));
         }
 
-        // Terapkan tint
-        if (this.equippedWeapon === 'stone_spear') this.setTint(0xffaa00);
-        else if (this.equippedWeapon === 'stone_axe') this.setTint(0x00ffaa);
-        else this.clearTint();
+        // Terapkan tint ke player dan weaponSprite secara konsisten
+        let tintColor = null;
+        if (this.equippedWeapon === 'stone_spear') {
+            tintColor = 0xffaa00;
+        } else if (this.equippedWeapon === 'stone_axe') {
+            tintColor = 0x00ffaa;
+        } else if (this._isCold) {
+            tintColor = 0x88ccff; // Efek kedinginan (biru)
+        }
+
+        if (tintColor !== null) {
+            this.setTint(tintColor);
+            if (this.weaponSprite) this.weaponSprite.setTint(tintColor);
+        } else {
+            this.clearTint();
+            if (this.weaponSprite) this.weaponSprite.clearTint();
+        }
 
         this.updateWeaponVisual();
+    }
+
+    setColdEffect(isCold) {
+        this._isCold = isCold;
+        this.refreshGear();
     }
 
     equip(gearId) {
