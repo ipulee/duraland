@@ -7,6 +7,8 @@ export class CraftingUI {
         this.player = player;
         this.isOpen = false;
         this.modalElements = [];
+        this.selectedRecipeId = CraftingSystem.RECIPES[0].id;
+        this.allocations = {};
 
         this.createToggleButton();
     }
@@ -38,135 +40,266 @@ export class CraftingUI {
         return costArray.map(c => `${c.count}x ${c.id}`).join(', ');
     }
 
+    getMaterialName(id) {
+        const names = { branch: 'Ranting', log: 'Batang', leaf: 'Daun', stone: 'Batu', flint: 'Flint' };
+        return names[id] || id;
+    }
+
+    renderIcon(x, y, itemId, scale = 1.4) {
+        const texMap = {
+            branch: 'icon_branch', log: 'icon_log', leaf: 'icon_leaf',
+            stone: 'icon_stone', flint: 'icon_flint', bandage: 'icon_bandage',
+            stone_axe: 'gear_axe', stone_spear: 'gear_spear',
+            leather_armor: 'leather_armor', campfire: 'campfire_25d'
+        };
+        const key = texMap[itemId];
+        if (key && this.scene.textures.exists(key)) {
+            const img = this.scene.add.image(x, y, key)
+                .setScale(itemId === 'campfire' ? 0.75 : scale)
+                .setScrollFactor(0).setDepth(2003);
+            this.modalElements.push(img);
+        } else {
+            const fallback = this.scene.add.rectangle(x, y, 22, 22, 0x7f8c8d)
+                .setStrokeStyle(1, 0xffffff).setScrollFactor(0).setDepth(2003);
+            this.modalElements.push(fallback);
+        }
+    }
+
+    getAllocatedCountById(itemId) {
+        let total = 0;
+        for (const [idxStr, used] of Object.entries(this.allocations)) {
+            const slot = this.inventory.slots[Number(idxStr)];
+            if (slot && slot.id === itemId && used > 0) total += used;
+        }
+        return total;
+    }
+
     openModal() {
-        this.closeModal(); // Clean up any existing elements
+        if (this.scene.inventoryModal && this.scene.inventoryModal.isOpen) {
+            this.scene.inventoryModal.closeModal();
+        }
+        this.modalElements.forEach(el => el && el.destroy());
+        this.modalElements = [];
         this.isOpen = true;
 
         const scene = this.scene;
         const { width, height } = scene.scale;
         const cx = width / 2;
         const cy = height / 2;
-        const w = Math.min(340, width * 0.9);
-        const h = Math.min(400, height * 0.85);
+        const w = Math.min(780, width * 0.94);
+        const h = Math.min(460, height * 0.92);
 
-        // 1. Fullscreen background blocker (input blocker)
-        const blocker = scene.add.rectangle(cx, cy, width, height, 0x000000, 0.6);
-        blocker.setScrollFactor(0).setDepth(1999);
-        blocker.setInteractive(); // Blocks input from passing through
-        this.modalElements.push(blocker);
+        const blocker = scene.add.rectangle(cx, cy, width, height, 0x000000, 0.65)
+            .setScrollFactor(0).setDepth(1999).setInteractive();
+        blocker.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
 
-        // 2. Modal window card
-        const card = scene.add.rectangle(cx, cy, w, h, 0x1a1a1a, 0.98);
-        card.setStrokeStyle(2, 0xffffff);
-        card.setScrollFactor(0).setDepth(2000);
-        this.modalElements.push(card);
+        const card = scene.add.rectangle(cx, cy, w, h, 0x11161f, 0.98)
+            .setStrokeStyle(2.5, 0xf1c40f).setScrollFactor(0).setDepth(2000).setInteractive();
+        card.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
 
-        // 3. Title
-        const title = scene.add.text(cx, cy - h / 2 + 25, 'CRAFTING', {
-            fontSize: '18px',
-            fontFamily: 'Arial',
-            fontStyle: 'bold',
-            fill: '#FFD700'
-        }).setOrigin(0.5);
-        title.setScrollFactor(0).setDepth(2001);
-        this.modalElements.push(title);
+        const headerBg = scene.add.rectangle(cx, cy - h / 2 + 22, w - 4, 42, 0x18202c, 1)
+            .setScrollFactor(0).setDepth(2001);
+        const title = scene.add.text(cx - w / 2 + 20, cy - h / 2 + 22, 'MEJA CRAFTING (PILIH BAHAN)', {
+            fontSize: '19px', fontFamily: 'Arial', fontStyle: 'bold', fill: '#f1c40f'
+        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
 
-        // 4. Close button
-        const closeBtn = scene.add.text(cx + w / 2 - 25, cy - h / 2 + 25, '✕', {
-            fontSize: '24px',
-            fontFamily: 'Arial',
-            fill: '#ff4444',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
-        closeBtn.setScrollFactor(0).setDepth(2001);
-        closeBtn.setInteractive({ useHandCursor: true });
-        closeBtn.on('pointerdown', (pointer, localX, localY, event) => {
-            if (event) event.stopPropagation();
+        const closeBtn = scene.add.rectangle(cx + w / 2 - 24, cy - h / 2 + 22, 36, 32, 0xc0392b, 0.9)
+            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const closeTxt = scene.add.text(cx + w / 2 - 24, cy - h / 2 + 22, '✕', {
+            fontSize: '20px', fontStyle: 'bold', fill: '#ffffff'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+        closeBtn.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
             this.closeModal();
         });
-        closeBtn.on('pointerover', () => closeBtn.setFill('#ff6666'));
-        closeBtn.on('pointerout', () => closeBtn.setFill('#ff4444'));
-        this.modalElements.push(closeBtn);
+        this.modalElements.push(blocker, card, headerBg, title, closeBtn, closeTxt);
 
-        // 5. Recipe list
+        // KOLOM KIRI: Daftar Resep
+        const leftCx = cx - 235;
         const { RECIPES } = CraftingSystem;
-        let rowY = cy - h / 2 + 80;
-        const gap = 70;
+        const startY = cy - 125;
 
-        RECIPES.forEach((recipe, index) => {
-            const y = rowY + index * gap;
-            const canCraft = CraftingSystem.canCraft(recipe.id, this.inventory);
+        RECIPES.forEach((recipe, i) => {
+            const ry = startY + i * 72;
+            const isSelected = recipe.id === this.selectedRecipeId;
+            const canAfford = CraftingSystem.canCraft(recipe.id, this.inventory);
 
-            // Row card background
-            const rowCard = scene.add.rectangle(cx, y, w - 30, 60, 0x222222, 0.8);
-            rowCard.setStrokeStyle(2, canCraft ? 0x44aa44 : 0xaa4444);
-            rowCard.setScrollFactor(0).setDepth(2001);
-            this.modalElements.push(rowCard);
+            const rowBg = scene.add.rectangle(leftCx, ry, 250, 62, isSelected ? 0x222f3e : 0x161d29, 0.95)
+                .setStrokeStyle(isSelected ? 2.5 : 1.5, isSelected ? 0xf1c40f : (canAfford ? 0x2ecc71 : 0x5d6d7e))
+                .setScrollFactor(0).setDepth(2001).setInteractive({ useHandCursor: true });
+            this.modalElements.push(rowBg);
 
-            // Recipe name
-            const nameText = scene.add.text(cx - w / 2 + 25, y - 12, recipe.name, {
-                fontSize: '14px',
-                fontFamily: 'Arial',
-                fontStyle: 'bold',
-                fill: '#ffffff'
-            }).setOrigin(0, 0.5);
-            nameText.setScrollFactor(0).setDepth(2001);
-            this.modalElements.push(nameText);
+            this.renderIcon(leftCx - 92, ry, recipe.id, 1.35);
 
-            // Recipe cost
-            const costText = this.formatCost(recipe.cost);
-            const cost = scene.add.text(cx - w / 2 + 25, y + 10, costText, {
-                fontSize: '11px',
-                fontFamily: 'Arial',
-                fill: '#aaaaaa'
-            }).setOrigin(0, 0.5);
-            cost.setScrollFactor(0).setDepth(2001);
-            this.modalElements.push(cost);
+            const rName = scene.add.text(leftCx - 62, ry - 10, recipe.name, {
+                fontSize: '15px', fontStyle: 'bold', fill: '#ffffff'
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
 
-            // Craft button
-            const btnX = cx + w / 2 - 55;
-            const btn = scene.add.rectangle(btnX, y, 65, 30, canCraft ? 0x27ae60 : 0x444444);
-            btn.setScrollFactor(0).setDepth(2001);
-            this.modalElements.push(btn);
+            const rDesc = scene.add.text(leftCx - 62, ry + 11, recipe.desc, {
+                fontSize: '12px', fill: canAfford ? '#2ecc71' : '#95a5a6'
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+            this.modalElements.push(rName, rDesc);
 
-            const btnText = scene.add.text(btnX, y, 'CRAFT', {
-                fontSize: '11px',
-                fontFamily: 'Arial',
-                fontStyle: 'bold',
-                fill: '#ffffff'
-            }).setOrigin(0.5);
-            btnText.setScrollFactor(0).setDepth(2002);
-            this.modalElements.push(btnText);
-
-            if (canCraft) {
-                btn.setInteractive({ useHandCursor: true });
-
-                const onCraft = (pointer, localX, localY, event) => {
-                    if (event) event.stopPropagation();
-                    const success = CraftingSystem.craft(recipe.id, this.inventory, this.player);
-                    if (success) {
-                        // If the crafted item is a structure (e.g., campfire), close the modal;
-                        // otherwise refresh to show updated material counts
-                        if (recipe.type === 'structure') {
-                            this.closeModal();
-                        } else {
-                            this.openModal();
-                        }
-                        // Update health bar if player was healed
-                        if (this.scene.healthBar && typeof this.scene.healthBar.setValue === 'function') {
-                            this.scene.healthBar.setValue(this.player.hp, this.player.maxHp);
-                        }
-                    }
-                };
-
-                btn.on('pointerdown', onCraft);
-
-                btn.on('pointerover', () => btn.setFillStyle(0x2ecc71));
-                btn.on('pointerout', () => btn.setFillStyle(0x27ae60));
-            }
+            rowBg.on('pointerdown', (p, lx, ly, e) => {
+                if (e) e.stopPropagation();
+                if (this.selectedRecipeId !== recipe.id) {
+                    this.selectedRecipeId = recipe.id;
+                    this.allocations = {};
+                    this.openModal();
+                }
+            });
         });
 
-        // Disable joystick
+        // KOLOM KANAN ATAS: Workbench Resep Terpilih
+        const rightCx = cx + 135;
+        const activeRecipe = RECIPES.find(r => r.id === this.selectedRecipeId) || RECIPES[0];
+
+        const topPanel = scene.add.rectangle(rightCx, cy - 72, 460, 192, 0x161d29, 0.95)
+            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
+        const rHeader = scene.add.text(rightCx - 210, cy - 144, `${activeRecipe.name} — ${activeRecipe.desc}`, {
+            fontSize: '16px', fontStyle: 'bold', fill: '#ffffff'
+        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+        this.modalElements.push(topPanel, rHeader);
+
+        // Kebutuhan Bahan
+        const costLen = activeRecipe.cost.length;
+        const reqSpacing = 142;
+        const reqStartX = rightCx - ((costLen - 1) * reqSpacing) / 2;
+
+        activeRecipe.cost.forEach((c, idx) => {
+            const rx = reqStartX + idx * reqSpacing;
+            const ry = cy - 86;
+            const alloc = this.getAllocatedCountById(c.id);
+            const isFull = alloc >= c.count;
+
+            const reqBg = scene.add.rectangle(rx, ry, 130, 62, 0x1e2736, 1)
+                .setStrokeStyle(2, isFull ? 0x2ecc71 : 0x3b4d63)
+                .setScrollFactor(0).setDepth(2002);
+            this.modalElements.push(reqBg);
+            this.renderIcon(rx - 38, ry, c.id, 1.3);
+
+            const mName = scene.add.text(rx - 14, ry - 11, this.getMaterialName(c.id), {
+                fontSize: '13px', fontStyle: 'bold', fill: '#ecf0f1'
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2003);
+            const mCount = scene.add.text(rx - 14, ry + 12, `${alloc} / ${c.count}`, {
+                fontSize: '15px', fontStyle: 'bold', fill: isFull ? '#2ecc71' : '#f1c40f'
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2003);
+            this.modalElements.push(mName, mCount);
+        });
+
+        // Preview Kualitas & Tombol Aksi
+        const isReady = CraftingSystem.validateSelection(activeRecipe.id, this.inventory, this.allocations);
+        const hasAny = Object.values(this.allocations).some(v => v > 0);
+        const previewQ = hasAny ? CraftingSystem.calculatePreviewQuality(this.inventory, this.allocations) : 0;
+        const qColor = previewQ > 70 ? '#2ecc71' : (previewQ > 30 ? '#f1c40f' : '#bdc3c7');
+
+        const qText = scene.add.text(rightCx - 210, cy - 12,
+            hasAny ? `Estimasi Kualitas: Q:${previewQ}/100` : 'Pilih bahan di bawah',
+            { fontSize: '14px', fontStyle: 'bold', fill: hasAny ? qColor : '#95a5a6' }
+        ).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+
+        const resetBtn = scene.add.rectangle(rightCx + 62, cy - 12, 86, 38, 0x7f8c8d)
+            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const resetTxt = scene.add.text(rightCx + 62, cy - 12, 'RESET', {
+            fontSize: '13px', fontStyle: 'bold', fill: '#ffffff'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+        resetBtn.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
+            this.allocations = {};
+            this.openModal();
+        });
+
+        const craftBtn = scene.add.rectangle(rightCx + 168, cy - 12, 108, 38, isReady ? 0x27ae60 : 0x3b4d63)
+            .setScrollFactor(0).setDepth(2002);
+        const craftTxt = scene.add.text(rightCx + 168, cy - 12, 'CRAFT', {
+            fontSize: '14px', fontStyle: 'bold', fill: isReady ? '#ffffff' : '#95a5a6'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+
+        if (isReady) {
+            craftBtn.setInteractive({ useHandCursor: true });
+            craftBtn.on('pointerdown', (p, lx, ly, e) => {
+                if (e) e.stopPropagation();
+                const res = CraftingSystem.craftWithSelection(activeRecipe.id, this.inventory, this.player, this.allocations);
+                if (res.success) {
+                    this.allocations = {};
+                    if (activeRecipe.type === 'structure') {
+                        this.closeModal();
+                    } else {
+                        this.scene.showFloatingText(this.player.x, this.player.y - 25, `+1 ${activeRecipe.name} (Q:${res.quality})`, '#2ecc71');
+                        this.openModal();
+                    }
+                } else {
+                    this.scene.showFloatingText(this.player.x, this.player.y - 25, res.reason, '#e74c3c');
+                }
+            });
+        }
+        this.modalElements.push(qText, resetBtn, resetTxt, craftBtn, craftTxt);
+
+        // KOLOM KANAN BAWAH: Picker Slot Tas yang Cocok
+        const botPanel = scene.add.rectangle(rightCx, cy + 122, 460, 174, 0x161d29, 0.95)
+            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
+        const pickLbl = scene.add.text(rightCx - 210, cy + 52, 'BAHAN DI TAS (Ketuk untuk +1):', {
+            fontSize: '13px', fontStyle: 'bold', fill: '#bdc3c7'
+        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+        this.modalElements.push(botPanel, pickLbl);
+
+        const neededIds = activeRecipe.cost.map(c => c.id);
+        const matchingSlots = [];
+        this.inventory.slots.forEach((slot, idx) => {
+            if (slot && neededIds.includes(slot.id)) matchingSlots.push({ slot, idx });
+        });
+
+        if (matchingSlots.length === 0) {
+            const emptyHint = scene.add.text(rightCx, cy + 132, 'Tidak ada bahan yang cocok di tas.', {
+                fontSize: '14px', fill: '#7f8c8d'
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+            this.modalElements.push(emptyHint);
+        } else {
+            const pCols = 6;
+            const pSize = 62;
+            const pSpace = 72;
+            const pStartX = rightCx - ((Math.min(matchingSlots.length, pCols) - 1) * pSpace) / 2;
+            const pStartY = cy + 104;
+
+            matchingSlots.slice(0, 12).forEach((entry, i) => {
+                const col = i % pCols;
+                const row = Math.floor(i / pCols);
+                const sx = pStartX + col * pSpace;
+                const sy = pStartY + row * pSpace;
+
+                const used = this.allocations[entry.idx] || 0;
+                const rem = entry.slot.count - used;
+                const q = entry.slot.quality || 1;
+                const qClr = q > 70 ? '#2ecc71' : (q > 30 ? '#f1c40f' : '#bdc3c7');
+
+                const sBg = scene.add.rectangle(sx, sy, pSize, pSize, rem > 0 ? 0x222f3e : 0x1a1f29, rem > 0 ? 0.95 : 0.45)
+                    .setStrokeStyle(1.5, used > 0 ? 0xf1c40f : 0x3b4d63)
+                    .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: rem > 0 });
+                this.modalElements.push(sBg);
+
+                this.renderIcon(sx, sy, entry.slot.id, 1.4);
+
+                const qBadge = scene.add.text(sx - 27, sy - 27, `Q${q}`, {
+                    fontSize: '11px', fontStyle: 'bold', fill: qClr, stroke: '#000', strokeThickness: 2
+                }).setOrigin(0, 0).setScrollFactor(0).setDepth(2004);
+
+                const cBadge = scene.add.text(sx + 27, sy + 27, `${rem}`, {
+                    fontSize: '14px', fontStyle: 'bold', fill: rem > 0 ? '#f1c40f' : '#e74c3c', stroke: '#000', strokeThickness: 3
+                }).setOrigin(1, 1).setScrollFactor(0).setDepth(2004);
+                this.modalElements.push(qBadge, cBadge);
+
+                sBg.on('pointerdown', (p, lx, ly, e) => {
+                    if (e) e.stopPropagation();
+                    const req = activeRecipe.cost.find(c => c.id === entry.slot.id);
+                    const curAlloc = this.getAllocatedCountById(entry.slot.id);
+                    if (rem > 0 && req && curAlloc < req.count) {
+                        this.allocations[entry.idx] = used + 1;
+                        this.openModal();
+                    }
+                });
+            });
+        }
+
         if (this.scene.joystick) {
             this.scene.joystick.setEnabled(false);
         }
@@ -174,10 +307,10 @@ export class CraftingUI {
 
     closeModal() {
         this.isOpen = false;
-        this.modalElements.forEach(el => el.destroy());
+        this.allocations = {};
+        this.modalElements.forEach(el => el && el.destroy());
         this.modalElements = [];
 
-        // Re-enable joystick
         if (this.scene.joystick) {
             this.scene.joystick.setEnabled(true);
         }

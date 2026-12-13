@@ -93,6 +93,95 @@ export class CraftingSystem {
         
         return true;
     }
+
+    static validateSelection(recipeId, inventory, allocations) {
+        const recipe = this.RECIPES.find(r => r.id === recipeId);
+        if (!recipe || !allocations) return false;
+
+        const countsById = {};
+        for (const [idxStr, used] of Object.entries(allocations)) {
+            if (used <= 0) continue;
+            const slot = inventory.slots[Number(idxStr)];
+            if (!slot || slot.count < used) return false;
+            if (!recipe.cost.some(c => c.id === slot.id)) return false;
+            countsById[slot.id] = (countsById[slot.id] || 0) + used;
+        }
+
+        for (const cost of recipe.cost) {
+            if ((countsById[cost.id] || 0) !== cost.count) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static calculatePreviewQuality(inventory, allocations) {
+        if (!allocations) return 1;
+        let totalQ = 0;
+        let totalCount = 0;
+
+        for (const [idxStr, used] of Object.entries(allocations)) {
+            if (used <= 0) continue;
+            const slot = inventory.slots[Number(idxStr)];
+            if (slot) {
+                totalQ += (slot.quality || 1) * used;
+                totalCount += used;
+            }
+        }
+        return totalCount > 0 ? Math.round(totalQ / totalCount) : 1;
+    }
+
+    static hasSpaceAfterConsumption(recipe, inventory, allocations, inheritedQuality) {
+        if (recipe.type === 'structure') return true;
+
+        let emptySlots = inventory.getEmptySlotCount();
+        for (const [idxStr, used] of Object.entries(allocations)) {
+            if (used <= 0) continue;
+            const slot = inventory.slots[Number(idxStr)];
+            if (slot && slot.count === used) {
+                emptySlots++;
+            }
+        }
+        if (emptySlots > 0) return true;
+
+        // Cek apakah hasil consumable (misal bandage) bisa ditumpuk ke stack berkualitas sama
+        if (recipe.type === 'consumable') {
+            return inventory.slots.some(slot =>
+                slot && slot.id === recipe.id &&
+                (slot.quality || 1) === inheritedQuality &&
+                slot.count < (slot.maxStack || inventory.maxStack)
+            );
+        }
+        return false;
+    }
+
+    static craftWithSelection(recipeId, inventory, player, allocations) {
+        const recipe = this.RECIPES.find(r => r.id === recipeId);
+        if (!this.validateSelection(recipeId, inventory, allocations)) {
+            return { success: false, reason: 'Bahan belum lengkap!' };
+        }
+
+        const inheritedQuality = this.calculatePreviewQuality(inventory, allocations);
+        if (!this.hasSpaceAfterConsumption(recipe, inventory, allocations, inheritedQuality)) {
+            return { success: false, reason: 'Tas Penuh!' };
+        }
+
+        for (const [idxStr, used] of Object.entries(allocations)) {
+            if (used > 0) {
+                inventory.removeFromSlot(Number(idxStr), used);
+            }
+        }
+
+        if (recipe.type === 'structure') {
+            if (recipe.id === 'campfire' && player.scene && player.scene.spawnCampfireNearPlayer) {
+                player.scene.spawnCampfireNearPlayer();
+            }
+        } else {
+            inventory.addItem(recipe.id, recipe.name, 1, inheritedQuality);
+        }
+
+        return { success: true, quality: inheritedQuality };
+    }
 }
 
 export default CraftingSystem;

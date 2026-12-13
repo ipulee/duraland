@@ -87,10 +87,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         
         // Equipment system
         this.equippedWeapon = null;
-        this.equippedArmor = null; // Tambahkan slot armor
+        this.equippedArmor = null;
+        this.equippedWeaponQuality = 1;
+        this.equippedArmorQuality = 1;
         this.harvestPower = 1;
         this.attackDamage = 5;
-        this.defense = 0; // Tambahkan stat defense
+        this.defense = 0;
         this.baseTint = 0x0088ff;
         
         // Gathering state (Durango-style)
@@ -238,16 +240,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
 
     refreshGear() {
-        // Reset stat dasar
+        const wq = this.equippedWeaponQuality || 1;
+        const aq = this.equippedArmorQuality || 1;
+
+        // Reset stat dasar & hitung bonus dinamis berdasarkan kualitas (1-100)
         this.harvestPower = 1;
         this.attackDamage = 5;
-        this.defense = this.equippedArmor ? 5 : 0; // Asumsi armor level 1 = 5 defense
+        this.defense = this.equippedArmor ? (3 + Math.round(aq * 0.07)) : 0;
 
-        // Terapkan stat senjata
         if (this.equippedWeapon === 'stone_spear') {
-            this.attackDamage = 15;
+            this.attackDamage = 12 + Math.round(wq * 0.08);
         } else if (this.equippedWeapon === 'stone_axe') {
-            this.harvestPower = 2;
+            this.harvestPower = Number((1.3 + wq * 0.007).toFixed(2));
         }
 
         // Terapkan tint
@@ -409,8 +413,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         // Update queue icons (active + remaining)
         this.renderQueueIcons();
         
-        // Calculate duration (Stone Axe gives 35% speed boost = 0.65x time)
-        const duration = this.harvestPower > 1 ? Math.round(nextTask.resourceItem.time * 0.65) : nextTask.resourceItem.time;
+        // Durasi panen menyesuaikan harvestPower dinamis dari kualitas kapak
+        const duration = this.harvestPower > 1
+            ? Math.round(nextTask.resourceItem.time / this.harvestPower)
+            : nextTask.resourceItem.time;
         
         // Create progress bar above player head (adjusted for 56px height, origin at feet)
         this.gatherBarBg = this.scene.add.rectangle(this.x, this.y - 62, 48, 8, 0x000000, 0.8)

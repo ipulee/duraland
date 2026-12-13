@@ -122,13 +122,20 @@ export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
     }
     
     consumeResource(resourceId) {
-        // Find and reduce quantity
         for (const resource of this.resources) {
             if (resource.id === resourceId) {
                 const res = resource;
                 res.qty = Math.max(0, res.qty - 1);
-                
-                // Quick scale shake animation
+
+                // Generate Quality based on island danger level (1-3)
+                const level = this.scene.dangerLevel || 1;
+                const minQ = (level - 1) * 30 + 1;
+                const maxQ = (level * 30) + (level === 3 ? 10 : 0);
+                const quality = Phaser.Math.Between(minQ, Math.min(100, maxQ));
+
+                // Store temporary quality on node for InteractionSystem to pick up
+                this.lastQuality = quality;
+
                 this.scene.tweens.add({
                     targets: this,
                     scaleX: 0.9,
@@ -137,7 +144,7 @@ export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
                     yoyo: true,
                     ease: 'Power2'
                 });
-                
+
                 // ROOT DEPLETION RULE
                 if (res.isRoot === true && res.qty <= 0) {
                     // Root depleted! Destroy entire node
@@ -145,7 +152,7 @@ export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
                     this.deplete();
                     return;
                 }
-                
+
                 // NON-ROOT REGENERATION RULE
                 if (res.isRoot === false && res.qty < res.maxQty) {
                     this.scheduleRegen(res);

@@ -29,7 +29,8 @@ export class LootItem extends Phaser.Physics.Arcade.Sprite {
         scene.add.existing(this);
         scene.physics.add.existing(this);
         
-        this.itemData = itemData; // { id, name }
+        this.itemData = itemData; // { id, name, quality }
+        this.quality = itemData.quality || 1;
         this.body.setSize(16, 16);
         this.body.setCircle(8);
         this.setDepth(15);

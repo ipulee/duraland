@@ -1,5 +1,33 @@
 import LootItem from '../entities/LootItem.js';
 
+const ITEM_DESCRIPTIONS = {
+    branch: 'Ranting kayu. Bahan dasar untuk alat dan api unggun.',
+    log: 'Batang kayu kokoh. Bahan utama konstruksi dan tombak.',
+    leaf: 'Daun segar. Dapat dirangkai menjadi perban atau pelindung.',
+    stone: 'Batu alam keras. Bahan dasar kapak dan tungku batu.',
+    flint: 'Batu api tajam. Sangat cocok untuk ujung tombak.',
+    meat: 'Daging mentah (+25 Lapar). Sebaiknya dimasak di api unggun.',
+    cooked_meat: 'Daging panggang (+50 Lapar, +20 HP). Sumber energi terbaik.',
+    bandage: 'Perban medis (+30 HP). Menghentikan pendarahan saat terluka.',
+    stone_axe: 'Kapak batu. Mempercepat waktu gathering hingga +35%.',
+    stone_spear: 'Tombak batu. Memberikan 15 Damage serangan jarak dekat.',
+    leather_armor: 'Pelindung badan (+5 Defense). Mengurangi damage serangan dino.'
+};
+
+const TEX_MAP = {
+    branch: 'icon_branch',
+    log: 'icon_log',
+    leaf: 'icon_leaf',
+    stone: 'icon_stone',
+    flint: 'icon_flint',
+    meat: 'icon_meat',
+    cooked_meat: 'icon_cooked_meat',
+    bandage: 'icon_bandage',
+    stone_axe: 'gear_axe',
+    stone_spear: 'gear_spear',
+    leather_armor: 'leather_armor'
+};
+
 export class InventoryModal {
     constructor(scene, inventory, player) {
         this.scene = scene;
@@ -15,289 +43,304 @@ export class InventoryModal {
     createBagButton() {
         const { width } = this.scene.scale;
 
-        this.bagButton = this.scene.add.rectangle(width - 100, 40, 48, 48, 0x2c3e50, 0.9);
-        this.bagButton.setStrokeStyle(2, 0xffffff);
-        this.bagButton.setScrollFactor(0);
-        this.bagButton.setDepth(1500);
-        this.bagButton.setInteractive({ useHandCursor: true });
+        this.bagButton = this.scene.add.rectangle(width - 100, 40, 48, 48, 0x1e272e, 0.92)
+            .setStrokeStyle(2, 0xf1c40f)
+            .setScrollFactor(0)
+            .setDepth(1500)
+            .setInteractive({ useHandCursor: true });
 
         this.bagButtonText = this.scene.add.text(width - 100, 40, '🎒', {
-            fontSize: '22px',
-            fontFamily: 'Arial'
-        }).setOrigin(0.5);
-        this.bagButtonText.setScrollFactor(0);
-        this.bagButtonText.setDepth(1501);
+            fontSize: '22px'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(1501);
 
-        this.bagButton.on('pointerdown', () => this.toggleModal());
-        this.bagButton.on('pointerover', () => this.bagButton.setFillStyle(0x34495e, 0.9));
-        this.bagButton.on('pointerout', () => this.bagButton.setFillStyle(0x2c3e50, 0.9));
+        this.bagButton.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
+            this.toggleModal();
+        });
+        this.bagButton.on('pointerover', () => this.bagButton.setFillStyle(0x2f3640, 0.95));
+        this.bagButton.on('pointerout', () => this.bagButton.setFillStyle(0x1e272e, 0.92));
 
         this.handleResize = (gameSize) => {
-            this.bagButton.setPosition(gameSize.width - 100, 40);
-            this.bagButtonText.setPosition(gameSize.width - 100, 40);
+            if (this.bagButton && this.bagButton.active) {
+                this.bagButton.setPosition(gameSize.width - 100, 40);
+                this.bagButtonText.setPosition(gameSize.width - 100, 40);
+            }
         };
         this.scene.scale.on('resize', this.handleResize);
     }
 
-    destroy() {
-        this.scene.scale.off('resize', this.handleResize);
-        this.closeModal();
-        if (this.bagButton) this.bagButton.destroy();
-        if (this.bagButtonText) this.bagButtonText.destroy();
+    renderItemIcon(x, y, itemId, scale = 1.6) {
+        const texKey = TEX_MAP[itemId];
+        if (texKey && this.scene.textures.exists(texKey)) {
+            const img = this.scene.add.image(x, y, texKey)
+                .setScale(scale).setScrollFactor(0).setDepth(2003);
+            this.modalElements.push(img);
+        } else {
+            const fallbackColor = itemId === 'leather_armor' ? 0xd35400 : 0x7f8c8d;
+            const badge = this.scene.add.rectangle(x, y, 26, 26, fallbackColor)
+                .setStrokeStyle(1.5, 0xffffff).setScrollFactor(0).setDepth(2003);
+            this.modalElements.push(badge);
+        }
+    }
+
+    drawPaperDoll(x, y, hasArmor) {
+        const s = this.scene;
+        const torsoColor = hasArmor ? 0xb9770e : 0x2980b9;
+        const armColor = hasArmor ? 0x9c640c : 0x2471a3;
+
+        const parts = [
+            s.add.circle(x, y - 36, 12, 0xf5cba7),
+            s.add.rectangle(x, y - 44, 22, 7, 0x2c3e50),
+            s.add.rectangle(x, y - 4, 26, 36, torsoColor),
+            s.add.rectangle(x - 18, y - 6, 8, 28, armColor),
+            s.add.rectangle(x + 18, y - 6, 8, 28, armColor),
+            s.add.rectangle(x - 7, y + 30, 10, 28, 0x1a252f),
+            s.add.rectangle(x + 7, y + 30, 10, 28, 0x1a252f)
+        ];
+        parts.forEach(p => {
+            p.setScrollFactor(0).setDepth(2002);
+            this.modalElements.push(p);
+        });
     }
 
     openModal(keepSelected = null) {
+        if (this.scene.craftingUI && this.scene.craftingUI.isOpen) {
+            this.scene.craftingUI.closeModal();
+        }
+        this.clearModalElements();
         this.isOpen = true;
         if (keepSelected !== null) {
             this.selectedSlotIndex = keepSelected;
         }
 
         const scene = this.scene;
-        // Bersihkan elemen lama sebelum render ulang
-        this.modalElements.forEach(el => el.destroy());
-        this.modalElements = [];
         const { width, height } = scene.scale;
         const cx = width / 2;
         const cy = height / 2;
-        const w = Math.min(680, width * 0.88);
-        const h = Math.min(470, height * 0.92);
+        const w = Math.min(760, width * 0.94);
+        const h = Math.min(460, height * 0.92);
 
-        // 1. Blocker
-        const blocker = scene.add.rectangle(cx, cy, width, height, 0x000000, 0.6);
-        blocker.setScrollFactor(0).setDepth(1999).setInteractive();
-        this.modalElements.push(blocker);
+        const blocker = scene.add.rectangle(cx, cy, width, height, 0x000000, 0.65)
+            .setScrollFactor(0).setDepth(1999).setInteractive();
+        blocker.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
 
-        // Background card dengan border ganda ala RPG
-        const cardBg = scene.add.rectangle(cx, cy, w, h, 0x111318, 0.96)
-            .setStrokeStyle(3, 0xf1c40f)
-            .setScrollFactor(0).setDepth(2000);
-        const cardInner = scene.add.rectangle(cx, cy, w - 12, h - 12, 0x1a212d, 0.98)
-            .setStrokeStyle(1, 0x34495e)
-            .setScrollFactor(0).setDepth(2000);
-        this.modalElements.push(cardBg, cardInner);
+        const outerCard = scene.add.rectangle(cx, cy, w, h, 0x11161f, 0.98)
+            .setStrokeStyle(2.5, 0xf1c40f).setScrollFactor(0).setDepth(2000).setInteractive();
+        outerCard.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
 
-        // 3. Title
-        const title = scene.add.text(cx, cy - h / 2 + 25, 'INVENTARIS & EQUIPMENT', {
-            fontSize: '18px',
-            fontFamily: 'Arial',
-            fontStyle: 'bold',
-            fill: '#f1c40f'
-        }).setOrigin(0.5);
-        title.setScrollFactor(0).setDepth(2001);
-        this.modalElements.push(title);
+        const headerBg = scene.add.rectangle(cx, cy - h / 2 + 22, w - 4, 42, 0x18202c, 1)
+            .setScrollFactor(0).setDepth(2001);
+        const title = scene.add.text(cx - w / 2 + 20, cy - h / 2 + 22, 'INVENTARIS & EQUIPMENT', {
+            fontSize: '20px', fontFamily: 'Arial', fontStyle: 'bold', fill: '#f1c40f'
+        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
 
-        // 4. Close button
-        const closeBtn = scene.add.text(cx + w / 2 - 25, cy - h / 2 + 25, '✕', {
-            fontSize: '24px',
-            fontFamily: 'Arial',
-            fill: '#ff4444',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
-        closeBtn.setScrollFactor(0).setDepth(2001);
-        closeBtn.setInteractive({ useHandCursor: true });
+        const closeBtn = scene.add.rectangle(cx + w / 2 - 24, cy - h / 2 + 22, 36, 32, 0xc0392b, 0.9)
+            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const closeTxt = scene.add.text(cx + w / 2 - 24, cy - h / 2 + 22, '✕', {
+            fontSize: '22px', fontStyle: 'bold', fill: '#ffffff'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
         closeBtn.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
             this.closeModal();
         });
-        this.modalElements.push(closeBtn);
+        this.modalElements.push(blocker, outerCard, headerBg, title, closeBtn, closeTxt);
 
-        // 5. Minecraft Style: Full-Body Paper Doll (Tengah) & Equipment Slots (Kiri & Kanan)
-        const dollY = cy - h / 2 + 85;
-        
-        const dollBg = scene.add.rectangle(cx, dollY + 25, 56, 106, 0x2980b9, 0.35)
-            .setStrokeStyle(1.5, 0x5499c7)
-            .setScrollFactor(0).setDepth(2001);
-        const dollIcon = scene.add.text(cx, dollY + 25, '🧍‍♂️', { fontSize: '42px' })
-            .setOrigin(0.5).setScrollFactor(0).setDepth(2002);
-        this.modalElements.push(dollBg, dollIcon);
+        const leftCx = cx - 235;
+        const leftPanel = scene.add.rectangle(leftCx, cy + 20, 240, 385, 0x161d29, 0.95)
+            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
+        const charLabel = scene.add.text(leftCx, cy - 150, 'KARAKTER', {
+            fontSize: '15px', fontStyle: 'bold', fill: '#bdc3c7'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+        this.modalElements.push(leftPanel, charLabel);
 
+        const dollY = cy - 40;
+        const armorId = this.player.equippedArmor || null;
         const equippedId = this.player.getEquippedId ? this.player.getEquippedId() : null;
-        const leftSlotBg = scene.add.rectangle(cx - 75, dollY + 25, 62, 62, 0x222222, 0.95)
-            .setStrokeStyle(2.5, equippedId ? 0x2ecc71 : 0x3498db)
-            .setScrollFactor(0).setDepth(2001)
-            .setInteractive({ useHandCursor: true });
-        
-        const leftLabel = scene.add.text(cx - 75, dollY - 14, 'Senjata (Klik Lepas)', { fontSize: '11px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+        this.drawPaperDoll(leftCx, dollY, !!armorId);
+
+        const wpnX = leftCx - 76;
+        const wpnBg = scene.add.rectangle(wpnX, dollY, 60, 60, 0x1e2736, 1)
+            .setStrokeStyle(2, equippedId ? 0x2ecc71 : 0x34495e)
+            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const wpnLbl = scene.add.text(wpnX, dollY - 42, 'SENJATA', {
+            fontSize: '13px', fontStyle: 'bold', fill: '#bdc3c7'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+        this.modalElements.push(wpnBg, wpnLbl);
 
         if (equippedId) {
-            const eqTex = equippedId === 'stone_axe' ? 'gear_axe' : 'gear_spear';
-            const eqSprite = scene.add.image(cx - 75, dollY + 25, eqTex).setScale(1.6).setScrollFactor(0).setDepth(2002);
-            this.modalElements.push(eqSprite);
+            this.renderItemIcon(wpnX, dollY, equippedId, 1.5);
         } else {
-            const emptyTxt = scene.add.text(cx - 75, dollY + 25, 'Kosong', { fontSize: '12px', fill: '#7f8c8d', fontStyle: 'bold' }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
-            this.modalElements.push(emptyTxt);
+            const emptyWpn = scene.add.text(wpnX, dollY, '-', { fontSize: '22px', fill: '#5d6d7e' })
+                .setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+            this.modalElements.push(emptyWpn);
         }
 
-        leftSlotBg.on('pointerdown', (p, lx, ly, e) => {
+        wpnBg.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
-            if (equippedId) {
-                const name = equippedId === 'stone_axe' ? 'Stone Axe' : 'Stone Spear';
-                const added = this.inventory.addItem(equippedId, name, 1);
-                if (added) {
-                    this.player.unequip();
-                    if (this.scene.healthBar) this.scene.healthBar.setGearInfo(1, 5);
-                    this.openModal(null);
-                } else {
-                    this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Tas Penuh!', '#e74c3c');
+            if (!equippedId) return;
+            const name = equippedId === 'stone_axe' ? 'Stone Axe' : 'Stone Spear';
+            const q = this.player.equippedWeaponQuality || 1;
+            if (this.inventory.addItem(equippedId, name, 1, q)) {
+                this.player.equippedWeaponQuality = 1;
+                this.player.unequip();
+                if (this.scene.healthBar) {
+                    this.scene.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
                 }
+                this.openModal(this.selectedSlotIndex);
+            } else {
+                this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Tas Penuh!', '#e74c3c');
             }
         });
 
-        // Kanan: Armor / Body Slot (dengan interaksi Unequip & Visual Ikon)
-        const armorId = this.player.equippedArmor;
-        const rightSlotBg = scene.add.rectangle(cx + 75, dollY + 25, 62, 62, 0x222222, 0.95)
-            .setStrokeStyle(2.5, armorId ? 0x9b59b6 : 0x7f8c8d)
-            .setScrollFactor(0).setDepth(2001).setInteractive();
-        
-        const rightLabel = scene.add.text(cx + 75, dollY - 14, 'Armor (Klik Lepas)', { fontSize: '11px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
-        
+        const armX = leftCx + 76;
+        const armBg = scene.add.rectangle(armX, dollY, 60, 60, 0x1e2736, 1)
+            .setStrokeStyle(2, armorId ? 0x9b59b6 : 0x34495e)
+            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const armLbl = scene.add.text(armX, dollY - 42, 'ARMOR', {
+            fontSize: '13px', fontStyle: 'bold', fill: '#bdc3c7'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+        this.modalElements.push(armBg, armLbl);
+
         if (armorId) {
-            const eqSprite = scene.add.image(cx + 75, dollY + 25, 'leather_armor').setScale(1.6).setScrollFactor(0).setDepth(2002);
-            this.modalElements.push(eqSprite);
+            this.renderItemIcon(armX, dollY, armorId, 1.5);
         } else {
-            const emptyTxt = scene.add.text(cx + 75, dollY + 25, 'Kosong', { fontSize: '12px', fill: '#7f8c8d', fontStyle: 'bold' }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
-            this.modalElements.push(emptyTxt);
+            const emptyArm = scene.add.text(armX, dollY, '-', { fontSize: '22px', fill: '#5d6d7e' })
+                .setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+            this.modalElements.push(emptyArm);
         }
 
-        rightSlotBg.on('pointerdown', (p, lx, ly, e) => {
+        armBg.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
-            if (armorId) {
-                const added = this.inventory.addItem(armorId, 'Baju Kulit', 1);
-                if (added) {
-                    this.player.equippedArmor = null;
-                    this.player.defense = 0;
-                    this.openModal(null);
-                }
+            if (!armorId) return;
+            const q = this.player.equippedArmorQuality || 1;
+            if (this.inventory.addItem(armorId, 'Baju Kulit', 1, q)) {
+                this.player.equippedArmor = null;
+                this.player.equippedArmorQuality = 1;
+                if (this.player.refreshGear) this.player.refreshGear();
+                else this.player.defense = 0;
+                this.openModal(this.selectedSlotIndex);
+            } else {
+                this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Tas Penuh!', '#e74c3c');
             }
         });
-        this.modalElements.push(leftSlotBg, leftLabel, rightSlotBg, rightLabel);
 
-        // 6. Render Grid Slots Tas Besar & Jelas (5 kolom x 2 baris)
+        const statBox = scene.add.rectangle(leftCx, cy + 115, 222, 122, 0x10151e, 0.9)
+            .setStrokeStyle(1, 0x2c3e50).setScrollFactor(0).setDepth(2002);
+        const statText = scene.add.text(leftCx, cy + 115,
+            `STATISTIK\nSerangan : ${this.player.attackDamage} DMG\nPertahanan : ${this.player.defense || 0} DEF\nPanen : ${this.player.harvestPower}x Cepat`,
+            { fontSize: '14px', fontStyle: 'bold', fill: '#ecf0f1', align: 'center', lineSpacing: 6 }
+        ).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+        this.modalElements.push(statBox, statText);
+
+        const rightCx = cx + 130;
         const slots = this.inventory.getSlots();
         const cols = 5;
         const slotSize = 66;
         const spacing = 76;
-        const gridStartX = cx - ((cols - 1) * spacing) / 2;
-        const gridStartY = cy + 12;
+        const gridStartX = rightCx - ((cols - 1) * spacing) / 2;
+        const gridStartY = cy - 118;
 
         slots.forEach((item, index) => {
             const col = index % cols;
             const row = Math.floor(index / cols);
             const sx = gridStartX + col * spacing;
             const sy = gridStartY + row * spacing;
+            const isSelected = index === this.selectedSlotIndex;
 
-            const slotBg = scene.add.rectangle(sx, sy, slotSize, slotSize, item ? 0x2c3e50 : 0x222222, 0.92)
-                .setStrokeStyle(2.5, index === this.selectedSlotIndex ? 0xf1c40f : 0x666666)
-                .setScrollFactor(0)
-                .setDepth(2001)
-                .setInteractive({ useHandCursor: true });
+            const slotBg = scene.add.rectangle(sx, sy, slotSize, slotSize, item ? 0x222f3e : 0x161d29, 0.95)
+                .setStrokeStyle(isSelected ? 3 : 1.5, isSelected ? 0xf1c40f : 0x3b4d63)
+                .setScrollFactor(0).setDepth(2001).setInteractive({ useHandCursor: true });
             this.modalElements.push(slotBg);
 
             if (item) {
-                const texMap = {
-                    branch: 'icon_branch', log: 'icon_log', leaf: 'icon_leaf',
-                    stone: 'icon_stone', flint: 'icon_flint', meat: 'icon_meat',
-                    cooked_meat: 'icon_cooked_meat', bandage: 'icon_bandage',
-                    stone_axe: 'gear_axe', stone_spear: 'gear_spear',
-                    leather_armor: 'leather_armor'
-                };
-                const texKey = texMap[item.id];
-                if (texKey && scene.textures.exists(texKey)) {
-                    const spr = scene.add.image(sx, sy - 8, texKey).setScale(1.6).setScrollFactor(0).setDepth(2002);
-                    this.modalElements.push(spr);
+                this.renderItemIcon(sx, sy, item.id, 1.75);
+                if (item.count > 1) {
+                    const countTxt = scene.add.text(sx + 28, sy + 28, item.count.toString(), {
+                        fontSize: '16px', fill: '#f1c40f', fontStyle: 'bold',
+                        stroke: '#000000', strokeThickness: 3
+                    }).setOrigin(1, 1).setScrollFactor(0).setDepth(2004);
+                    this.modalElements.push(countTxt);
                 }
-
-                const nameTxt = scene.add.text(sx, sy + 18, item.name, {
-                    fontSize: '11px',
-                    fontStyle: 'bold',
-                    fill: '#ffffff',
-                    stroke: '#000000',
-                    strokeThickness: 2
-                }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
-
-                const countTxt = scene.add.text(sx + slotSize / 2 - 4, sy + slotSize / 2 - 4, item.count > 1 ? item.count.toString() : '', {
-                    fontSize: '13px',
-                    fill: '#f1c40f',
-                    fontStyle: 'bold',
-                    stroke: '#000000',
-                    strokeThickness: 2
-                }).setOrigin(1, 1).setScrollFactor(0).setDepth(2003);
-
-                this.modalElements.push(nameTxt, countTxt);
             }
 
             slotBg.on('pointerdown', (p, lx, ly, e) => {
                 if (e) e.stopPropagation();
-                this.openModal(index); // Simpan index terpilih saat re-render
+                this.selectedSlotIndex = index;
+                this.openModal(index);
             });
         });
 
-        // 7. Deskripsi Item & Action Panel (Bawah)
-        if (this.selectedSlotIndex !== null && slots[this.selectedSlotIndex]) {
-            const selectedItem = slots[this.selectedSlotIndex];
-            const ay = cy + h / 2 - 45;
+        const inspY = cy + 100;
+        const inspBox = scene.add.rectangle(rightCx, inspY, 446, 175, 0x161d29, 0.95)
+            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
+        this.modalElements.push(inspBox);
 
-            // Deskripsi detail item
-            let desc = 'Bahan mentah untuk crafting.';
-            if (selectedItem.id === 'meat') desc = 'Daging mentah. Pulihkan 25 Lapar (Sebaiknya dimasak dulu).';
-            else if (selectedItem.id === 'cooked_meat') desc = 'Daging matang lezat. +50 Lapar & +20 HP.';
-            else if (selectedItem.id === 'bandage') desc = 'Perban medis. Memulihkan 30 HP saat terluka.';
-            else if (selectedItem.id === 'stone_axe') desc = 'Kapak batu. +35% kecepatan gathering & tebang pohon.';
-            else if (selectedItem.id === 'stone_spear') desc = 'Tombak batu. Memberikan 15 Damage serangan.';
-            else if (selectedItem.id === 'wood' || selectedItem.id === 'branch' || selectedItem.id === 'log') desc = 'Sumber kayu dasar.';
-            else if (selectedItem.id === 'stone' || selectedItem.id === 'flint') desc = 'Batu keras untuk alat dan bangunan.';
+        const selectedItem = this.selectedSlotIndex !== null ? slots[this.selectedSlotIndex] : null;
+        if (!selectedItem) {
+            const hint = scene.add.text(rightCx, inspY, 'Ketuk salah satu slot di tas\nuntuk melihat detail dan aksi item.', {
+                fontSize: '16px', fill: '#95a5a6', align: 'center', lineSpacing: 8
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+            this.modalElements.push(hint);
+        } else {
+            const q = selectedItem.quality || 1;
+            const qColor = q > 70 ? '#2ecc71' : (q > 30 ? '#f1c40f' : '#bdc3c7');
+            const desc = ITEM_DESCRIPTIONS[selectedItem.id] || 'Material survival.';
 
-            const descText = scene.add.text(cx, ay - 30, `${selectedItem.name}: ${desc}`, {
-                fontSize: '13px',
-                fill: '#f39c12',
-                fontStyle: 'bold',
-                align: 'center',
-                wordWrap: { width: w - 40 }
-            }).setOrigin(0.5).setScrollFactor(0).setDepth(2001);
-            this.modalElements.push(descText);
+            const nameTxt = scene.add.text(rightCx - 208, inspY - 64, `${selectedItem.name} (x${selectedItem.count})`, {
+                fontSize: '19px', fontStyle: 'bold', fill: '#ffffff'
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+
+            const qTxt = scene.add.text(rightCx + 208, inspY - 64, `Kualitas: ${q}/100`, {
+                fontSize: '15px', fontStyle: 'bold', fill: qColor
+            }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(2002);
+
+            const descTxt = scene.add.text(rightCx - 208, inspY - 20, desc, {
+                fontSize: '14px', fill: '#cfd8dc', wordWrap: { width: 416 }, lineSpacing: 4
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+            this.modalElements.push(nameTxt, qTxt, descTxt);
 
             const isUsable = ['meat', 'cooked_meat', 'bandage'].includes(selectedItem.id);
-            const isEquipable = ['stone_axe', 'stone_spear'].includes(selectedItem.id);
+            const isEquipable = ['stone_axe', 'stone_spear', 'leather_armor'].includes(selectedItem.id);
+            const btnY = inspY + 46;
 
-            if (isUsable || isEquipable || selectedItem.id === 'leather_armor') {
-                const actionBtn = scene.add.rectangle(cx - 85, ay + 12, 120, 34, 0x27ae60)
-                    .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
-                const actionTxt = scene.add.text(cx - 85, ay + 12, isUsable ? 'GUNAKAN' : 'PASANG', {
-                    fontSize: '12px', fontStyle: 'bold', fill: '#ffffff'
-                }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
-                this.modalElements.push(actionBtn, actionTxt);
-                
-                actionBtn.on('pointerdown', (p, lx, ly, e) => {
-                    if (e) e.stopPropagation();
+            if (isUsable || isEquipable) {
+                this.createActionBtn(rightCx - 140, btnY, 128, 38, 0x27ae60, isUsable ? 'GUNAKAN' : 'PASANG', () => {
                     this.handleItemAction(selectedItem);
                 });
+                this.createActionBtn(rightCx, btnY, 128, 38, 0xd35400, 'BUANG 1', () => {
+                    this.handleDropItem(selectedItem, 1);
+                });
+                this.createActionBtn(rightCx + 140, btnY, 128, 38, 0xc0392b, 'SEMUA', () => {
+                    this.handleDropItem(selectedItem, selectedItem.count);
+                });
+            } else {
+                this.createActionBtn(rightCx - 75, btnY, 138, 38, 0xd35400, 'BUANG 1', () => {
+                    this.handleDropItem(selectedItem, 1);
+                });
+                this.createActionBtn(rightCx + 75, btnY, 138, 38, 0xc0392b, 'BUANG SEMUA', () => {
+                    this.handleDropItem(selectedItem, selectedItem.count);
+                });
             }
-
-            // Tombol Buang 1 & Buang Semua (Teks diperbesar)
-            const dropBtn = scene.add.rectangle(cx + 35, ay + 12, 82, 34, 0xc0392b)
-                .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
-            const dropTxt = scene.add.text(cx + 35, ay + 12, 'BUANG 1', { fontSize: '11px', fontStyle: 'bold', fill: '#ffffff' }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
-
-            const dropAllBtn = scene.add.rectangle(cx + 125, ay + 12, 82, 34, 0x962d22)
-                .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
-            const dropAllTxt = scene.add.text(cx + 125, ay + 12, 'SEMUA', { fontSize: '11px', fontStyle: 'bold', fill: '#ffffff' }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
-
-            this.modalElements.push(dropBtn, dropTxt, dropAllBtn, dropAllTxt);
-
-            dropBtn.on('pointerdown', (p, lx, ly, e) => {
-                if (e) e.stopPropagation();
-                this.handleDropItem(selectedItem, 1);
-            });
-
-            dropAllBtn.on('pointerdown', (p, lx, ly, e) => {
-                if (e) e.stopPropagation();
-                this.handleDropItem(selectedItem, selectedItem.count);
-            });
         }
 
         if (this.scene.joystick) {
             this.scene.joystick.setEnabled(false);
         }
+    }
+
+    createActionBtn(x, y, w, h, color, label, onClick) {
+        const btn = this.scene.add.rectangle(x, y, w, h, color)
+            .setStrokeStyle(1, 0xffffff, 0.4)
+            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const txt = this.scene.add.text(x, y, label, {
+            fontSize: '14px', fontStyle: 'bold', fill: '#ffffff'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+
+        btn.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
+            onClick();
+        });
+        this.modalElements.push(btn, txt);
     }
 
     handleItemAction(item) {
@@ -316,58 +359,73 @@ export class InventoryModal {
                 this.scene.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
             }
         } else if (item.id === 'bandage') {
-            if (this.player.hp < this.player.maxHp && this.inventory.removeFromSlot(slotIdx, 1)) {
+            if (this.player.hp >= this.player.maxHp) {
+                this.scene.showFloatingText(this.player.x, this.player.y - 25, 'HP Penuh!', '#f39c12');
+                return;
+            }
+            if (this.inventory.removeFromSlot(slotIdx, 1)) {
                 this.player.heal(30);
                 this.scene.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
             }
         } else if (item.id === 'stone_axe' || item.id === 'stone_spear') {
             const currentId = this.player.getEquippedId ? this.player.getEquippedId() : null;
-            if (currentId === item.id) {
+            const curQ = this.player.equippedWeaponQuality || 1;
+            const newQuality = item.quality || 1;
+
+            if (currentId === item.id && curQ === newQuality) {
                 this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Sudah terpasang!', '#f39c12');
                 return;
             }
             if (this.inventory.removeFromSlot(slotIdx, 1)) {
                 if (currentId !== null) {
                     const oldName = currentId === 'stone_axe' ? 'Stone Axe' : 'Stone Spear';
-                    this.inventory.addItem(currentId, oldName, 1);
+                    this.inventory.addItem(currentId, oldName, 1, curQ);
                 }
+                this.player.equippedWeaponQuality = newQuality;
                 this.player.equip(item.id);
                 if (this.scene.healthBar) {
                     this.scene.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
                 }
             }
         } else if (item.id === 'leather_armor') {
-            if (this.player.equippedArmor) {
-                this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Sudah pakai armor!', '#f39c12');
+            const curArmQ = this.player.equippedArmorQuality || 1;
+            const newQuality = item.quality || 1;
+
+            if (this.player.equippedArmor === item.id && curArmQ === newQuality) {
+                this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Sudah terpasang!', '#f39c12');
                 return;
             }
             if (this.inventory.removeFromSlot(slotIdx, 1)) {
-                this.player.equippedArmor = 'leather_armor';
-                this.player.defense = 5; // Armor kasih 5 defense
+                if (this.player.equippedArmor) {
+                    this.inventory.addItem(this.player.equippedArmor, 'Baju Kulit', 1, curArmQ);
+                }
+                this.player.equippedArmorQuality = newQuality;
+                this.player.equip(item.id);
             }
         }
-        this.openModal(null);
+
+        const stillExists = this.inventory.slots[slotIdx];
+        this.openModal(stillExists ? slotIdx : null);
     }
 
     handleDropItem(item, count = 1) {
         const slotIdx = this.selectedSlotIndex;
         if (slotIdx === null) return;
 
-        const removed = this.inventory.removeFromSlot(slotIdx, count);
-        if (removed) {
+        const quality = item.quality || 1;
+        if (this.inventory.removeFromSlot(slotIdx, count)) {
             const throwDir = this.player.flipX ? -1 : 1;
             for (let i = 0; i < count; i++) {
-                // Lempar item sejauh 70-90px (di luar radius magnet 45px)
                 const ox = throwDir * Phaser.Math.Between(70, 90);
                 const oy = Phaser.Math.Between(-25, 25);
                 const dropX = Phaser.Math.Clamp(this.player.x + ox, 40, this.scene.worldWidth - 40);
                 const dropY = Phaser.Math.Clamp(this.player.y + oy, 40, this.scene.worldHeight - 40);
-                
+
                 const loot = new LootItem(
                     this.scene,
                     dropX,
                     dropY,
-                    { id: item.id, name: item.name }
+                    { id: item.id, name: item.name, quality }
                 );
                 loot.pickupImmunityUntil = this.scene.time.now + 2500;
                 if (this.scene.lootGroup) {
@@ -376,14 +434,23 @@ export class InventoryModal {
             }
             this.scene.showFloatingText(this.player.x, this.player.y - 25, `-${count} ${item.name}`, '#e74c3c');
         }
-        this.openModal(null);
+
+        const stillExists = this.inventory.slots[slotIdx];
+        this.openModal(stillExists ? slotIdx : null);
+    }
+
+    clearModalElements() {
+        for (let i = 0; i < this.modalElements.length; i++) {
+            const el = this.modalElements[i];
+            if (el && el.destroy) el.destroy();
+        }
+        this.modalElements = [];
     }
 
     closeModal() {
         this.isOpen = false;
         this.selectedSlotIndex = null;
-        this.modalElements.forEach(el => el.destroy());
-        this.modalElements = [];
+        this.clearModalElements();
 
         if (this.scene.joystick) {
             this.scene.joystick.setEnabled(true);
@@ -392,6 +459,15 @@ export class InventoryModal {
 
     toggleModal() {
         this.isOpen ? this.closeModal() : this.openModal();
+    }
+
+    destroy() {
+        if (this.handleResize) {
+            this.scene.scale.off('resize', this.handleResize);
+        }
+        this.closeModal();
+        if (this.bagButton) this.bagButton.destroy();
+        if (this.bagButtonText) this.bagButtonText.destroy();
     }
 }
 

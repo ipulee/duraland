@@ -10,20 +10,23 @@ export class Inventory extends EventTarget {
         this.addEventListener(event, callback);
     }
 
-    addItem(itemId, name, amount = 1) {
-        const isTool = ['stone_axe', 'stone_spear'].includes(itemId);
+    // Menambah parameter quality dengan default 1
+    addItem(itemId, name, amount = 1, quality = 1) {
+        const isTool = ['stone_axe', 'stone_spear', 'leather_armor'].includes(itemId);
         const maxStack = isTool ? 1 : this.maxStack;
-        // Verify total free capacity before mutating any slot
+
+        // Cek kapasitas: Item hanya stack jika ID DAN Quality sama
         let remainingNeeded = amount;
         for (let i = 0; i < this.slots.length; i++) {
             const slot = this.slots[i];
-            if (slot && slot.id === itemId && slot.count < maxStack) {
+            if (slot && slot.id === itemId && slot.quality === quality && slot.count < maxStack) {
                 remainingNeeded -= (maxStack - slot.count);
             } else if (slot === null) {
                 remainingNeeded -= maxStack;
             }
             if (remainingNeeded <= 0) break;
         }
+
         // Not enough space – abort without changing slots
         if (remainingNeeded > 0) {
             this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
@@ -33,10 +36,10 @@ export class Inventory extends EventTarget {
         // Sufficient space – actually add items
         let toAdd = amount;
 
-        // Fill existing stacks first
+        // Fill existing stacks first (matching quality)
         for (let i = 0; i < this.slots.length && toAdd > 0; i++) {
             const slot = this.slots[i];
-            if (slot && slot.id === itemId && slot.count < maxStack) {
+            if (slot && slot.id === itemId && slot.quality === quality && slot.count < maxStack) {
                 const canFit = maxStack - slot.count;
                 const added = Math.min(canFit, toAdd);
                 slot.count += added;
@@ -52,6 +55,7 @@ export class Inventory extends EventTarget {
                     id: itemId,
                     name: name,
                     count: added,
+                    quality: quality,
                     maxStack: maxStack
                 };
                 toAdd -= added;

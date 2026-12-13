@@ -38,8 +38,9 @@ export class WorldScene extends Phaser.Scene {
             // 1. Setup map bounds & player
             this.worldWidth = 2000;
             this.worldHeight = 2000;
+            this.dangerLevel = 1; // Default pulau aman
             this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
-            
+        
             // Native camera background color (zero fillrate overhead)
             this.cameras.main.setBackgroundColor('#161a23');
             
@@ -160,12 +161,10 @@ export class WorldScene extends Phaser.Scene {
                 this.player.maxHp = saved.maxHp ?? this.player.maxHp;
                 this.player.hunger = saved.hunger ?? this.player.maxHunger;
                 this.player.maxHunger = saved.maxHunger ?? this.player.maxHunger;
-                this.player.harvestPower = saved.harvestPower ?? 1;
-                this.player.attackDamage = saved.attackDamage ?? 5;
+                this.player.equippedWeapon = saved.equippedWeapon ?? (saved.attackDamage > 5 ? 'stone_spear' : (saved.harvestPower > 1 ? 'stone_axe' : null));
+                this.player.equippedWeaponQuality = saved.equippedWeaponQuality ?? 1;
                 this.player.equippedArmor = saved.equippedArmor ?? null;
-                this.player.defense = saved.defense ?? 0;
-                
-                // Refresh visual & stats
+                this.player.equippedArmorQuality = saved.equippedArmorQuality ?? 1;
                 this.player.refreshGear();
                 
                 // Restore campfires
@@ -340,6 +339,11 @@ export class WorldScene extends Phaser.Scene {
             maxHunger: this.player.maxHunger,
             harvestPower: this.player.harvestPower,
             attackDamage: this.player.attackDamage,
+            equippedWeapon: this.player.getEquippedId ? this.player.getEquippedId() : this.player.equippedWeapon,
+            equippedWeaponQuality: this.player.equippedWeaponQuality || 1,
+            equippedArmor: this.player.equippedArmor || null,
+            equippedArmorQuality: this.player.equippedArmorQuality || 1,
+            defense: this.player.defense || 0,
             slots: this.inventory.slots,
             dayCount: timeData.dayCount,
             dayTimerMs: timeData.dayTimerMs,

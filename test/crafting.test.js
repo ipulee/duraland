@@ -33,7 +33,7 @@ describe('Crafting System Unit Tests', () => {
 
         const success = CraftingSystem.craft('stone_axe', inv, mockPlayer);
         assert.equal(success, true);
-        assert.equal(mockPlayer.equipped, 'stone_axe');
+        assert.equal(inv.hasItem('stone_axe', 1), true);
 
         // Biaya stone_axe: 2 branch, 2 stone
         // Sisa harus: 3 branch, 1 stone
