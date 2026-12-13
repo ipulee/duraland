@@ -14,15 +14,16 @@ GOAL=$(cat GOAL.txt)
 echo "🎯 GOAL: $GOAL"
 echo "=========================================="
 
-# FASE 0: DYNAMIC FILE RESOLVER
+# FASE 0: DYNAMIC FILE RESOLVER (Otomatis cari file yang kena dampak)
 echo "🔍 [Fase 0/4] Mendeteksi file src/ yang relevan..."
 
 PROMPT_DETECT="Berdasarkan arsitektur CONTEXT.md berikut:
 $(cat CONTEXT.md)
 
 Fitur yang ingin dibuat: '$GOAL'
-Sebutkan file apa saja di dalam folder src/ yang perlu diedit atau dibuat baru.
-Keluarkan HANYA path filenya dipisahkan spasi (contoh: src/systems/SurvivalTickSystem.js src/scenes/WorldScene.js), tanpa penjelasan dan tanpa markdown."
+Sebutkan file apa saja di dalam folder src/ yang perlu diedit atau dibuat baru. 
+PENTING: Jika fitur ini butuh logika game, WAJIB sertakan 'src/scenes/WorldScene.js' ke dalam daftar target file!
+Keluarkan HANYA path filenya dipisahkan spasi (contoh: src/systems/SistemBaru.js src/scenes/WorldScene.js), tanpa penjelasan dan tanpa markdown."
 
 PAYLOAD=$(jq -n --arg prompt "$PROMPT_DETECT" '{"contents":[{"parts":[{"text":$prompt}]}]}')
 
@@ -45,24 +46,23 @@ done
 
 sleep 2
 
-# FASE 1: BIKIN STATE MATRIX TEST (ES MODULE ONLY)
-echo "🧠 [Fase 1/4] Gemini merancang State-Matrix Test..."
+# FASE 1: BIKIN TEST YANG JUJUR (Wajib ngetes integrasi)
+echo "🧠 [Fase 1/4] Gemini merancang Test Integrasi..."
 aider --model gemini/gemini-3.5-flash-lite \
       --read AGENTS.md \
       --read CONTEXT.md \
       --file test/auto_feature.test.js \
       --message "Tugas: Buat unit test di test/auto_feature.test.js untuk fitur: '$GOAL'.
 PENTING:
-1. WAJIB gunakan ES Module syntax (import ... from ...), DILARANG menggunakan require() karena package.json bertipe module.
-2. Gunakan Node built-in test runner (import test from 'node:test'; import assert from 'node:assert';).
-3. Uji logika sistem di src/systems/, JANGAN import Phaser atau scenes/WorldScene.js secara langsung karena Node.js tidak memiliki browser DOM/window.
-4. JANGAN sentuh src/ dulu." \
+1. Gunakan ES Module (import ... from ...). Jangan pakai require().
+2. Test harus memvalidasi bahwa sistem benar-benar diinisialisasi dan dipanggil di WorldScene atau logic utama.
+3. JANGAN sentuh src/ dulu." \
       --yes-always \
       --no-git
 
 sleep 5
 
-# FASE 2: SELF-HEALING CODING LOOP
+# FASE 2: SELF-HEALING CODING LOOP (Ngoding sampai hijau)
 echo "⚙️ [Fase 2/4] Memulai autonomous coding loop..."
 MAX_TRY=4
 COUNT=1
@@ -75,7 +75,7 @@ while ! npm test; do
         exit 1
     fi
 
-    echo "🔄 Iterasi ke-$COUNT: Memperbaiki kode..."
+    echo "🔄 Iterasi ke-$COUNT: Memperbaiki kode & integrasi..."
     ERR_LOG=$(npm test 2>&1 | tail -n 25)
 
     aider --model gemini/gemini-3.5-flash-lite \
@@ -85,7 +85,7 @@ while ! npm test; do
           --file test/auto_feature.test.js \
           --message "npm test gagal:
 $ERR_LOG
-Perbaiki logic di file target agar lolos test. Tetap gunakan ES Module import." \
+Perbaiki logic DAN pastikan sudah terhubung ke src/scenes/WorldScene.js agar game bisa merasakannya." \
           --yes-always \
           --no-git
 
