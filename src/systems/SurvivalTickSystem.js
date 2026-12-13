@@ -20,25 +20,30 @@ export class SurvivalTickSystem {
         if (!player || player.isDead) return;
 
         // Cold / Night survival check
-        const timeCycle = this.scene && this.scene.timeCycle;
-        const isNight = timeCycle && typeof timeCycle.isNight === 'function' ? timeCycle.isNight() : (this.scene && this.scene.isNight ? this.scene.isNight() : false);
-        
-        // Also support test mock passed in constructor: { timeCycleSystem, campfires }
-        const mockTimeCycle = this.scene && this.scene.timeCycleSystem;
-        const nightActive = isNight || (mockTimeCycle && typeof mockTimeCycle.isNight === 'function' && mockTimeCycle.isNight());
+        const tc = this.scene && (this.scene.timeCycle || this.scene.timeCycleSystem);
+        let isNight = false;
+        if (tc) {
+            if (typeof tc.isNight === 'function') {
+                isNight = tc.isNight();
+            } else if (typeof tc.dayTimerMs === 'number' && typeof tc.dayCycleDuration === 'number') {
+                const p = (tc.dayTimerMs % tc.dayCycleDuration) / tc.dayCycleDuration;
+                isNight = p > 0.6 || p < 0.1;
+            } else if (typeof tc.isNight === 'boolean') {
+                isNight = tc.isNight;
+            }
+        }
+        if (this.scene && typeof this.scene.isNight === 'function') {
+            isNight = isNight || this.scene.isNight();
+        }
 
-        if (nightActive) {
-            let hasArmor = false;
-            if (player.equippedArmor) hasArmor = true;
-            if (player.equipment && player.equipment.armor) hasArmor = true;
-
+        if (isNight) {
+            let hasArmor = Boolean(player.equippedArmor || (player.equipment && player.equipment.armor));
             let nearCampfire = false;
             const campfiresRef = (this.scene && this.scene.campfires) || (this.scene && this.scene.structuresGroup);
             if (Array.isArray(campfiresRef)) {
                 for (let i = 0; i < campfiresRef.length; i++) {
                     const cf = campfiresRef[i];
-                    const dist = Math.hypot(player.x - cf.x, player.y - cf.y);
-                    if (dist <= 100) {
+                    if (cf && Math.hypot(player.x - cf.x, player.y - cf.y) <= 100) {
                         nearCampfire = true;
                         break;
                     }
@@ -47,21 +52,13 @@ export class SurvivalTickSystem {
                 const campfires = campfiresRef.getChildren();
                 for (let i = 0; i < campfires.length; i++) {
                     const cf = campfires[i];
-                    if (cf.active && !cf.isDepleted) {
-                        const dist = Math.hypot(player.x - cf.x, player.y - cf.y);
-                        if (dist <= 100) {
-                            nearCampfire = true;
-                            break;
-                        }
+                    if (cf && cf.active && !cf.isDepleted && Math.hypot(player.x - cf.x, player.y - cf.y) <= 100) {
+                        nearCampfire = true;
+                        break;
                     }
                 }
             }
-
-            if (!hasArmor && !nearCampfire) {
-                player.isCold = true;
-            } else {
-                player.isCold = false;
-            }
+            player.isCold = !hasArmor && !nearCampfire;
         } else {
             player.isCold = false;
         }

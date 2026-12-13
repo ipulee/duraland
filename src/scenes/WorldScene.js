@@ -533,6 +533,20 @@ export class WorldScene extends Phaser.Scene {
                 return;
             }
 
+            if (this.player && this.player.isCold) {
+                if (typeof this.player.setTint === 'function') {
+                    this.player.setTint(0x3498db);
+                }
+                if (!this._lastColdText || time > this._lastColdText + 5000) {
+                    this._lastColdText = time;
+                    this.showFloatingText(this.player.x, this.player.y - 25, 'Dingin!', '#3498db');
+                }
+            } else if (this.player) {
+                if (typeof this.player.clearTint === 'function') {
+                    this.player.clearTint();
+                }
+            }
+
             // ISOMETRIC GROUND SYNC: Move tileSprite with camera for 1:1 parallax
             if (this.groundBg) {
                 this.groundBg.tilePositionX = this.cameras.main.scrollX;
