@@ -98,6 +98,10 @@ export class InteractionSystem {
                 this.scene.showFloatingText(player.x, player.y - 25, 'Stok sudah habis diantrikan!', '#e67e22');
                 return;
             }
+            if (targetNode.type !== 'campfire' && this.scene.inventory && this.scene.inventory.isFull()) {
+                this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
+                return;
+            }
             
             if (targetNode.type === 'campfire' && item.id === 'cook_meat') {
                 const cookRecipe = RecipeCatalog.getRecipe('cook_meat');
@@ -113,6 +117,11 @@ export class InteractionSystem {
             
             player.enqueueGather(targetNode, item, () => {
                 if (!targetNode.active) return;
+                
+                if (targetNode.type !== 'campfire' && this.scene.inventory && this.scene.inventory.isFull()) {
+                    this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
+                    return;
+                }
                 
                 if (targetNode.type === 'campfire') {
                     if (item.id === 'cook_meat') {

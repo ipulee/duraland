@@ -415,6 +415,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             this.cleanupGatherUI();
             return;
         }
+
+        if (nextTask.node.type !== 'campfire' && this.scene.inventory && this.scene.inventory.isFull()) {
+            this.isGathering = false;
+            this.activeGather = null;
+            this.gatherQueue = [];
+            this.cleanupGatherUI();
+            if (this.scene.showFloatingText) {
+                this.scene.showFloatingText(this.x, this.y - 25, 'Tas Penuh!', '#e74c3c');
+            }
+            return;
+        }
         
         // Check specific resource still has stock
         const res = nextTask.node.resources.find(r => r.id === nextTask.resourceItem.id);
