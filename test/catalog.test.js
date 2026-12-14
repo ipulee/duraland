@@ -101,3 +101,25 @@ describe('AnimalCatalog', () => {
     assert.strictEqual(drops[0].count, 2);
   });
 });
+
+import { WorldCatalog } from '../src/data/WorldCatalog.js';
+
+describe('WorldCatalog', () => {
+  test('WorldCatalog islands retrieval and fallback', () => {
+    const islands = WorldCatalog.getAllIslands();
+    assert.strictEqual(islands.length, 3);
+    assert.strictEqual(WorldCatalog.getIsland('volcanic').dangerLevel, 3);
+    assert.strictEqual(WorldCatalog.getIsland('tidak_ada').id, 'tropical');
+  });
+
+  test('WorldCatalog resource nodes retrieval and isolation', () => {
+    const rockNode = WorldCatalog.getResourceNode('rock');
+    assert.ok(rockNode.resources.some(r => r.id === 'stone'));
+    assert.ok(rockNode.resources.some(r => r.id === 'flint'));
+
+    const tree1 = WorldCatalog.getResourceNode('tree');
+    const tree2 = WorldCatalog.getResourceNode('tree');
+    tree1.resources[0].qty = 0;
+    assert.notStrictEqual(tree1.resources[0].qty, tree2.resources[0].qty);
+  });
+});

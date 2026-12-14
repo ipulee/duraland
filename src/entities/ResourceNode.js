@@ -1,9 +1,11 @@
 import LootItem from './LootItem.js';
+import WorldCatalog from '../data/WorldCatalog.js';
 
 export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, type) {
+        const nodeCfg = WorldCatalog.getResourceNode(type);
         // Determine 2.5D texture key based on type
-        const textureKey = `${type}_25d`;
+        const textureKey = nodeCfg.textureKey || `${type}_25d`;
         
         // Generate 2.5D texture if not exists
         if (!scene.textures.exists(textureKey)) {
@@ -76,32 +78,17 @@ export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
         
         this.type = type; // 'tree' or 'rock'
         this.isDepleted = false;
+        this.nodeConfig = nodeCfg;
         
         // Multi-resource system (Durango-style) with Root Depletion & Regeneration
-        if (type === 'tree') {
-            this.resources = [
-                { id: 'branch', name: 'Ranting', qty: 3, maxQty: 3, time: 1200, color: 0xa67c52, isRoot: false, nextRegenTime: 0 },
-                { id: 'leaf', name: 'Daun', qty: 3, maxQty: 3, time: 1000, color: 0x2ecc71, isRoot: false, nextRegenTime: 0 },
-                { id: 'log', name: 'Batang', qty: 2, maxQty: 2, time: 2400, color: 0x6e4726, isRoot: true, nextRegenTime: 0 }
-            ];
-        } else if (type === 'rock') {
-            this.resources = [
-                { id: 'stone', name: 'Batu', qty: 3, maxQty: 3, time: 1800, color: 0x95a5a6, isRoot: true, nextRegenTime: 0 },
-                { id: 'flint', name: 'Flint', qty: 2, maxQty: 2, time: 2200, color: 0x34495e, isRoot: false, nextRegenTime: 0 }
-            ];
-        }
+        this.resources = nodeCfg.resources;
         
         // Origin at base of trunk/rock (feet level)
         this.setOrigin(0.5, 0.88);
         
         // Physics hitbox ONLY at base bottom (allows walking behind tree canopy!)
-        if (type === 'tree') {
-            this.body.setSize(24, 16);
-            this.body.setOffset(20, 64);
-        } else if (type === 'rock') {
-            this.body.setSize(34, 18);
-            this.body.setOffset(9, 20);
-        }
+        this.body.setSize(nodeCfg.hitbox.width, nodeCfg.hitbox.height);
+        this.body.setOffset(nodeCfg.hitbox.offsetX, nodeCfg.hitbox.offsetY);
         
         // Static depth based on Y position (will be refreshed after positioning)
         this.setDepth(10 + y * 0.1);
@@ -213,7 +200,7 @@ export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
     }
     
     createDepleteParticles() {
-        const particleColor = this.type === 'tree' ? 0x228B22 : 0x808080;
+        const particleColor = this.nodeConfig ? this.nodeConfig.particleColor : 0x808080;
         const particles = this.scene.add.particles(0, 0, 'resource_particle', {
             x: this.x,
             y: this.y,
