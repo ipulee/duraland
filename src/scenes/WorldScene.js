@@ -409,56 +409,6 @@ export class WorldScene extends Phaser.Scene {
         this.scene.restart({ islandId: targetIslandId, fromTravel: true });
     }
     
-    spawnResourceNodes() {
-        const nodeCount = Phaser.Math.Between(10, 15);
-        const types = ['tree', 'rock'];
-        
-        for (let i = 0; i < nodeCount; i++) {
-            // Random position within world bounds (with margin)
-            const margin = 100;
-            const x = Phaser.Math.Between(margin, this.worldWidth - margin);
-            const y = Phaser.Math.Between(margin, this.worldHeight - margin);
-            const type = Phaser.Math.RND.pick(types);
-            
-            const node = new ResourceNode(this, x, y, type);
-            this.resourceNodes.add(node);
-        }
-    }
-    
-    spawnDinosaurs() {
-        // Spawn 3 raptors and 2 trikes = 5 total
-        const raptorCount = 3;
-        const trikeCount = 2;
-        const playerX = this.player.x;
-        const playerY = this.player.y;
-        const minDistanceFromPlayer = 300;
-        
-        const spawnDino = (species) => {
-            let x, y;
-            let attempts = 0;
-            
-            do {
-                const margin = 100;
-                x = Phaser.Math.Between(margin, this.worldWidth - margin);
-                y = Phaser.Math.Between(margin, this.worldHeight - margin);
-                attempts++;
-            } while (
-                Phaser.Math.Distance.Between(playerX, playerY, x, y) < minDistanceFromPlayer &&
-                attempts < 50
-            );
-            
-            const dino = new Dinosaur(this, x, y, species);
-            this.dinoGroup.add(dino);
-        };
-        
-        for (let i = 0; i < raptorCount; i++) {
-            spawnDino('raptor');
-        }
-        for (let i = 0; i < trikeCount; i++) {
-            spawnDino('trike');
-        }
-    }
-    
     spawnMeatLoot(x, y, itemData = { id: 'meat', name: 'Daging', type: 'food' }) {
         // Create a loot item for meat
         const loot = this.lootGroup.get(x, y, 'meat');
@@ -533,18 +483,15 @@ export class WorldScene extends Phaser.Scene {
                 return;
             }
 
-            if (this.player && this.player.isCold) {
-                if (typeof this.player.setTint === 'function') {
-                    this.player.setTint(0x3498db);
-                }
+            const isColdNow = Boolean(this.player && this.player.isCold);
+            if (isColdNow) {
                 if (!this._lastColdText || time > this._lastColdText + 5000) {
                     this._lastColdText = time;
                     this.showFloatingText(this.player.x, this.player.y - 25, 'Dingin!', '#3498db');
                 }
-            } else if (this.player) {
-                if (typeof this.player.clearTint === 'function') {
-                    this.player.clearTint();
-                }
+            }
+            if (this.player && typeof this.player.setColdEffect === 'function' && this.player._isCold !== isColdNow) {
+                this.player.setColdEffect(isColdNow);
             }
 
             // ISOMETRIC GROUND SYNC: Move tileSprite with camera for 1:1 parallax
@@ -714,60 +661,6 @@ export class WorldScene extends Phaser.Scene {
     }
 
     // Ecosystem Respawner
-    checkAndRespawnEntities() {
-        // Respawn resource nodes if less than 15
-        if (this.resourceNodes.getLength() < 15) {
-            this.spawnResourceNodeAwayFromPlayer();
-        }
-
-        // Respawn dinosaurs if less than 5
-        if (this.dinoGroup.getLength() < 5) {
-            this.spawnDinosaurAwayFromPlayer();
-        }
-    }
-
-    spawnResourceNodeAwayFromPlayer() {
-        const margin = 100;
-        const minDistance = 300;
-        let x, y;
-        let attempts = 0;
-
-        do {
-            x = Phaser.Math.Between(margin, this.worldWidth - margin);
-            y = Phaser.Math.Between(margin, this.worldHeight - margin);
-            attempts++;
-        } while (
-            Phaser.Math.Distance.Between(this.player.x, this.player.y, x, y) < minDistance &&
-            attempts < 50
-        );
-
-        const types = ['tree', 'rock'];
-        const type = Phaser.Math.RND.pick(types);
-        const node = new ResourceNode(this, x, y, type);
-        this.resourceNodes.add(node);
-    }
-
-    spawnDinosaurAwayFromPlayer() {
-        const margin = 100;
-        const minDistance = 400;
-        let x, y;
-        let attempts = 0;
-
-        do {
-            x = Phaser.Math.Between(margin, this.worldWidth - margin);
-            y = Phaser.Math.Between(margin, this.worldHeight - margin);
-            attempts++;
-        } while (
-            Phaser.Math.Distance.Between(this.player.x, this.player.y, x, y) < minDistance &&
-            attempts < 50
-        );
-
-        // 40% chance for trike, 60% for raptor
-        const species = Math.random() < 0.4 ? 'trike' : 'raptor';
-        const dino = new Dinosaur(this, x, y, species);
-        this.dinoGroup.add(dino);
-    }
-    
     shutdown() {
         if (this.lootGroup && this.lootGroup.children) {
             this.lootGroup.clear(true, true);
