@@ -1,6 +1,9 @@
 import LootItem from './LootItem.js';
+import AnimalCatalog from '../data/AnimalCatalog.js';
+
 export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, species = 'raptor') {
+        const stats = AnimalCatalog.getAnimal(species);
         // Generate 2.5D Raptor texture if not exists
         const raptorTextureKey = 'dino_25d';
         if (!scene.textures.exists(raptorTextureKey)) {
@@ -153,12 +156,8 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             graphics.destroy();
         }
 
-        // Determine species config
-        const isTrike = species === 'trike';
-        const textureKey = isTrike ? trikeTextureKey : raptorTextureKey;
-        
         // super() MUST be first statement that accesses this
-        super(scene, x, y, textureKey);
+        super(scene, x, y, stats.textureKey);
         
         scene.add.existing(this);
         scene.physics.add.existing(this);
@@ -168,42 +167,25 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         // Origin at feet
         this.setOrigin(0.5, 0.85);
         
-        // Species-specific stats
-        if (isTrike) {
-            // Triceratops - Tanky, Linear Dash Charge
-            this.body.setSize(42, 20);
-            this.body.setOffset(13, 28);
-            
-            this.maxHp = 45;
-            this.hp = 45;
-            this.wanderSpeed = 45;
-            this.chaseSpeed = 95;
-            this.aggroRadius = 220;
-            this.attackRange = 145; // Start charge from medium range!
-            this.attackDamage = 18;
-            this.chargeDuration = 1100;
-            this.recoveryDuration = 1100;
-            this.attackPattern = 'LINE_DASH';
-            this.dashDuration = 380;
-            this.dashSpeed = 420;
-            this.meatDropCount = 2;
-        } else {
-            // Raptor - Fast, Circle AoE Bite
-            this.body.setSize(30, 16);
-            this.body.setOffset(13, 24);
-            
-            this.maxHp = 20;
-            this.hp = 20;
-            this.wanderSpeed = 60;
-            this.chaseSpeed = 140;
-            this.aggroRadius = 200;
-            this.attackRange = 68;
-            this.attackDamage = 10;
-            this.chargeDuration = 850;
-            this.recoveryDuration = 700;
-            this.attackPattern = 'CIRCLE_BITE';
-            this.meatDropCount = 1;
-        }
+        // Species-specific stats from catalog
+        this.species = stats.id;
+        this.body.setSize(stats.hitbox.width, stats.hitbox.height);
+        this.body.setOffset(stats.hitbox.offsetX, stats.hitbox.offsetY);
+        
+        this.maxHp = stats.maxHp;
+        this.hp = stats.maxHp;
+        this.wanderSpeed = stats.wanderSpeed;
+        this.chaseSpeed = stats.chaseSpeed;
+        this.aggroRadius = stats.aggroRadius;
+        this.attackRange = stats.attackRange;
+        this.attackDamage = stats.attackDamage;
+        this.chargeDuration = stats.chargeDuration;
+        this.recoveryDuration = stats.recoveryDuration;
+        this.attackPattern = stats.attackPattern;
+        this.dashDuration = stats.dashDuration || 0;
+        this.dashSpeed = stats.dashSpeed || 0;
+        this.meatDropCount = stats.meatDropCount;
+        this.drops = stats.drops;
         
         this.attackCooldown = 1200;
         this.lastAttackTime = -2000;
@@ -573,7 +555,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         const currentScene = this.scene;
         const deathX = this.x;
         const deathY = this.y;
-        const dropCount = this.meatDropCount || 1;
+        const dropsToSpawn = this.drops || [{ id: 'meat', name: 'Daging', count: this.meatDropCount || 1 }];
 
         if (!currentScene) {
             this.destroy();
@@ -589,17 +571,20 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             ease: 'Power2',
             onComplete: () => {
                 if (currentScene && currentScene.lootGroup) {
-                    for (let i = 0; i < dropCount; i++) {
-                        const ox = (Math.random() - 0.5) * 20;
-                        const oy = (Math.random() - 0.5) * 20;
-                        const loot = new LootItem(
-                            currentScene,
-                            deathX + ox,
-                            deathY + oy,
-                            { id: 'meat', name: 'Daging' }
-                        );
-                        currentScene.lootGroup.add(loot);
-                    }
+                    dropsToSpawn.forEach(dropInfo => {
+                        const count = dropInfo.count || 1;
+                        for (let i = 0; i < count; i++) {
+                            const ox = (Math.random() - 0.5) * 20;
+                            const oy = (Math.random() - 0.5) * 20;
+                            const loot = new LootItem(
+                                currentScene,
+                                deathX + ox,
+                                deathY + oy,
+                                { id: dropInfo.id, name: dropInfo.name }
+                            );
+                            currentScene.lootGroup.add(loot);
+                        }
+                    });
                 }
                 this.destroy();
             }

@@ -66,3 +66,38 @@ describe('ItemCatalog', () => {
         assert.strictEqual(campfireRecipes[0].id, 'cook_meat');
     });
 });
+
+import { AnimalCatalog } from '../src/data/AnimalCatalog.js';
+
+describe('AnimalCatalog', () => {
+  test('AnimalCatalog.getAnimal for raptor', () => {
+    const raptor = AnimalCatalog.getAnimal('raptor');
+    assert.ok(raptor);
+    assert.strictEqual(raptor.maxHp, 20);
+    assert.strictEqual(raptor.attackPattern, 'CIRCLE_BITE');
+    assert.strictEqual(raptor.textureKey, 'dino_25d');
+  });
+
+  test('AnimalCatalog.getAnimal for trike', () => {
+    const trike = AnimalCatalog.getAnimal('trike');
+    assert.ok(trike);
+    assert.strictEqual(trike.maxHp, 45);
+    assert.strictEqual(trike.attackPattern, 'LINE_DASH');
+    assert.strictEqual(trike.dashSpeed, 420);
+    assert.strictEqual(trike.textureKey, 'trike_25d');
+  });
+
+  test('AnimalCatalog.getAnimal fallback for unknown species', () => {
+    const unknown = AnimalCatalog.getAnimal('spesies_tidak_ada');
+    assert.ok(unknown);
+    assert.strictEqual(unknown.id, 'raptor');
+  });
+
+  test('AnimalCatalog.getDrops for trike', () => {
+    const drops = AnimalCatalog.getDrops('trike');
+    assert.ok(Array.isArray(drops));
+    assert.strictEqual(drops.length, 1);
+    assert.strictEqual(drops[0].id, 'meat');
+    assert.strictEqual(drops[0].count, 2);
+  });
+});
