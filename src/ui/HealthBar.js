@@ -55,15 +55,18 @@ export class HealthBar {
         this.dayText = scene.add.text(48, 65, 'Hari 1 - Siang', { fontSize: '11px', fontStyle: 'bold', fill: '#f1c40f' }).setScrollFactor(0).setDepth(1000);
     }
     
-    setValue(hp, maxHp, hunger = 100, maxHunger = 100) {
+    setValue(hp, maxHp, hunger, maxHunger) {
         // HP Bar - use scale instead of width
         const hpRatio = Phaser.Math.Clamp(hp / maxHp, 0, 1);
         this.hpFill.setScale(hpRatio, 1);
         this.hpFill.setFillStyle(hpRatio > 0.3 ? 0x2ecc71 : 0xe74c3c);
         
         // Hunger Bar - use scale instead of width
-        const hungerRatio = Phaser.Math.Clamp(hunger / maxHunger, 0, 1);
-        this.hungerFill.setScale(hungerRatio, 1);
+        if (typeof hunger === 'number') {
+            const safeMaxHunger = maxHunger || 100;
+            const hungerRatio = Phaser.Math.Clamp(hunger / safeMaxHunger, 0, 1);
+            this.hungerFill.setScale(hungerRatio, 1);
+        }
     }
 
     setGearInfo(harvestPower, attackDamage) {

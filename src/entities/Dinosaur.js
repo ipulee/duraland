@@ -249,7 +249,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                         }
                     }
                     if (this.scene.healthBar) {
-                        this.scene.healthBar.setValue(player.hp, player.maxHp);
+                        this.scene.healthBar.setValue(player.hp, player.maxHp, player.hunger, player.maxHunger);
                     }
                     if (this.scene.showFloatingText) {
                         this.scene.showFloatingText(player.x, player.y - 15, `-${this.attackDamage}`, '#ff4444');
@@ -435,7 +435,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                     }
                 }
                 if (this.scene.healthBar) {
-                    this.scene.healthBar.setValue(player.hp, player.maxHp);
+                    this.scene.healthBar.setValue(player.hp, player.maxHp, player.hunger, player.maxHunger);
                 }
                 if (this.scene.showFloatingText) {
                     this.scene.showFloatingText(player.x, player.y - 15, `-${this.attackDamage}`, '#ff4444');
