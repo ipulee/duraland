@@ -1,8 +1,12 @@
+import ItemCatalog from '../data/ItemCatalog.js';
+
 export class LootItem extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, itemData) {
-        // Use shared texture keys
-        const textureKey = itemData.id === 'wood' ? 'loot_wood' : 'loot_stone';
+        const itemId = typeof itemData === 'string' ? itemData : (itemData && itemData.id);
+        const iconKey = itemId ? ItemCatalog.getIconKey(itemId) : '';
         
+        let textureKey = (iconKey && scene.textures.exists(iconKey)) ? iconKey : (itemId === 'wood' ? 'loot_wood' : 'loot_stone');
+
         // Generate textures if they don't exist
         if (!scene.textures.exists('loot_wood')) {
             const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
@@ -29,8 +33,8 @@ export class LootItem extends Phaser.Physics.Arcade.Sprite {
         scene.add.existing(this);
         scene.physics.add.existing(this);
         
-        this.itemData = itemData; // { id, name, quality }
-        this.quality = itemData.quality || 1;
+        this.itemData = typeof itemData === 'string' ? { id: itemData, name: ItemCatalog.getName(itemData) } : itemData;
+        this.quality = (this.itemData && this.itemData.quality) || 1;
         this.body.setSize(16, 16);
         this.body.setCircle(8);
         this.setDepth(15);
