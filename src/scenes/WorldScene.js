@@ -121,40 +121,7 @@ export class WorldScene extends Phaser.Scene {
             this.poolManager = new PoolManager(this);
 
             // 3. Initialize HUD
-            this.hud = new InventoryHUD(this, this.inventory, (slotItem, index) => {
-                if (this.player.isDead) return;
-            
-                if (slotItem.id === 'meat') {
-                    // Consume meat: +25 hunger
-                    const removed = this.inventory.removeItem('meat', 1);
-                    if (removed) {
-                        this.player.eat(25);
-                        this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-                        this.saveGame();
-                    }
-                } else if (slotItem.id === 'bandage') {
-                    // Use bandage: heal 30 HP if not full
-                    if (this.player.hp < this.player.maxHp) {
-                        const removed = this.inventory.removeItem('bandage', 1);
-                        if (removed) {
-                            this.player.heal(30);
-                            this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-                            this.saveGame();
-                        }
-                    } else {
-                        this.showFloatingText(this.player.x, this.player.y - 25, 'HP Penuh!', '#f39c12');
-                    }
-                } else if (slotItem.id === 'cooked_meat') {
-                    // Consume cooked meat: +50 hunger, +20 HP
-                    const removed = this.inventory.removeItem('cooked_meat', 1);
-                    if (removed) {
-                        this.player.eat(50);
-                        this.player.heal(20);
-                        this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-                        this.saveGame();
-                    }
-                }
-            });
+            this.hud = new InventoryHUD(this, this.inventory);
             
             // 4. Initialize Health Bar, Info Pulau, & TimeCycle
             this.healthBar = new HealthBar(this);
