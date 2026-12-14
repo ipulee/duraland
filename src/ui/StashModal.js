@@ -30,7 +30,9 @@ export class StashModal {
 
         const blocker = this.scene.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.6)
             .setInteractive()
-            .setDepth(1500);
+            .setDepth(3100)
+            .setScrollFactor(0);
+        blocker.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
         this.modalElements.push(blocker);
 
         const cardW = Math.min(760, width * 0.94);
@@ -40,7 +42,10 @@ export class StashModal {
 
         const bg = this.scene.add.rectangle(cardX + cardW / 2, cardY + cardH / 2, cardW, cardH, 0x1e272c, 0.95)
             .setStrokeStyle(2, 0x485460)
-            .setDepth(1501);
+            .setInteractive()
+            .setDepth(3101)
+            .setScrollFactor(0);
+        bg.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
         this.modalElements.push(bg);
 
         const titleText = stashContainer.stashType === 'chest' ? 'PETI SIMPANAN' : 'KARUNG JATUH';
@@ -49,7 +54,7 @@ export class StashModal {
             fontSize: '20px',
             fontStyle: 'bold',
             color: '#f5f6fa'
-        }).setDepth(1502);
+        }).setDepth(3102).setScrollFactor(0);
         this.modalElements.push(title);
 
         if (stashContainer.stashType === 'drop_bag') {
@@ -57,7 +62,7 @@ export class StashModal {
                 fontFamily: 'monospace',
                 fontSize: '14px',
                 color: '#f1c40f'
-            }).setDepth(1502);
+            }).setDepth(3102).setScrollFactor(0);
             this.modalElements.push(this.timerText);
             this.updateTimerText();
 
@@ -77,8 +82,8 @@ export class StashModal {
             fontFamily: 'monospace',
             fontSize: '20px',
             color: '#f5f6fa'
-        }).setInteractive({ useHandCursor: true }).setDepth(1502);
-        closeBtn.on('pointerdown', () => this.closeModal());
+        }).setInteractive({ useHandCursor: true }).setDepth(3102).setScrollFactor(0);
+        closeBtn.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); this.closeModal(); });
         this.modalElements.push(closeBtn);
 
         const renderSlotGrid = (inventory, startX, startY, onSlotTap, titleLabel) => {
@@ -86,7 +91,7 @@ export class StashModal {
                 fontFamily: 'monospace',
                 fontSize: '14px',
                 color: '#dcdde1'
-            }).setDepth(1502);
+            }).setDepth(3102).setScrollFactor(0);
             this.modalElements.push(label);
 
             const cols = 5;
@@ -102,7 +107,9 @@ export class StashModal {
                 const slotBg = this.scene.add.rectangle(sx + slotSize / 2, sy + slotSize / 2, slotSize, slotSize, 0x2f3640, 1)
                     .setStrokeStyle(1, 0x718093)
                     .setInteractive({ useHandCursor: true })
-                    .setDepth(1502);
+                    .setDepth(3102)
+                    .setScrollFactor(0);
+                slotBg.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
                 this.modalElements.push(slotBg);
 
                 const slot = inventory.slots[i];
@@ -111,7 +118,8 @@ export class StashModal {
                     if (this.scene.textures.exists(iconKey)) {
                         const icon = this.scene.add.image(sx + slotSize / 2, sy + slotSize / 2, iconKey)
                             .setDisplaySize(slotSize * 0.65, slotSize * 0.65)
-                            .setDepth(1503);
+                            .setDepth(3103)
+                            .setScrollFactor(0);
                         this.modalElements.push(icon);
                     }
 
@@ -120,7 +128,7 @@ export class StashModal {
                             fontFamily: 'monospace',
                             fontSize: '10px',
                             color: '#f1c40f'
-                        }).setDepth(1504);
+                        }).setDepth(3104).setScrollFactor(0);
                         this.modalElements.push(qBadge);
                     }
 
@@ -130,7 +138,7 @@ export class StashModal {
                             fontSize: '11px',
                             fontStyle: 'bold',
                             color: '#ffffff'
-                        }).setOrigin(1, 1).setDepth(1504);
+                        }).setOrigin(1, 1).setDepth(3104).setScrollFactor(0);
                         this.modalElements.push(countText);
                     }
                 }
@@ -150,14 +158,14 @@ export class StashModal {
             leftX,
             gridY,
             (idx) => {
-                const success = this.scene.stashSystem.transferSlot(stashContainer.storage, idx, this.scene.inventory);
-                if (success) {
+                const res = this.scene.stashSystem.transferSlot(stashContainer.storage, idx, this.scene.inventory);
+                if (res && res.moved > 0) {
                     if (stashContainer.destroyIfEmpty()) {
                         this.closeModal();
                     } else {
                         this.openModal(stashContainer);
                     }
-                } else if (this.scene.inventory.isFull()) {
+                } else {
                     this.showNotification('Tas Penuh!');
                 }
             },
@@ -166,7 +174,9 @@ export class StashModal {
 
         const takeAllBtn = this.scene.add.rectangle(leftX + gridW / 2, gridY + 2 * 66 + 10, gridW, 36, 0x27ae60, 1)
             .setInteractive({ useHandCursor: true })
-            .setDepth(1502);
+            .setDepth(3102)
+            .setScrollFactor(0);
+        takeAllBtn.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
         this.modalElements.push(takeAllBtn);
 
         const takeAllText = this.scene.add.text(leftX + gridW / 2, gridY + 2 * 66 + 10, 'AMBIL SEMUA', {
@@ -174,15 +184,20 @@ export class StashModal {
             fontSize: '13px',
             fontStyle: 'bold',
             color: '#ffffff'
-        }).setOrigin(0.5).setDepth(1503);
+        }).setOrigin(0.5).setDepth(3103).setScrollFactor(0);
         this.modalElements.push(takeAllText);
 
-        takeAllBtn.on('pointerdown', () => {
-            this.scene.stashSystem.transferAll(stashContainer.storage, this.scene.inventory);
-            if (stashContainer.destroyIfEmpty()) {
-                this.closeModal();
+        takeAllBtn.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
+            const moved = this.scene.stashSystem.transferAll(stashContainer.storage, this.scene.inventory);
+            if (moved > 0) {
+                if (stashContainer.destroyIfEmpty()) {
+                    this.closeModal();
+                } else {
+                    this.openModal(stashContainer);
+                }
             } else {
-                this.openModal(stashContainer);
+                this.showNotification('Tas Penuh!');
             }
         });
 
@@ -191,13 +206,13 @@ export class StashModal {
             rightX,
             gridY,
             (idx) => {
-                const success = this.scene.stashSystem.transferSlot(this.scene.inventory, idx, stashContainer.storage);
-                if (success) {
+                const res = this.scene.stashSystem.transferSlot(this.scene.inventory, idx, stashContainer.storage);
+                if (res && res.moved > 0) {
                     if (stashContainer.stashType === 'drop_bag') {
                         stashContainer.resetExpiry(60000);
                     }
                     this.openModal(stashContainer);
-                } else if (stashContainer.storage.isFull()) {
+                } else {
                     const bagName = stashContainer.stashType === 'chest' ? 'Peti Penuh!' : 'Karung Penuh!';
                     this.showNotification(bagName);
                 }
@@ -231,7 +246,7 @@ export class StashModal {
             backgroundColor: '#000000',
             color: '#ff4757',
             padding: { x: 10, y: 6 }
-        }).setOrigin(0.5).setDepth(2000);
+        }).setOrigin(0.5).setDepth(3200).setScrollFactor(0);
 
         this.scene.tweens.add({
             targets: notif,

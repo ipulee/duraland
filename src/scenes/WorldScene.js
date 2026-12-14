@@ -22,6 +22,9 @@ import { InteractionSystem } from '../systems/InteractionSystem.js';
 import { CampfireSystem } from '../systems/CampfireSystem.js';
 import { IslandSystem } from '../systems/IslandSystem.js';
 import { IslandTravelUI } from '../ui/IslandTravelUI.js';
+import { StashContainer } from '../entities/StashContainer.js';
+import { StashSystem } from '../systems/StashSystem.js';
+import { StashModal } from '../ui/StashModal.js';
 
 export class WorldScene extends Phaser.Scene {
     constructor() {
@@ -103,11 +106,14 @@ export class WorldScene extends Phaser.Scene {
             this.survivalSystem = new SurvivalTickSystem(this);
             this.interactionSystem = new InteractionSystem(this);
             this.campfireSystem = new CampfireSystem(this);
+            this.stashSystem = new StashSystem(this);
             
             // LOAD SAVE
             // Initialize physics groups in required order
             this.resourceNodes = this.physics.add.staticGroup();
             this.structuresGroup = this.physics.add.staticGroup();
+            this.stashGroup = this.physics.add.staticGroup();
+            this.stashModal = new StashModal(this);
             const saved = SaveSystem.load();
 
             // 2. Initialize inventory system
@@ -403,6 +409,29 @@ export class WorldScene extends Phaser.Scene {
         });
     }
 
+    createStash(x, y, stashType = 'drop_bag', options = {}) {
+        const stash = new StashContainer(this, x, y, stashType, options);
+        if (this.stashGroup) {
+            this.stashGroup.add(stash);
+        }
+        return stash;
+    }
+
+    onStashClicked(stash) {
+        if (!stash || !stash.active || (this.player && this.player.isDead)) return;
+        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, stash.x, stash.y);
+        if (dist > 260) {
+            this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
+            return;
+        }
+        if (this.radialMenu) {
+            this.radialMenu.hide();
+        }
+        if (this.stashModal) {
+            this.stashModal.openModal(stash);
+        }
+    }
+
     travelToIsland(targetIslandId) {
         if (!targetIslandId || targetIslandId === this.currentIslandId) return;
         this.saveGame(targetIslandId);
@@ -665,6 +694,12 @@ export class WorldScene extends Phaser.Scene {
         if (this.lootGroup && this.lootGroup.children) {
             this.lootGroup.clear(true, true);
         }
+        if (this.stashGroup && this.stashGroup.children) {
+            this.stashGroup.clear(true, true);
+        }
+        if (this.stashModal && typeof this.stashModal.destroy === 'function') {
+            this.stashModal.destroy();
+        }
         // Clean up systems with destroy methods
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
         if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();
@@ -692,6 +727,9 @@ export class WorldScene extends Phaser.Scene {
     }
     
     destroy() {
+        if (this.stashModal && typeof this.stashModal.destroy === 'function') {
+            this.stashModal.destroy();
+        }
         // Clean up systems with destroy methods
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
         if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();

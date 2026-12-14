@@ -1,4 +1,3 @@
-import LootItem from '../entities/LootItem.js';
 import ItemCatalog from '../data/ItemCatalog.js';
 
 export class InventoryModal {
@@ -79,6 +78,9 @@ export class InventoryModal {
     openModal(keepSelected = null) {
         if (this.scene.craftingUI && this.scene.craftingUI.isOpen) {
             this.scene.craftingUI.closeModal();
+        }
+        if (this.scene.stashModal && this.scene.stashModal.isOpen) {
+            this.scene.stashModal.closeModal();
         }
         this.clearModalElements();
         this.isOpen = true;
@@ -387,23 +389,8 @@ export class InventoryModal {
 
         const quality = item.quality || 1;
         if (this.inventory.removeFromSlot(slotIdx, count)) {
-            const throwDir = this.player.flipX ? -1 : 1;
-            for (let i = 0; i < count; i++) {
-                const ox = throwDir * Phaser.Math.Between(70, 90);
-                const oy = Phaser.Math.Between(-25, 25);
-                const dropX = Phaser.Math.Clamp(this.player.x + ox, 40, this.scene.worldWidth - 40);
-                const dropY = Phaser.Math.Clamp(this.player.y + oy, 40, this.scene.worldHeight - 40);
-
-                const loot = new LootItem(
-                    this.scene,
-                    dropX,
-                    dropY,
-                    { id: item.id, name: item.name, quality }
-                );
-                loot.pickupImmunityUntil = this.scene.time.now + 2500;
-                if (this.scene.lootGroup) {
-                    this.scene.lootGroup.add(loot);
-                }
+            if (this.scene.stashSystem) {
+                this.scene.stashSystem.dropItemToGround(this.player, { id: item.id, name: item.name, quality }, count);
             }
             this.scene.showFloatingText(this.player.x, this.player.y - 25, `-${count} ${item.name}`, '#e74c3c');
         }
