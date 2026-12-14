@@ -1,3 +1,5 @@
+import ItemCatalog from '../data/ItemCatalog.js';
+
 export class InventoryHUD {
     constructor(scene, inventory, onSlotClick) {
         this.scene = scene;
@@ -71,17 +73,11 @@ export class InventoryHUD {
     
     render() {
         const maxSlots = this.inventory.maxSlots || 6;
-        const texMap = {
-            branch: 'icon_branch', log: 'icon_log', leaf: 'icon_leaf', stone: 'icon_stone',
-            flint: 'icon_flint', meat: 'icon_meat', cooked_meat: 'icon_cooked_meat',
-            bandage: 'icon_bandage', stone_axe: 'gear_axe', stone_spear: 'gear_spear',
-            leather_armor: 'leather_armor'
-        };
         
         for (let i = 0; i < maxSlots; i++) {
             const item = this.inventory.slots[i];
             if (item) {
-                this.slotNames[i].setTexture(texMap[item.id] || '').setVisible(true);
+                this.slotNames[i].setTexture(ItemCatalog.getIconKey(item.id) || '').setVisible(true);
                 this.slotCounts[i].setText(item.count.toString());
                 this.slotBgs[i].setFillStyle(0x2c3e50, 0.95);
             } else {

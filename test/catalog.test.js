@@ -1,0 +1,40 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { ItemCatalog } from '../src/data/ItemCatalog.js';
+import { TAGS } from '../src/data/Tags.js';
+
+describe('ItemCatalog', () => {
+  test('getIconKey returns correct icons', () => {
+    assert.strictEqual(ItemCatalog.getIconKey('branch'), 'icon_branch');
+    assert.strictEqual(ItemCatalog.getIconKey('stone_axe'), 'gear_axe');
+    assert.strictEqual(ItemCatalog.getIconKey('leather_armor'), 'leather_armor');
+    assert.strictEqual(ItemCatalog.getIconKey('campfire'), 'campfire_25d');
+  });
+
+  test('getMaxStack returns correct values', () => {
+    assert.strictEqual(ItemCatalog.getMaxStack('stone_axe'), 1);
+    assert.strictEqual(ItemCatalog.getMaxStack('stone_spear'), 1);
+    assert.strictEqual(ItemCatalog.getMaxStack('leather_armor'), 1);
+    assert.strictEqual(ItemCatalog.getMaxStack('branch'), 50);
+    assert.strictEqual(ItemCatalog.getMaxStack('unknown_item'), 50);
+  });
+
+  test('hasTag and getItemsByTag for SHARP', () => {
+    assert.strictEqual(ItemCatalog.hasTag('flint', TAGS.SHARP), true);
+    assert.strictEqual(ItemCatalog.hasTag('stone_spear', TAGS.SHARP), true);
+    assert.strictEqual(ItemCatalog.hasTag('branch', TAGS.SHARP), false);
+
+    const sharpItems = ItemCatalog.getItemsByTag(TAGS.SHARP);
+    const sharpIds = sharpItems.map(item => item.id);
+    assert.ok(sharpIds.includes('flint'));
+    assert.ok(sharpIds.includes('stone_spear'));
+  });
+
+  test('leather_armor has positive coldResist', () => {
+    const armor = ItemCatalog.getItem('leather_armor');
+    assert.ok(armor);
+    assert.ok(armor.baseAttributes);
+    assert.ok(typeof armor.baseAttributes.coldResist === 'number');
+    assert.ok(armor.baseAttributes.coldResist > 0);
+  });
+});

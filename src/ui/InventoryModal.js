@@ -1,32 +1,5 @@
 import LootItem from '../entities/LootItem.js';
-
-const ITEM_DESCRIPTIONS = {
-    branch: 'Ranting kayu. Bahan dasar untuk alat dan api unggun.',
-    log: 'Batang kayu kokoh. Bahan utama konstruksi dan tombak.',
-    leaf: 'Daun segar. Dapat dirangkai menjadi perban atau pelindung.',
-    stone: 'Batu alam keras. Bahan dasar kapak dan tungku batu.',
-    flint: 'Batu api tajam. Sangat cocok untuk ujung tombak.',
-    meat: 'Daging mentah (+25 Lapar). Sebaiknya dimasak di api unggun.',
-    cooked_meat: 'Daging panggang (+50 Lapar, +20 HP). Sumber energi terbaik.',
-    bandage: 'Perban medis (+30 HP). Menghentikan pendarahan saat terluka.',
-    stone_axe: 'Kapak batu. Mempercepat waktu gathering hingga +35%.',
-    stone_spear: 'Tombak batu. Memberikan 15 Damage serangan jarak dekat.',
-    leather_armor: 'Pelindung badan (+5 Defense). Mengurangi damage serangan dino.'
-};
-
-const TEX_MAP = {
-    branch: 'icon_branch',
-    log: 'icon_log',
-    leaf: 'icon_leaf',
-    stone: 'icon_stone',
-    flint: 'icon_flint',
-    meat: 'icon_meat',
-    cooked_meat: 'icon_cooked_meat',
-    bandage: 'icon_bandage',
-    stone_axe: 'gear_axe',
-    stone_spear: 'gear_spear',
-    leather_armor: 'leather_armor'
-};
+import ItemCatalog from '../data/ItemCatalog.js';
 
 export class InventoryModal {
     constructor(scene, inventory, player) {
@@ -70,7 +43,7 @@ export class InventoryModal {
     }
 
     renderItemIcon(x, y, itemId, scale = 1.6) {
-        const texKey = TEX_MAP[itemId];
+        const texKey = ItemCatalog.getIconKey(itemId);
         if (texKey && this.scene.textures.exists(texKey)) {
             const img = this.scene.add.image(x, y, texKey)
                 .setScale(scale).setScrollFactor(0).setDepth(2003);
@@ -284,7 +257,7 @@ export class InventoryModal {
         } else {
             const q = selectedItem.quality || 1;
             const qColor = q > 70 ? '#2ecc71' : (q > 30 ? '#f1c40f' : '#bdc3c7');
-            const desc = ITEM_DESCRIPTIONS[selectedItem.id] || 'Material survival.';
+            const desc = ItemCatalog.getDescription(selectedItem.id);
 
             const nameTxt = scene.add.text(rightCx - 208, inspY - 64, `${selectedItem.name} (x${selectedItem.count})`, {
                 fontSize: '19px', fontStyle: 'bold', fill: '#ffffff'

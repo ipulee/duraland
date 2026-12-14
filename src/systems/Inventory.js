@@ -1,3 +1,5 @@
+import { ItemCatalog } from '../data/ItemCatalog.js';
+
 export class Inventory extends EventTarget {
     constructor(maxSlots = 10) {
         super();
@@ -16,8 +18,7 @@ export class Inventory extends EventTarget {
 
     // Menambah parameter quality dengan default 1
     addItem(itemId, name, amount = 1, quality = 1) {
-        const isTool = ['stone_axe', 'stone_spear', 'leather_armor'].includes(itemId);
-        const maxStack = isTool ? 1 : this.maxStack;
+        const maxStack = ItemCatalog.getMaxStack(itemId, this.maxStack);
 
         // Cek kapasitas: Item hanya stack jika ID DAN Quality sama
         let remainingNeeded = amount;

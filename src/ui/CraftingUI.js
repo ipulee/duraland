@@ -1,4 +1,5 @@
 import { CraftingSystem } from '../systems/CraftingSystem.js';
+import { ItemCatalog } from '../data/ItemCatalog.js';
 
 export class CraftingUI {
     constructor(scene, inventory, player) {
@@ -49,18 +50,11 @@ export class CraftingUI {
     }
 
     getMaterialName(id) {
-        const names = { branch: 'Ranting', log: 'Batang', leaf: 'Daun', stone: 'Batu', flint: 'Flint' };
-        return names[id] || id;
+        return ItemCatalog.getName(id);
     }
 
     renderIcon(x, y, itemId, scale = 1.4) {
-        const texMap = {
-            branch: 'icon_branch', log: 'icon_log', leaf: 'icon_leaf',
-            stone: 'icon_stone', flint: 'icon_flint', bandage: 'icon_bandage',
-            stone_axe: 'gear_axe', stone_spear: 'gear_spear',
-            leather_armor: 'leather_armor', campfire: 'campfire_25d'
-        };
-        const key = texMap[itemId];
+        const key = ItemCatalog.getIconKey(itemId);
         if (key && this.scene.textures.exists(key)) {
             const img = this.scene.add.image(x, y, key)
                 .setScale(itemId === 'campfire' ? 0.75 : scale)
