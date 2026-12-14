@@ -182,6 +182,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             this.hp = 0;
             this.isDead = true;
             this.setVelocity(0, 0);
+            this.cancelGathering();
             if (this.scene.onPlayerDeath) {
                 this.scene.onPlayerDeath();
             }
@@ -346,10 +347,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     respawn(x, y) {
         this.setPosition(x, y);
+        this.setVelocity(0, 0);
         this.hp = this.maxHp;
         this.hunger = this.maxHunger;
         this.isDead = false;
-        this.clearTint();
+        this.isCold = false;
+        this._isCold = false;
+        this.isGathering = false;
+        this.autoApproachTarget = null;
+        this.gatherQueue = [];
+        this.activeGather = null;
+        this.cleanupGatherUI();
+        this.refreshGear();
         this.setAlpha(1);
     }
     

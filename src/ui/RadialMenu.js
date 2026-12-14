@@ -97,6 +97,7 @@ export class RadialMenu {
         if (isInteractive) {
             button.on('pointerdown', (pointer, localX, localY, event) => {
                 if (event) event.stopPropagation();
+                if (!node || !node.active || node.isDepleted) { this.hide(); return; }
                 onSelectCallback(node, item);
                 // DON'T hide - refresh labels to show updated queue count
                 this.refreshUI(onSelectCallback);
@@ -108,7 +109,7 @@ export class RadialMenu {
     }
     
     refreshUI(onSelectCallback) {
-        if (!this.targetNode || !this.player) return;
+        if (!this.targetNode || !this.targetNode.active || this.targetNode.isDepleted || !this.player || this.player.isDead) { this.hide(); return; }
         
         // Destroy old elements
         for (const element of this.elements) {
@@ -144,6 +145,10 @@ export class RadialMenu {
         this.elements = [];
         this.targetNode = null;
         this.player = null;
+    }
+
+    destroy() {
+        this.hide();
     }
 }
 
