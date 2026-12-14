@@ -53,7 +53,7 @@ export class TimeCycleSystem {
 
     isNight() {
         const p = (this.dayTimerMs % this.dayCycleDuration) / this.dayCycleDuration;
-        return p >= 0.6 || p < 0.1;
+        return p >= 0.58;
     }
 
     destroy() {

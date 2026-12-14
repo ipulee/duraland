@@ -1,3 +1,4 @@
+import { ItemCatalog } from '../data/ItemCatalog.js';
 import { RecipeCatalog } from '../data/RecipeCatalog.js';
 
 export class InteractionSystem {
@@ -105,13 +106,11 @@ export class InteractionSystem {
             
             if (targetNode.type === 'campfire' && item.id === 'cook_meat') {
                 const cookRecipe = RecipeCatalog.getRecipe('cook_meat');
-                if (cookRecipe && cookRecipe.cost) {
-                    for (const req of cookRecipe.cost) {
-                        if (!this.scene.inventory.hasItem(req.id, req.count)) {
-                            this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
-                            return;
-                        }
-                    }
+                const queuedCooks = player.getQueuedCount(targetNode, 'cook_meat');
+                const hasEnough = cookRecipe && cookRecipe.cost.every(c => this.scene.inventory.hasItem(c.id, c.count * (queuedCooks + 1)));
+                if (!hasEnough) {
+                    this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
+                    return;
                 }
             }
             
@@ -126,16 +125,21 @@ export class InteractionSystem {
                 if (targetNode.type === 'campfire') {
                     if (item.id === 'cook_meat') {
                         const cookRecipe = RecipeCatalog.getRecipe('cook_meat');
-                        if (cookRecipe && cookRecipe.cost) {
-                            for (const req of cookRecipe.cost) {
-                                this.scene.inventory.removeItem(req.id, req.count);
-                            }
+                        if (!cookRecipe || !cookRecipe.cost || !cookRecipe.cost.every(c => this.scene.inventory.hasItem(c.id, c.count))) {
+                            this.scene.showFloatingText(player.x, player.y - 25, 'Bahan memasak habis!', '#e74c3c');
+                            return;
+                        }
+                        for (const req of cookRecipe.cost) {
+                            this.scene.inventory.removeItem(req.id, req.count);
                         }
                         const out = cookRecipe?.output || { id: 'cooked_meat', name: 'Matang', count: 1 };
                         const added = this.scene.inventory.addItem(out.id, out.name, out.count);
                         if (added) {
                             this.scene.showFloatingText(player.x, player.y - 25, `+${out.count} ${out.name}`, '#f1c40f');
                         } else {
+                            for (const c of cookRecipe.cost) {
+                                this.scene.inventory.addItem(c.id, ItemCatalog.getName(c.id), c.count);
+                            }
                             this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                         }
                         return;
