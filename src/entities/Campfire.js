@@ -1,3 +1,5 @@
+import { RecipeCatalog } from '../data/RecipeCatalog.js';
+
 export class Campfire extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y) {
         // Pre-bake texture if not exists (before super)
@@ -80,7 +82,7 @@ export class Campfire extends Phaser.Physics.Arcade.Sprite {
         
         // Resources compatible with RadialMenu
         this.resources = [
-            { id: 'cook_meat', name: 'Masak', qty: 99, time: 2000, color: 0xe67e22, isRoot: false, hideQty: true },
+            { id: 'cook_meat', name: 'Masak', qty: 99, time: RecipeCatalog.getRecipe('cook_meat')?.duration || 2000, color: 0xe67e22, isRoot: false, hideQty: true },
             { id: 'dismantle', name: 'Bongkar', qty: 1, time: 1000, color: 0x7f8c8d, isRoot: true, hideQty: true }
         ];
         

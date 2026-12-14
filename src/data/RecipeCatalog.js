@@ -1,0 +1,92 @@
+export const STATIONS = Object.freeze({
+    HAND: 'hand',
+    WORKBENCH: 'workbench',
+    CAMPFIRE: 'campfire',
+});
+
+export class RecipeCatalog {
+    static #RECIPES = [
+        {
+            id: 'stone_axe',
+            name: 'Stone Axe',
+            station: STATIONS.WORKBENCH,
+            type: 'tool',
+            cost: [{ id: 'branch', count: 2 }, { id: 'stone', count: 2 }],
+            desc: '+35% Gather Speed',
+        },
+        {
+            id: 'stone_spear',
+            name: 'Stone Spear',
+            station: STATIONS.WORKBENCH,
+            type: 'weapon',
+            cost: [
+                { id: 'log', count: 1 },
+                { id: 'branch', count: 2 },
+                { id: 'flint', count: 1 },
+            ],
+            desc: '15 Attack Damage',
+        },
+        {
+            id: 'bandage',
+            name: 'Bandage',
+            station: STATIONS.WORKBENCH,
+            type: 'consumable',
+            cost: [{ id: 'leaf', count: 2 }],
+            desc: 'Heal 30 HP',
+        },
+        {
+            id: 'campfire',
+            name: 'Campfire',
+            station: STATIONS.WORKBENCH,
+            type: 'structure',
+            cost: [
+                { id: 'log', count: 2 },
+                { id: 'branch', count: 3 },
+                { id: 'stone', count: 2 },
+            ],
+            desc: 'Cook Meat & Heal',
+        },
+        {
+            id: 'leather_armor',
+            name: 'Baju Kulit',
+            station: STATIONS.WORKBENCH,
+            type: 'armor',
+            cost: [
+                { id: 'leaf', count: 5 },
+                { id: 'branch', count: 2 },
+            ],
+            desc: '+5 Defense',
+        },
+        {
+            id: 'cook_meat',
+            name: 'Masak',
+            station: STATIONS.CAMPFIRE,
+            type: 'cooking',
+            duration: 2000,
+            cost: [
+                { id: 'meat', count: 1 },
+                { id: 'branch', count: 1 },
+            ],
+            output: { id: 'cooked_meat', name: 'Matang', count: 1 },
+            desc: 'Masak Daging Mentah',
+        },
+    ];
+
+    static getRecipe(id) {
+        return this.#RECIPES.find(r => r.id === id) || null;
+    }
+
+    static getCraftingRecipes() {
+        return this.#RECIPES.filter(r => r.station !== STATIONS.CAMPFIRE);
+    }
+
+    static getByStation(station) {
+        return this.#RECIPES.filter(r => r.station === station);
+    }
+
+    static getByType(type) {
+        return this.#RECIPES.filter(r => r.type === type);
+    }
+}
+
+export default RecipeCatalog;

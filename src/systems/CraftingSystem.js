@@ -1,41 +1,6 @@
+import RecipeCatalog from '../data/RecipeCatalog.js';
 export class CraftingSystem {
-    static RECIPES = [
-        { 
-            id: 'stone_axe', 
-            name: 'Stone Axe', 
-            cost: [{ id: 'branch', count: 2 }, { id: 'stone', count: 2 }], 
-            type: 'tool', 
-            desc: '+35% Gather Speed' 
-        },
-        { 
-            id: 'stone_spear', 
-            name: 'Stone Spear', 
-            cost: [{ id: 'log', count: 1 }, { id: 'branch', count: 2 }, { id: 'flint', count: 1 }], 
-            type: 'weapon', 
-            desc: '15 Attack Damage' 
-        },
-        { 
-            id: 'bandage', 
-            name: 'Bandage', 
-            cost: [{ id: 'leaf', count: 2 }], 
-            type: 'consumable', 
-            desc: 'Heal 30 HP' 
-        },
-        { 
-            id: 'campfire', 
-            name: 'Campfire', 
-            cost: [{ id: 'log', count: 2 }, { id: 'branch', count: 3 }, { id: 'stone', count: 2 }], 
-            type: 'structure', 
-            desc: 'Cook Meat & Heal' 
-        },
-        { 
-            id: 'leather_armor', 
-            name: 'Baju Kulit', 
-            cost: [{ id: 'leaf', count: 5 }, { id: 'branch', count: 2 }], 
-            type: 'armor', 
-            desc: '+5 Defense' 
-        }
-    ];
+    static RECIPES = RecipeCatalog.getCraftingRecipes();
 
     static canCraft(recipeId, inventory) {
         const recipe = this.RECIPES.find(r => r.id === recipeId);

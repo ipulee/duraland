@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { ItemCatalog } from '../src/data/ItemCatalog.js';
 import { TAGS } from '../src/data/Tags.js';
+import { RecipeCatalog, STATIONS } from '../src/data/RecipeCatalog.js';
 
 describe('ItemCatalog', () => {
   test('getIconKey returns correct icons', () => {
@@ -37,4 +38,31 @@ describe('ItemCatalog', () => {
     assert.ok(typeof armor.baseAttributes.coldResist === 'number');
     assert.ok(armor.baseAttributes.coldResist > 0);
   });
+    test('RecipeCatalog crafting recipes count and order', () => {
+        const crafting = RecipeCatalog.getCraftingRecipes();
+        const expectedIds = [
+            'stone_axe',
+            'stone_spear',
+            'bandage',
+            'campfire',
+            'leather_armor',
+        ];
+        assert.strictEqual(crafting.length, expectedIds.length);
+        const actualIds = crafting.map(r => r.id);
+        assert.deepStrictEqual(actualIds, expectedIds);
+    });
+
+    test('RecipeCatalog getRecipe for cook_meat', () => {
+        const recipe = RecipeCatalog.getRecipe('cook_meat');
+        assert.ok(recipe);
+        assert.strictEqual(recipe.station, STATIONS.CAMPFIRE);
+        assert.strictEqual(recipe.output.id, 'cooked_meat');
+        assert.strictEqual(recipe.duration, 2000);
+    });
+
+    test('RecipeCatalog getByStation CAMPFIRE returns cook_meat', () => {
+        const campfireRecipes = RecipeCatalog.getByStation(STATIONS.CAMPFIRE);
+        assert.strictEqual(campfireRecipes.length, 1);
+        assert.strictEqual(campfireRecipes[0].id, 'cook_meat');
+    });
 });

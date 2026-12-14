@@ -1,3 +1,5 @@
+import { RecipeCatalog } from '../data/RecipeCatalog.js';
+
 export class InteractionSystem {
     constructor(scene) {
         this.scene = scene;
@@ -98,11 +100,14 @@ export class InteractionSystem {
             }
             
             if (targetNode.type === 'campfire' && item.id === 'cook_meat') {
-                const hasMeat = this.scene.inventory.hasItem('meat', 1);
-                const hasBranch = this.scene.inventory.hasItem('branch', 1);
-                if (!hasMeat || !hasBranch) {
-                    this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
-                    return;
+                const cookRecipe = RecipeCatalog.getRecipe('cook_meat');
+                if (cookRecipe && cookRecipe.cost) {
+                    for (const req of cookRecipe.cost) {
+                        if (!this.scene.inventory.hasItem(req.id, req.count)) {
+                            this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
+                            return;
+                        }
+                    }
                 }
             }
             
@@ -111,11 +116,16 @@ export class InteractionSystem {
                 
                 if (targetNode.type === 'campfire') {
                     if (item.id === 'cook_meat') {
-                        this.scene.inventory.removeItem('meat', 1);
-                        this.scene.inventory.removeItem('branch', 1);
-                        const added = this.scene.inventory.addItem('cooked_meat', 'Matang', 1);
+                        const cookRecipe = RecipeCatalog.getRecipe('cook_meat');
+                        if (cookRecipe && cookRecipe.cost) {
+                            for (const req of cookRecipe.cost) {
+                                this.scene.inventory.removeItem(req.id, req.count);
+                            }
+                        }
+                        const out = cookRecipe?.output || { id: 'cooked_meat', name: 'Matang', count: 1 };
+                        const added = this.scene.inventory.addItem(out.id, out.name, out.count);
                         if (added) {
-                            this.scene.showFloatingText(player.x, player.y - 25, '+1 Matang', '#f1c40f');
+                            this.scene.showFloatingText(player.x, player.y - 25, `+${out.count} ${out.name}`, '#f1c40f');
                         } else {
                             this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                         }
