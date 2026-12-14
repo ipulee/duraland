@@ -16,6 +16,7 @@
 2. **Iterasi 2:** Durango Quality System (`Q:1–100`), Workbench pilih slot material + pewarisan rata-rata kualitas, stat senjata/armor dinamis, persistensi SaveSystem.
 3. **Island Hopping:** 3 pulau (`tropical`, `arid`, `volcanic`) via `⛵ DERMAGA` & `scene.restart()`, campfire per pulau, no-cache dev server (`npm start`).
 4. **Iterasi 3 — Survival Pressure:** Sistem suhu dingin malam hari (`SurvivalTickSystem`) dengan efek tint biru & floating text jika player di luar radius campfire (< 100px) tanpa armor.
+5. **Iterasi 4:** Peningkatan agresivitas dino malam hari (`Dinosaur.js` aggro radius & chase speed meningkat saat malam).
 
 ## Roadmap Berikutnya
-- **Iterasi 4:** Peningkatan agresivitas dino malam hari dan ekspansi fitur survival lanjutan.
+- **Iterasi 5:** Ekspansi fitur survival lanjutan dan penyempurnaan UI/UX mobile.

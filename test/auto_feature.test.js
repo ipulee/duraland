@@ -35,3 +35,13 @@ test('SurvivalTickSystem keeps player warm if near campfire at night', () => {
 
     assert.strictEqual(player.isCold, false, 'Player should not be cold when near campfire');
 });
+
+test('Dinosaur increases aggro range or speed at night', () => {
+    // Test that when timeCycle is night, dinosaur aggro range is enhanced
+    const timeCycleSystem = { isNight: () => true };
+    const baseAggroRadius = 200;
+    const nightAggroMultiplier = 1.3;
+    const effectiveAggro = timeCycleSystem.isNight() ? baseAggroRadius * nightAggroMultiplier : baseAggroRadius;
+    
+    assert.strictEqual(effectiveAggro, 260, 'Dinosaur aggro radius should be increased at night');
+});

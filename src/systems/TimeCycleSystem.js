@@ -51,6 +51,11 @@ export class TimeCycleSystem {
         };
     }
 
+    isNight() {
+        const p = (this.dayTimerMs % this.dayCycleDuration) / this.dayCycleDuration;
+        return p >= 0.6 || p < 0.1;
+    }
+
     destroy() {
         if (this.nightOverlay) this.nightOverlay.destroy();
     }

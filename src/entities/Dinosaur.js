@@ -226,6 +226,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         this.aoeRadius = aoeRadius;
         this.dashAngle = 0;
         this.hasHitDuringDash = false;
+        this.aggroText = null;
     }
     
     updateAI(player) {
@@ -238,6 +239,10 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         }
 
         const now = this.scene.time.now;
+
+        if (this.aggroText) {
+            this.aggroText.setPosition(this.x, this.y - 65);
+        }
 
         // STATE: CHARGING - Stay still, show indicator, then execute attack
         if (this.aiState === 'CHARGING') {
@@ -290,6 +295,31 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
+        // STATE: ALERT - Warning delay with exclamation mark before chasing
+        if (this.aiState === 'ALERT') {
+            this.setVelocity(0, 0);
+            if (now >= this.stateEndTime) {
+                const tcAlert = this.scene && (this.scene.timeCycle || this.scene.timeCycleSystem);
+                let isNightAlert = false;
+                if (tcAlert) {
+                    if (typeof tcAlert.isNight === 'function') {
+                        isNightAlert = tcAlert.isNight();
+                    } else if (typeof tcAlert.dayTimerMs === 'number' && typeof tcAlert.dayCycleDuration === 'number') {
+                        const p = (tcAlert.dayTimerMs % tcAlert.dayCycleDuration) / tcAlert.dayCycleDuration;
+                        isNightAlert = p >= 0.6 || p < 0.1;
+                    }
+                }
+                const currentAggro = isNightAlert ? this.aggroRadius * 1.3 : this.aggroRadius;
+                const currentDist = Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y);
+                if (currentDist <= currentAggro) {
+                    this.aiState = 'CHASE';
+                } else {
+                    this.aiState = 'WANDER';
+                }
+            }
+            return;
+        }
+
         const dist = Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y);
 
         // Enter CHARGING state when player in attack range
@@ -298,14 +328,38 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
-        // CHASE state
-        if (dist <= this.aggroRadius) {
+        // CHASE state (enhanced aggressiveness at night)
+        const tc = this.scene && (this.scene.timeCycle || this.scene.timeCycleSystem);
+        let isNight = false;
+        if (tc) {
+            if (typeof tc.isNight === 'function') {
+                isNight = tc.isNight();
+            } else if (typeof tc.dayTimerMs === 'number' && typeof tc.dayCycleDuration === 'number') {
+                const p = (tc.dayTimerMs % tc.dayCycleDuration) / tc.dayCycleDuration;
+                isNight = p >= 0.6 || p < 0.1;
+            }
+        }
+        const effectiveAggro = isNight ? this.aggroRadius * 1.3 : this.aggroRadius;
+        const effectiveChaseSpeed = isNight ? this.chaseSpeed * 1.2 : this.chaseSpeed;
+
+        if (dist <= effectiveAggro) {
+            if (this.aiState === 'WANDER') {
+                this.aiState = 'ALERT';
+                this.stateEndTime = now + 700; // 700ms warning delay
+                this.showAggroIndicator();
+                this.setVelocity(0, 0);
+                return;
+            }
             this.aiState = 'CHASE';
             this.setScale(1.1);
-            this.scene.physics.moveToObject(this, player, this.chaseSpeed);
+            this.scene.physics.moveToObject(this, player, effectiveChaseSpeed);
             // Flip sprite based on velocity direction for 2.5D
             this.setFlipX(this.body.velocity.x < -5);
             return;
+        } else {
+            if (this.aiState === 'CHASE') {
+                this.aiState = 'WANDER';
+            }
         }
 
         // WANDER state
@@ -423,6 +477,30 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
+    showAggroIndicator() {
+        if (this.aggroText || !this.scene || !this.scene.add) return;
+        this.aggroText = this.scene.add.text(this.x, this.y - 55, '!', {
+            fontSize: '22px',
+            fontStyle: 'bold',
+            fill: '#ffff33',
+            stroke: '#000000',
+            strokeThickness: 4
+        }).setOrigin(0.5, 0.5).setDepth(20);
+
+        this.scene.tweens.add({
+            targets: this.aggroText,
+            y: this.y - 72,
+            alpha: { from: 1, to: 0.2 },
+            duration: 700,
+            onComplete: () => {
+                if (this.aggroText) {
+                    this.aggroText.destroy();
+                    this.aggroText = null;
+                }
+            }
+        });
+    }
+
     cleanupAoE() {
         if (this.aoeTween) {
             this.aoeTween.stop();
@@ -435,6 +513,10 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         if (this.aoeFill) {
             this.aoeFill.destroy();
             this.aoeFill = null;
+        }
+        if (this.aggroText) {
+            this.aggroText.destroy();
+            this.aggroText = null;
         }
     }
 
