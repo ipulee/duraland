@@ -91,6 +91,13 @@ export class VirtualJoystick {
         this.knob.setPosition(this.x, this.y);
     }
     
+    setEnabled(enabled) {
+        this.enabled = enabled;
+        if (this.base) this.base.setVisible(enabled);
+        if (this.knob) this.knob.setVisible(enabled);
+        if (!enabled) this.reset();
+    }
+
     getVector() {
         return this.vector;
     }

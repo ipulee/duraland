@@ -9,6 +9,7 @@ export class InventoryModal {
         this.isOpen = false;
         this.modalElements = [];
         this.selectedSlotIndex = null;
+        this.page = 0;
 
         this.createBagButton();
     }
@@ -103,6 +104,13 @@ export class InventoryModal {
         const outerCard = scene.add.rectangle(cx, cy, w, h, 0x11161f, 0.98)
             .setStrokeStyle(2.5, 0xf1c40f).setScrollFactor(0).setDepth(2000).setInteractive();
         outerCard.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
+        outerCard.on('wheel', (pointer, deltaX, deltaY) => {
+            if (deltaY === 0) return;
+            const nextPage = deltaY > 0 ? 1 : 0;
+            if (nextPage === this.page) return;
+            this.page = nextPage;
+            this.openModal(this.selectedSlotIndex);
+        });
 
         const headerBg = scene.add.rectangle(cx, cy - h / 2 + 22, w - 4, 42, 0x18202c, 1)
             .setScrollFactor(0).setDepth(2001);
@@ -211,16 +219,43 @@ export class InventoryModal {
 
         const rightCx = cx + 130;
         const slots = this.inventory.getSlots();
-        const cols = 5;
-        const slotSize = 48;
-        const spacingX = 56;
-        const spacingY = 54;
-        const gridStartX = rightCx - ((cols - 1) * spacingX) / 2;
-        const gridStartY = cy - 168;
 
-        slots.forEach((item, index) => {
-            const col = index % cols;
-            const row = Math.floor(index / cols);
+        const prevPageBtn = scene.add.text(rightCx - 60, cy - 138, '◀', {
+            fontSize: '22px', fontStyle: 'bold', fill: '#f1c40f'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const pageTxt = scene.add.text(rightCx, cy - 138, `Halaman ${this.page + 1} / 2`, {
+            fontSize: '13px', fontStyle: 'bold', fill: '#f1c40f'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+        const nextPageBtn = scene.add.text(rightCx + 60, cy - 138, '▶', {
+            fontSize: '22px', fontStyle: 'bold', fill: '#f1c40f'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+
+        prevPageBtn.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
+            this.page = 0;
+            this.openModal(this.selectedSlotIndex);
+        });
+        nextPageBtn.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
+            this.page = 1;
+            this.openModal(this.selectedSlotIndex);
+        });
+        this.modalElements.push(prevPageBtn, pageTxt, nextPageBtn);
+
+        const cols = 5;
+        const slotSize = 64;
+        const spacingX = 74;
+        const spacingY = 74;
+        const gridStartX = rightCx - ((cols - 1) * spacingX) / 2;
+        const gridStartY = cy - 88;
+        const startIndex = this.page * 10;
+        const endIndex = startIndex + 10;
+        const pageSlots = slots.slice(startIndex, endIndex);
+
+        pageSlots.forEach((item, pageIndex) => {
+            const index = startIndex + pageIndex;
+            const col = pageIndex % cols;
+            const row = Math.floor(pageIndex / cols);
             const sx = gridStartX + col * spacingX;
             const sy = gridStartY + row * spacingY;
             const isSelected = index === this.selectedSlotIndex;
@@ -231,16 +266,12 @@ export class InventoryModal {
             this.modalElements.push(slotBg);
 
             if (item) {
-                this.renderItemIcon(sx, sy, item.id, 1.35);
                 const tierData = TierCatalog.getTier(item.quality || 1);
-                const tierBadge = scene.add.text(sx - 20, sy - 20, tierData.badge, {
-                    fontSize: '10px', fontStyle: 'bold', fill: tierData.hex,
-                    stroke: '#000000', strokeThickness: 2
-                }).setOrigin(0, 0).setScrollFactor(0).setDepth(2004);
-                this.modalElements.push(tierBadge);
+                slotBg.setStrokeStyle(isSelected ? 3 : 2, isSelected ? 0xf1c40f : tierData.color);
+                this.renderItemIcon(sx, sy, item.id, 1.65);
 
                 if (item.count > 1) {
-                    const countTxt = scene.add.text(sx + 20, sy + 20, item.count.toString(), {
+                    const countTxt = scene.add.text(sx + 26, sy + 26, item.count.toString(), {
                         fontSize: '13px', fill: '#f1c40f', fontStyle: 'bold',
                         stroke: '#000000', strokeThickness: 3
                     }).setOrigin(1, 1).setScrollFactor(0).setDepth(2004);
@@ -255,8 +286,8 @@ export class InventoryModal {
             });
         });
 
-        const inspY = cy + 118;
-        const inspBox = scene.add.rectangle(rightCx, inspY, 446, 155, 0x161d29, 0.95)
+        const inspY = cy + 115;
+        const inspBox = scene.add.rectangle(rightCx, inspY, 446, 160, 0x161d29, 0.95)
             .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
         this.modalElements.push(inspBox);
 
@@ -274,14 +305,14 @@ export class InventoryModal {
                 fontSize: '19px', fontStyle: 'bold', fill: '#ffffff'
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
 
-            const qTxt = scene.add.text(rightCx + 208, inspY - 54, `${tierData.name} (${tierData.badge})`, {
+            const tierTxt = scene.add.text(rightCx + 208, inspY - 54, tierData.name, {
                 fontSize: '15px', fontStyle: 'bold', fill: tierData.hex
             }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(2002);
 
             const descTxt = scene.add.text(rightCx - 208, inspY - 18, desc, {
                 fontSize: '14px', fill: '#cfd8dc', wordWrap: { width: 416 }, lineSpacing: 4
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
-            this.modalElements.push(nameTxt, qTxt, descTxt);
+            this.modalElements.push(nameTxt, tierTxt, descTxt);
 
             const isUsable = ['meat', 'cooked_meat', 'bandage'].includes(selectedItem.id);
             const isEquipable = ['stone_axe', 'stone_spear', 'leather_armor'].includes(selectedItem.id);
