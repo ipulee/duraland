@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { Inventory } from '../src/systems/Inventory.js';
+import { StashSystem } from '../src/systems/StashSystem.js';
+
+function createDropBag(x, y) {
+    const resetExpiryCalls = [];
+
+    return {
+        active: true,
+        stashType: 'drop_bag',
+        x,
+        y,
+        storage: new Inventory(1),
+        resetExpiryCalls,
+        resetExpiry(ttlMs) {
+            resetExpiryCalls.push(ttlMs);
+        }
+    };
+}
+
+function createScene(stashes) {
+    const createdBags = [];
+    const scene = {
+        worldWidth: 1000,
+        worldHeight: 1000,
+        stashGroup: {
+            getChildren: () => stashes
+        },
+        createStash(x, y, stashType) {
+            assert.equal(stashType, 'drop_bag');
+            const bag = createDropBag(x, y);
+            stashes.push(bag);
+            createdBags.push(bag);
+            return bag;
+        }
+    };
+
+    return { scene, createdBags };
+}
+
+test('transferSlot memindahkan seluruh stack jika tas tujuan muat', () => {
+    const system = new StashSystem(null);
+    const source = new Inventory(1);
+    const destination = new Inventory(1);
+
+    assert.equal(source.addItem('branch', 'Ranting', 20), true);
+
+    const result = system.transferSlot(source, 0, destination);
+
+    assert.deepEqual(result, { moved: 20 });
+    assert.equal(source.slots[0], null);
+    assert.equal(destination.getItemCount('branch'), 20);
+});
+
+test('transferSlot memindahkan sebagian stack sesuai sisa kapasitas tujuan', () => {
+    const system = new StashSystem(null);
+    const source = new Inventory(1);
+    const destination = new Inventory(1);
+
+    assert.equal(source.addItem('branch', 'Ranting', 10), true);
+    assert.equal(destination.addItem('branch', 'Ranting', 45), true);
+
+    const result = system.transferSlot(source, 0, destination);
+
+    assert.deepEqual(result, { moved: 5 });
+    assert.equal(source.getItemCount('branch'), 5);
+    assert.equal(destination.getItemCount('branch'), 50);
+});
+
+test('transferSlot mengembalikan Penuh tanpa mengubah tas asal', () => {
+    const system = new StashSystem(null);
+    const source = new Inventory(1);
+    const destination = new Inventory(1);
+
+    assert.equal(source.addItem('branch', 'Ranting', 10), true);
+    assert.equal(destination.addItem('branch', 'Ranting', 50), true);
+    const sourceBefore = source.slots.map(slot => slot ? { ...slot } : null);
+
+    const result = system.transferSlot(source, 0, destination);
+
+    assert.deepEqual(result, { moved: 0, reason: 'Penuh' });
+    assert.deepEqual(source.slots, sourceBefore);
+    assert.equal(destination.getItemCount('branch'), 50);
+});
+
+test('transferAll memindahkan item yang muat dan menyisakan item lainnya', () => {
+    const system = new StashSystem(null);
+    const source = new Inventory(3);
+    const destination = new Inventory(2);
+
+    assert.equal(source.addItem('branch', 'Ranting', 20), true);
+    assert.equal(source.addItem('stone', 'Batu', 10), true);
+    assert.equal(source.addItem('leaf', 'Daun', 5), true);
+
+    const totalMoved = system.transferAll(source, destination);
+
+    assert.equal(totalMoved, 30);
+    assert.equal(source.getItemCount('branch'), 0);
+    assert.equal(source.getItemCount('stone'), 0);
+    assert.equal(source.getItemCount('leaf'), 5);
+    assert.equal(destination.getItemCount('branch'), 20);
+    assert.equal(destination.getItemCount('stone'), 10);
+    assert.equal(destination.getItemCount('leaf'), 0);
+});
+
+test('dropItemToGround menggabungkan drop ke karung terdekat dan mereset timer 60 detik', () => {
+    const nearest = createDropBag(130, 100);
+    const farther = createDropBag(170, 100);
+    assert.equal(nearest.storage.addItem('branch', 'Ranting', 10), true);
+
+    const { scene, createdBags } = createScene([farther, nearest]);
+    const system = new StashSystem(scene);
+    const player = { x: 100, y: 100 };
+
+    const result = system.dropItemToGround(
+        player,
+        { id: 'branch', name: 'Ranting' },
+        5
+    );
+
+    assert.equal(result, nearest);
+    assert.equal(nearest.storage.getItemCount('branch'), 15);
+    assert.equal(farther.storage.getItemCount('branch'), 0);
+    assert.deepEqual(nearest.resetExpiryCalls, [60000]);
+    assert.deepEqual(farther.resetExpiryCalls, []);
+    assert.equal(createdBags.length, 0);
+});
+
+test('dropItemToGround membuat karung baru saat meluber dan mereset timer kedua karung', () => {
+    const first = createDropBag(120, 100);
+    assert.equal(first.storage.addItem('branch', 'Ranting', 48), true);
+
+    const { scene, createdBags } = createScene([first]);
+    const system = new StashSystem(scene);
+    const player = { x: 100, y: 100 };
+
+    const result = system.dropItemToGround(
+        player,
+        { id: 'branch', name: 'Ranting' },
+        5
+    );
+
+    assert.equal(createdBags.length, 1);
+    const second = createdBags[0];
+    assert.equal(result, second);
+    assert.equal(first.storage.getItemCount('branch'), 50);
+    assert.equal(second.storage.getItemCount('branch'), 3);
+    assert.deepEqual(first.resetExpiryCalls, [60000]);
+    assert.deepEqual(second.resetExpiryCalls, [60000]);
+});

@@ -95,10 +95,10 @@ export class StashSystem {
                 const addCount = Math.min(remaining, this.getAvailableCapacity(bag.storage, itemData.id, quality));
                 if (addCount <= 0) break;
                 bag.storage.addItem(itemData.id, itemData.name, addCount, quality);
+                if (typeof bag.resetExpiry === 'function') {
+                    bag.resetExpiry(60000);
+                }
                 remaining -= addCount;
-            }
-            if (bag && typeof bag.resetExpiry === 'function') {
-                bag.resetExpiry(60000);
             }
         }
         return bag;
