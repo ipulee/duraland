@@ -52,6 +52,28 @@ export class BootScene extends Phaser.Scene {
                 g.fillCircle(rx, ry, 1);
             }
         });
+        // 1a‑compat. Ground ISO fallback (identik dengan ground_tropical)
+        createTex('ground_iso', 160, 80, (g) => {
+            g.fillStyle(0x2a4d2e, 1);
+            g.fillRect(0, 0, 160, 80);
+            g.lineStyle(1, 0x3b6b41, 0.45);
+            g.beginPath();
+            g.moveTo(80, 0); g.lineTo(160, 40); g.lineTo(80, 80); g.lineTo(0, 40);
+            g.closePath(); g.strokePath();
+            // Detail alami: rumput segar & bunga semanggi
+            g.fillStyle(0x4ade80, 0.7);
+            for (let i = 0; i < 18; i++) {
+                const rx = Phaser.Math.Between(4, 156);
+                const ry = Phaser.Math.Between(4, 76);
+                g.fillCircle(rx, ry, Phaser.Math.Between(1, 2));
+            }
+            g.fillStyle(0xfef08a, 0.8);
+            for (let i = 0; i < 6; i++) {
+                const rx = Phaser.Math.Between(8, 152);
+                const ry = Phaser.Math.Between(8, 72);
+                g.fillCircle(rx, ry, 1);
+            }
+        });
 
         // 1b. Lantai Isometrik - Arid (Tanah Liat Sabana)
         createTex('ground_arid', 160, 80, (g) => {
@@ -119,7 +141,6 @@ export class BootScene extends Phaser.Scene {
 
         // Alias kompatibilitas mundur
         if (!this.textures.exists('ground_iso')) {
-            this.textures.addAlias('ground_iso', 'ground_tropical');
         }
 
         // 2. Player Survivor 2.5D
