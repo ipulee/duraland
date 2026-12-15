@@ -20,12 +20,12 @@ export class InventoryModal {
         this.bagButton = this.scene.add.rectangle(width - 100, 40, 48, 48, 0x0f172a, 0.95)
             .setStrokeStyle(2, 0x334155)
             .setScrollFactor(0)
-            .setDepth(3500)
+            .setDepth(1500)
             .setInteractive({ useHandCursor: true });
 
         this.bagButtonText = this.scene.add.text(width - 100, 40, '🎒', {
             fontSize: '22px'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(3501);
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(1501);
 
         this.bagButton.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
@@ -231,7 +231,7 @@ export class InventoryModal {
         const tab1Bg = scene.add.rectangle(rightCx - 80, tabY, tabW, tabH, this.page === 0 ? 0x0284c7 : 0x1e293b, 1)
             .setStrokeStyle(2, this.page === 0 ? 0x38bdf8 : 0x475569)
             .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
-        const tab1Txt = scene.add.text(rightCx - 80, tabY, 'KANTONG 1 (1-10)', {
+        const tab1Txt = scene.add.text(rightCx - 80, tabY, 'KANTONG 1', {
             fontSize: '13px', fontStyle: 'bold', fill: '#ffffff', fontFamily: 'system-ui, sans-serif'
         }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
         tab1Bg.on('pointerdown', (p, lx, ly, e) => {
@@ -246,7 +246,7 @@ export class InventoryModal {
         const tab2Bg = scene.add.rectangle(rightCx + 80, tabY, tabW, tabH, this.page === 1 ? 0x0284c7 : 0x1e293b, 1)
             .setStrokeStyle(2, this.page === 1 ? 0x38bdf8 : 0x475569)
             .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
-        const tab2Txt = scene.add.text(rightCx + 80, tabY, 'KANTONG 2 (11-20)', {
+        const tab2Txt = scene.add.text(rightCx + 80, tabY, 'KANTONG 2', {
             fontSize: '13px', fontStyle: 'bold', fill: '#ffffff', fontFamily: 'system-ui, sans-serif'
         }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
         tab2Bg.on('pointerdown', (p, lx, ly, e) => {

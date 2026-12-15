@@ -59,11 +59,11 @@ export class CraftingUI {
         if (key && this.scene.textures.exists(key)) {
             const img = this.scene.add.image(x, y, key)
                 .setScale(itemId === 'campfire' ? 0.75 : scale)
-                .setScrollFactor(0).setDepth(2003);
+                .setScrollFactor(0).setDepth(3503);
             this.modalElements.push(img);
         } else {
             const fallback = this.scene.add.rectangle(x, y, 22, 22, 0x7f8c8d)
-                .setStrokeStyle(1, 0xffffff).setScrollFactor(0).setDepth(2003);
+                .setStrokeStyle(1, 0xffffff).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(fallback);
         }
     }
@@ -136,18 +136,18 @@ export class CraftingUI {
 
             const rowBg = scene.add.rectangle(leftCx, ry, 250, 62, isSelected ? 0x222f3e : 0x161d29, 0.95)
                 .setStrokeStyle(isSelected ? 2.5 : 1.5, isSelected ? 0xf1c40f : (canAfford ? 0x2ecc71 : 0x5d6d7e))
-                .setScrollFactor(0).setDepth(2001).setInteractive({ useHandCursor: true });
+                .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
             this.modalElements.push(rowBg);
 
             this.renderIcon(leftCx - 92, ry, recipe.id, 1.35);
 
             const rName = scene.add.text(leftCx - 62, ry - 10, recipe.name, {
                 fontSize: '15px', fontStyle: 'bold', fill: '#ffffff'
-            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
 
             const rDesc = scene.add.text(leftCx - 62, ry + 11, recipe.desc, {
                 fontSize: '12px', fill: canAfford ? '#2ecc71' : '#95a5a6'
-            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(rName, rDesc);
 
             rowBg.on('pointerdown', (p, lx, ly, e) => {
@@ -165,10 +165,10 @@ export class CraftingUI {
         const activeRecipe = RECIPES.find(r => r.id === this.selectedRecipeId) || RECIPES[0];
 
         const topPanel = scene.add.rectangle(rightCx, cy - 72, 460, 192, 0x161d29, 0.95)
-            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
+            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(3502);
         const rHeader = scene.add.text(rightCx - 210, cy - 144, `${activeRecipe.name} — ${activeRecipe.desc}`, {
             fontSize: '16px', fontStyle: 'bold', fill: '#ffffff'
-        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
         this.modalElements.push(topPanel, rHeader);
 
         // Kebutuhan Bahan
@@ -184,16 +184,16 @@ export class CraftingUI {
 
             const reqBg = scene.add.rectangle(rx, ry, 130, 62, 0x1e2736, 1)
                 .setStrokeStyle(2, isFull ? 0x2ecc71 : 0x3b4d63)
-                .setScrollFactor(0).setDepth(2002);
+                .setScrollFactor(0).setDepth(3502);
             this.modalElements.push(reqBg);
             this.renderIcon(rx - 38, ry, c.id, 1.3);
 
             const mName = scene.add.text(rx - 14, ry - 11, this.getMaterialName(c.id), {
                 fontSize: '13px', fontStyle: 'bold', fill: '#ecf0f1'
-            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2003);
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
             const mCount = scene.add.text(rx - 14, ry + 12, `${alloc} / ${c.count}`, {
                 fontSize: '15px', fontStyle: 'bold', fill: isFull ? '#2ecc71' : '#f1c40f'
-            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2003);
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(mName, mCount);
         });
 
@@ -206,13 +206,13 @@ export class CraftingUI {
         const qText = scene.add.text(rightCx - 210, cy - 12,
             hasAny ? `Hasil: ${tierData.name} (${tierData.badge})` : 'Pilih bahan di bawah',
             { fontSize: '14px', fontStyle: 'bold', fill: hasAny ? tierData.hex : '#95a5a6' }
-        ).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+        ).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
 
         const resetBtn = scene.add.rectangle(rightCx + 62, cy - 12, 86, 38, 0x7f8c8d)
-            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+            .setScrollFactor(0).setDepth(3503).setInteractive({ useHandCursor: true });
         const resetTxt = scene.add.text(rightCx + 62, cy - 12, 'RESET', {
             fontSize: '13px', fontStyle: 'bold', fill: '#ffffff'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
         resetBtn.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
             this.allocations = {};
@@ -220,10 +220,10 @@ export class CraftingUI {
         });
 
         const craftBtn = scene.add.rectangle(rightCx + 168, cy - 12, 108, 38, isReady ? 0x27ae60 : 0x3b4d63)
-            .setScrollFactor(0).setDepth(2002);
+            .setScrollFactor(0).setDepth(3503);
         const craftTxt = scene.add.text(rightCx + 168, cy - 12, 'CRAFT', {
             fontSize: '14px', fontStyle: 'bold', fill: isReady ? '#ffffff' : '#95a5a6'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
 
         if (isReady) {
             craftBtn.setInteractive({ useHandCursor: true });
@@ -247,10 +247,10 @@ export class CraftingUI {
 
         // KOLOM KANAN BAWAH: Picker Slot Tas yang Cocok
         const botPanel = scene.add.rectangle(rightCx, cy + 122, 460, 174, 0x161d29, 0.95)
-            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
+            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(3502);
         const pickLbl = scene.add.text(rightCx - 210, cy + 52, 'BAHAN DI TAS (Ketuk untuk +1):', {
             fontSize: '13px', fontStyle: 'bold', fill: '#bdc3c7'
-        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
         this.modalElements.push(botPanel, pickLbl);
 
         const neededIds = activeRecipe.cost.map(c => c.id);
@@ -262,7 +262,7 @@ export class CraftingUI {
         if (matchingSlots.length === 0) {
             const emptyHint = scene.add.text(rightCx, cy + 132, 'Tidak ada bahan yang cocok di tas.', {
                 fontSize: '14px', fill: '#7f8c8d'
-            }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(emptyHint);
         } else {
             const pCols = 6;
@@ -283,18 +283,18 @@ export class CraftingUI {
 
                 const sBg = scene.add.rectangle(sx, sy, pSize, pSize, rem > 0 ? 0x222f3e : 0x1a1f29, rem > 0 ? 0.95 : 0.45)
                     .setStrokeStyle(1.5, used > 0 ? 0xf1c40f : 0x3b4d63)
-                    .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: rem > 0 });
+                    .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: rem > 0 });
                 this.modalElements.push(sBg);
 
                 this.renderIcon(sx, sy, entry.slot.id, 1.4);
 
                 const qBadge = scene.add.text(sx - 27, sy - 27, tierInfo.badge, {
                     fontSize: '11px', fontStyle: 'bold', fill: tierInfo.hex, stroke: '#000', strokeThickness: 2
-                }).setOrigin(0, 0).setScrollFactor(0).setDepth(2004);
+                }).setOrigin(0, 0).setScrollFactor(0).setDepth(3504);
 
                 const cBadge = scene.add.text(sx + 27, sy + 27, `${rem}`, {
                     fontSize: '14px', fontStyle: 'bold', fill: rem > 0 ? '#f1c40f' : '#e74c3c', stroke: '#000', strokeThickness: 3
-                }).setOrigin(1, 1).setScrollFactor(0).setDepth(2004);
+                }).setOrigin(1, 1).setScrollFactor(0).setDepth(3504);
                 this.modalElements.push(qBadge, cBadge);
 
                 sBg.on('pointerdown', (p, lx, ly, e) => {
