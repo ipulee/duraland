@@ -166,6 +166,7 @@ export class WorldScene extends Phaser.Scene {
                 }
             }
             
+            if (this.hud && typeof this.hud.render === 'function') this.hud.render();
             this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
             
             // Listen for player health/hunger changes
@@ -651,6 +652,7 @@ export class WorldScene extends Phaser.Scene {
             // Respawn at center of map (1000, 1000)
             this.player.respawn(1000, 1000);
             this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
+            if (this.hud && typeof this.hud.render === 'function') this.hud.render();
             // Save fresh state after respawn (full HP/hunger)
             this.saveGame();
         });

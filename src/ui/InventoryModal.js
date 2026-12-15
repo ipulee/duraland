@@ -161,6 +161,7 @@ export class InventoryModal {
                 if (this.scene.healthBar) {
                     this.scene.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
                 }
+                if (this.scene.hud && typeof this.scene.hud.render === 'function') this.scene.hud.render();
                 this.openModal(this.selectedSlotIndex);
             } else {
                 this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Tas Penuh!', '#e74c3c');
@@ -361,6 +362,7 @@ export class InventoryModal {
                 if (this.scene.healthBar) {
                     this.scene.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
                 }
+                if (this.scene.hud && typeof this.scene.hud.render === 'function') this.scene.hud.render();
             }
         } else if (item.id === 'leather_armor') {
             const curArmQ = this.player.equippedArmorQuality || 1;
