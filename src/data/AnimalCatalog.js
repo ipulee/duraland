@@ -37,6 +37,29 @@ export class AnimalCatalog {
             dashSpeed: 420,
             meatDropCount: 2,
             drops: [{ id: 'meat', name: 'Daging', count: 2 }]
+        },
+        alpha_rex: {
+            id: 'alpha_rex',
+            name: 'Alpha Tyranno Purba',
+            textureKey: 'dino_25d',
+            hitbox: { width: 44, height: 24, offsetX: 13, offsetY: 26 },
+            isBoss: true,
+            scale: 1.4,
+            tint: 0xff3333,
+            maxHp: 200,
+            wanderSpeed: 50,
+            chaseSpeed: 125,
+            aggroRadius: 280,
+            attackRange: 80,
+            attackDamage: 24,
+            chargeDuration: 950,
+            recoveryDuration: 600,
+            attackPattern: 'CIRCLE_BITE',
+            dashDuration: 0,
+            dashSpeed: 0,
+            meatDropCount: 4,
+            guaranteedTier: 4,
+            drops: [{ id: 'meat', name: 'Daging', count: 4 }]
         }
     };
 
@@ -51,6 +74,10 @@ export class AnimalCatalog {
     static getDrops(species) {
         const animal = this.getAnimal(species);
         return animal.drops || [];
+    }
+
+    static isBoss(species) {
+        return Boolean(this.getAnimal(species)?.isBoss);
     }
 }
 
