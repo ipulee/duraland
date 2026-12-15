@@ -81,6 +81,11 @@ export class CraftingUI {
         if (this.scene.inventoryModal && this.scene.inventoryModal.isOpen) {
             this.scene.inventoryModal.closeModal();
         }
+        if (this.toggleButton) this.toggleButton.setVisible(false);
+        if (this.toggleButtonText) this.toggleButtonText.setVisible(false);
+        if (this.scene.inventoryModal?.bagButton) this.scene.inventoryModal.bagButton.setVisible(false);
+        if (this.scene.inventoryModal?.bagButtonText) this.scene.inventoryModal.bagButtonText.setVisible(false);
+
         this.modalElements.forEach(el => el && el.destroy());
         this.modalElements = [];
         this.isOpen = true;
@@ -93,28 +98,30 @@ export class CraftingUI {
         const h = Math.min(460, height * 0.92);
 
         const blocker = scene.add.rectangle(cx, cy, width, height, 0x000000, 0.65)
-            .setScrollFactor(0).setDepth(1999).setInteractive();
+            .setScrollFactor(0).setDepth(3500).setInteractive();
         blocker.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
 
-        const card = scene.add.rectangle(cx, cy, w, h, 0x11161f, 0.98)
-            .setStrokeStyle(2.5, 0xf1c40f).setScrollFactor(0).setDepth(2000).setInteractive();
+        const card = scene.add.rectangle(cx, cy, w, h, 0x0f172a, 0.98)
+            .setStrokeStyle(2, 0x334155).setScrollFactor(0).setDepth(3501).setInteractive();
         card.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
 
-        const headerBg = scene.add.rectangle(cx, cy - h / 2 + 22, w - 4, 42, 0x18202c, 1)
-            .setScrollFactor(0).setDepth(2001);
-        const title = scene.add.text(cx - w / 2 + 20, cy - h / 2 + 22, 'MEJA CRAFTING (PILIH BAHAN)', {
-            fontSize: '19px', fontFamily: 'Arial', fontStyle: 'bold', fill: '#f1c40f'
-        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+        const headerBg = scene.add.rectangle(cx, cy - h / 2 + 22, w - 4, 42, 0x1e293b, 1)
+            .setScrollFactor(0).setDepth(3502);
+        const title = scene.add.text(cx - w / 2 + 20, cy - h / 2 + 22, '🔨 MEJA PERAJIN', {
+            fontSize: '20px', fontFamily: 'system-ui, sans-serif', fontStyle: 'bold', fill: '#f8fafc'
+        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
 
-        const closeBtn = scene.add.rectangle(cx + w / 2 - 24, cy - h / 2 + 22, 36, 32, 0xc0392b, 0.9)
-            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
-        const closeTxt = scene.add.text(cx + w / 2 - 24, cy - h / 2 + 22, '✕', {
-            fontSize: '20px', fontStyle: 'bold', fill: '#ffffff'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+        const closeBtn = scene.add.rectangle(cx + w / 2 - 26, cy - h / 2 + 22, 36, 32, 0xef4444, 0.95)
+            .setStrokeStyle(1, 0xffffff, 0.3).setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
+        const closeTxt = scene.add.text(cx + w / 2 - 26, cy - h / 2 + 22, '✕', {
+            fontSize: '22px', fontStyle: 'bold', fill: '#ffffff'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
         closeBtn.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
             this.closeModal();
         });
+        closeBtn.on('pointerover', () => closeBtn.setFillStyle(0xdc2626, 0.95));
+        closeBtn.on('pointerout', () => closeBtn.setFillStyle(0xef4444, 0.95));
         this.modalElements.push(blocker, card, headerBg, title, closeBtn, closeTxt);
 
         // KOLOM KIRI: Daftar Resep
