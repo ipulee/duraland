@@ -139,10 +139,6 @@ export class BootScene extends Phaser.Scene {
             }
         });
 
-        // Alias kompatibilitas mundur
-        if (!this.textures.exists('ground_iso')) {
-        }
-
         // 2. Player Survivor 2.5D
         createTex('player_25d', 40, 56, (g) => {
             g.fillStyle(0x000000, 0.35); g.fillEllipse(20, 50, 26, 10); // shadow

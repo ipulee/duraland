@@ -1,5 +1,6 @@
 import LootItem from './LootItem.js';
 import AnimalCatalog from '../data/AnimalCatalog.js';
+import TierCatalog from '../data/TierCatalog.js';
 
 export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, species = 'raptor') {
@@ -578,9 +579,13 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                     dropsToSpawn.forEach(dropInfo => {
                         const count = dropInfo.count || 1;
                         const level = currentScene.dangerLevel || 1;
-                        const minQ = (level - 1) * 30 + 1;
-                        const maxQ = (level * 30) + (level === 3 ? 10 : 0);
-                        const quality = Phaser.Math.Between(minQ, Math.min(100, maxQ));
+                        const dropRoll = TierCatalog.rollHarvestTier(level);
+                        const quality = dropRoll.tier;
+                        if (dropRoll.isJackpot) {
+                            if (currentScene.showFloatingText) {
+                                currentScene.showFloatingText(deathX, deathY - 30, '✨ FLAWLESS! ' + dropRoll.tierData.badge, '#f1c40f');
+                            }
+                        }
                         for (let i = 0; i < count; i++) {
                             const ox = (Math.random() - 0.5) * 20;
                             const oy = (Math.random() - 0.5) * 20;
