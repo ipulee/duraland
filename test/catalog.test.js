@@ -87,6 +87,16 @@ describe('AnimalCatalog', () => {
     assert.strictEqual(trike.textureKey, 'trike_25d');
   });
 
+  test('AnimalCatalog alpha_rex boss metadata', () => {
+    const alpha = AnimalCatalog.getAnimal('alpha_rex');
+    assert.ok(alpha);
+    assert.strictEqual(alpha.isBoss, true);
+    assert.strictEqual(AnimalCatalog.isBoss('alpha_rex'), true);
+    assert.strictEqual(AnimalCatalog.isBoss('raptor'), false);
+    assert.strictEqual(alpha.guaranteedTier, 4);
+    assert.strictEqual(alpha.maxHp, 200);
+  });
+
   test('AnimalCatalog.getAnimal fallback for unknown species', () => {
     const unknown = AnimalCatalog.getAnimal('spesies_tidak_ada');
     assert.ok(unknown);

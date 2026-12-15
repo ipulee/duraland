@@ -7,6 +7,8 @@ export class SpawningSystem {
         this.scene = scene;
         this.lastEcosystemCheck = 0;
         this.checkInterval = 8000; // Cek populasi tiap 8 detik
+        this.alphaBoss = null;
+        this.alphaRespawnTime = 0;
     }
 
     spawnInitialWorld() {
@@ -21,6 +23,10 @@ export class SpawningSystem {
         for (let i = 0; i < dinoCount; i++) {
             const species = IslandSystem.pickDinoSpecies(cfg);
             this.spawnDino(species);
+        }
+
+        if (cfg.id === 'volcanic') {
+            this.spawnAlphaBoss();
         }
     }
 
@@ -44,6 +50,30 @@ export class SpawningSystem {
             const species = IslandSystem.pickDinoSpecies(cfg);
             this.spawnDino(species);
         }
+
+        if (cfg.id === 'volcanic') {
+            const now = this.scene.time ? this.scene.time.now : Date.now();
+            if ((!this.alphaBoss || !this.alphaBoss.active || this.alphaBoss.isDead) && now >= this.alphaRespawnTime) {
+                this.spawnAlphaBoss();
+            }
+        }
+    }
+
+    spawnAlphaBoss() {
+        if (!this.scene.dinoGroup) return;
+        if (this.alphaBoss && this.alphaBoss.active && !this.alphaBoss.isDead) return;
+
+        const coord = this.getSafeCoord(450);
+        const boss = new Dinosaur(this.scene, coord.x, coord.y, 'alpha_rex');
+        this.scene.dinoGroup.add(boss);
+        this.alphaBoss = boss;
+        return boss;
+    }
+
+    onBossDefeated() {
+        const now = this.scene.time ? this.scene.time.now : Date.now();
+        this.alphaRespawnTime = now + 300000;
+        this.alphaBoss = null;
     }
 
     getSafeCoord(minDist) {
