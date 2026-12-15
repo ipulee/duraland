@@ -4,3 +4,6 @@ dist/
 *.log
 .env
 dev_server.py
+
+__pycache__/
+*.py[cod]
