@@ -53,41 +53,25 @@ export class WorldScene extends Phaser.Scene {
             this.dangerLevel = this.islandConfig ? this.islandConfig.dangerLevel : 1;
             this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
         
-            // Native camera background color (zero fillrate overhead)
-            this.cameras.main.setBackgroundColor('#161a23');
-            
-            // ISOMETRIC GROUND BACKGROUND (Viewport-only TileSprite)
-            // Generate isometric grass pattern texture if not exists
-            if (!this.textures.exists('ground_iso')) {
-                const graphics = this.make.graphics({ x: 0, y: 0, add: false });
-                // Base dark natural grass
-                graphics.fillStyle(0x263222, 1);
-                graphics.fillRect(0, 0, 160, 80);
-                // Thin isometric diamond grid lines
-                graphics.lineStyle(1, 0x33442d, 0.7);
-                graphics.beginPath();
-                graphics.moveTo(80, 0);
-                graphics.lineTo(160, 40);
-                graphics.lineTo(80, 80);
-                graphics.lineTo(0, 40);
-                graphics.closePath();
-                graphics.strokePath();
-                // Random organic grass/pebble dots
-                graphics.fillStyle(0x2e4a2a, 0.6);
-                for (let i = 0; i < 30; i++) {
-                    const rx = Phaser.Math.Between(0, 159);
-                    const ry = Phaser.Math.Between(0, 79);
-                    graphics.fillCircle(rx, ry, Phaser.Math.Between(1, 2));
-                }
-                graphics.generateTexture('ground_iso', 160, 80);
-                graphics.destroy();
+            // Tentukan warna latar & tekstur lantai berdasarkan bioma pulau
+            let groundTexture = 'ground_tropical';
+            let bgColor = '#0b1a14';
+            if (this.currentIslandId === 'arid') {
+                groundTexture = 'ground_arid';
+                bgColor = '#1c140c';
+            } else if (this.currentIslandId === 'volcanic') {
+                groundTexture = 'ground_volcanic';
+                bgColor = '#0f0c16';
             }
             
-            // Single viewport-sized TileSprite (960x540) fixed to camera dengan tint bioma pulau
-            this.groundBg = this.add.tileSprite(480, 270, 960, 540, 'ground_iso')
+            // Native camera background color (zero fillrate overhead)
+            this.cameras.main.setBackgroundColor(bgColor);
+            
+            // ISOMETRIC GROUND BACKGROUND (Viewport-only TileSprite)
+            // Tekstur sudah di-bake terpusat di BootScene, gunakan langsung
+            this.groundBg = this.add.tileSprite(480, 270, 960, 540, groundTexture)
                 .setScrollFactor(0)
-                .setDepth(-100)
-                .setTint(this.islandConfig ? this.islandConfig.groundTint : 0xffffff);
+                .setDepth(-100);
             
             // Create player (di dekat dermaga jika baru berlayar, atau tengah peta)
             const spawnY = this.fromTravel ? 220 : this.worldHeight / 2;

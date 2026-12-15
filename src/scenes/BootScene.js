@@ -30,15 +30,97 @@ export class BootScene extends Phaser.Scene {
             g.destroy();
         };
 
-        // 1. Lantai Isometrik
-        createTex('ground_iso', 160, 80, (g) => {
-            g.fillStyle(0x263222, 1);
+        // 1a. Lantai Isometrik - Tropical (Hijau Hutan Lebat)
+        createTex('ground_tropical', 160, 80, (g) => {
+            g.fillStyle(0x2a4d2e, 1);
             g.fillRect(0, 0, 160, 80);
-            g.lineStyle(1, 0x33442d, 0.7);
+            g.lineStyle(1, 0x3b6b41, 0.45);
             g.beginPath();
             g.moveTo(80, 0); g.lineTo(160, 40); g.lineTo(80, 80); g.lineTo(0, 40);
             g.closePath(); g.strokePath();
+            // Detail alami: rumput segar & bunga semanggi
+            g.fillStyle(0x4ade80, 0.7);
+            for (let i = 0; i < 18; i++) {
+                const rx = Phaser.Math.Between(4, 156);
+                const ry = Phaser.Math.Between(4, 76);
+                g.fillCircle(rx, ry, Phaser.Math.Between(1, 2));
+            }
+            g.fillStyle(0xfef08a, 0.8);
+            for (let i = 0; i < 6; i++) {
+                const rx = Phaser.Math.Between(8, 152);
+                const ry = Phaser.Math.Between(8, 72);
+                g.fillCircle(rx, ry, 1);
+            }
         });
+
+        // 1b. Lantai Isometrik - Arid (Tanah Liat Sabana)
+        createTex('ground_arid', 160, 80, (g) => {
+            g.fillStyle(0x78562d, 1);
+            g.fillRect(0, 0, 160, 80);
+            g.lineStyle(1, 0x8c6738, 0.45);
+            g.beginPath();
+            g.moveTo(80, 0); g.lineTo(160, 40); g.lineTo(80, 80); g.lineTo(0, 40);
+            g.closePath(); g.strokePath();
+            // Detail alami: jerami kering, kerikil, retakan
+            g.fillStyle(0xd97706, 0.6);
+            for (let i = 0; i < 14; i++) {
+                const rx = Phaser.Math.Between(4, 156);
+                const ry = Phaser.Math.Between(4, 76);
+                g.fillRect(rx, ry, Phaser.Math.Between(2, 4), 1);
+            }
+            g.fillStyle(0xb45309, 0.7);
+            for (let i = 0; i < 10; i++) {
+                const rx = Phaser.Math.Between(4, 156);
+                const ry = Phaser.Math.Between(4, 76);
+                g.fillCircle(rx, ry, 1);
+            }
+            g.lineStyle(0.5, 0x5c3a1a, 0.5);
+            for (let i = 0; i < 5; i++) {
+                const rx = Phaser.Math.Between(10, 150);
+                const ry = Phaser.Math.Between(10, 70);
+                g.beginPath();
+                g.moveTo(rx, ry);
+                g.lineTo(rx + Phaser.Math.Between(-8, 8), ry + Phaser.Math.Between(-4, 4));
+                g.strokePath();
+            }
+        });
+
+        // 1c. Lantai Isometrik - Volcanic (Batu Basal / Abu Hitam)
+        createTex('ground_volcanic', 160, 80, (g) => {
+            g.fillStyle(0x1e1e24, 1);
+            g.fillRect(0, 0, 160, 80);
+            g.lineStyle(1, 0x352a42, 0.5);
+            g.beginPath();
+            g.moveTo(80, 0); g.lineTo(160, 40); g.lineTo(80, 80); g.lineTo(0, 40);
+            g.closePath(); g.strokePath();
+            // Detail alami: bara api, abu kristal, retakan magma
+            g.fillStyle(0xf97316, 0.5);
+            for (let i = 0; i < 12; i++) {
+                const rx = Phaser.Math.Between(4, 156);
+                const ry = Phaser.Math.Between(4, 76);
+                g.fillCircle(rx, ry, Phaser.Math.Between(1, 2));
+            }
+            g.fillStyle(0xc084fc, 0.4);
+            for (let i = 0; i < 8; i++) {
+                const rx = Phaser.Math.Between(4, 156);
+                const ry = Phaser.Math.Between(4, 76);
+                g.fillCircle(rx, ry, 1);
+            }
+            g.lineStyle(0.8, 0x7c2d12, 0.6);
+            for (let i = 0; i < 6; i++) {
+                const rx = Phaser.Math.Between(10, 150);
+                const ry = Phaser.Math.Between(10, 70);
+                g.beginPath();
+                g.moveTo(rx, ry);
+                g.lineTo(rx + Phaser.Math.Between(-12, 12), ry + Phaser.Math.Between(-6, 6));
+                g.strokePath();
+            }
+        });
+
+        // Alias kompatibilitas mundur
+        if (!this.textures.exists('ground_iso')) {
+            this.textures.addAlias('ground_iso', 'ground_tropical');
+        }
 
         // 2. Player Survivor 2.5D
         createTex('player_25d', 40, 56, (g) => {
@@ -50,20 +132,33 @@ export class BootScene extends Phaser.Scene {
             g.fillStyle(0x2c3e50, 1); g.fillCircle(20, 9, 6.5); // topi/rambut
         });
 
-        // 3. Pohon 2.5D
+        // 3. Pohon 2.5D (Diperindah)
         createTex('tree_25d', 64, 88, (g) => {
-            g.fillStyle(0x000000, 0.35); g.fillEllipse(32, 80, 38, 14);
+            // Bayangan tanah lembut
+            g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 82, 36, 12);
+            // Batang kayu bertekstur vertikal
             g.fillStyle(0x563820, 1); g.fillRect(26, 44, 12, 38);
-            g.fillStyle(0x196f3d, 1); g.fillCircle(32, 38, 24);
-            g.fillStyle(0x229954, 1); g.fillCircle(32, 28, 20);
-            g.fillStyle(0x2ecc71, 1); g.fillCircle(30, 22, 14);
+            g.fillStyle(0x6e4726, 1);
+            for (let i = 0; i < 3; i++) {
+                g.fillRect(27 + i * 4, 44, 2, 38);
+            }
+            // Kanopi 3 lapis dengan pencahayaan 2.5D
+            g.fillStyle(0x195f32, 1); g.fillCircle(32, 42, 26); // Lapis bayangan bawah
+            g.fillStyle(0x229954, 1); g.fillCircle(32, 34, 22); // Lapis tengah
+            g.fillStyle(0x38d976, 1); g.fillCircle(30, 26, 16); // Highlight cahaya atas
         });
 
-        // 4. Batu 2.5D
+        // 4. Batu 2.5D (Diperindah - Faset Geometris)
         createTex('rock_25d', 52, 44, (g) => {
-            g.fillStyle(0x000000, 0.35); g.fillEllipse(26, 38, 40, 14);
-            g.fillStyle(0x7f8c8d, 1); g.fillCircle(26, 24, 18);
-            g.fillStyle(0x95a5a6, 1); g.fillCircle(24, 20, 13);
+            // Bayangan tanah bulat
+            g.fillStyle(0x000000, 0.3); g.fillEllipse(26, 40, 38, 12);
+            // Badan batu 3 bidang faset
+            g.fillStyle(0x52606d, 1); // Faset bayangan (kiri-bawah)
+            g.fillTriangle(14, 34, 26, 18, 38, 34);
+            g.fillStyle(0x7f8c8d, 1); // Badan tengah
+            g.fillTriangle(18, 34, 26, 14, 34, 34);
+            g.fillStyle(0xa6b1b9, 1); // Sisi atas terang (highlight)
+            g.fillTriangle(20, 30, 26, 16, 32, 30);
         });
 
         // 5. Dinosaur Raptor 2.5D
