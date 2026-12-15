@@ -1,5 +1,6 @@
 import { CraftingSystem } from '../systems/CraftingSystem.js';
 import { ItemCatalog } from '../data/ItemCatalog.js';
+import { TierCatalog } from '../data/TierCatalog.js';
 
 export class CraftingUI {
     constructor(scene, inventory, player) {
@@ -193,11 +194,11 @@ export class CraftingUI {
         const isReady = CraftingSystem.validateSelection(activeRecipe.id, this.inventory, this.allocations);
         const hasAny = Object.values(this.allocations).some(v => v > 0);
         const previewQ = hasAny ? CraftingSystem.calculatePreviewQuality(this.inventory, this.allocations) : 0;
-        const qColor = previewQ > 70 ? '#2ecc71' : (previewQ > 30 ? '#f1c40f' : '#bdc3c7');
+        const tierData = TierCatalog.getTier(previewQ);
 
         const qText = scene.add.text(rightCx - 210, cy - 12,
-            hasAny ? `Estimasi Kualitas: Q:${previewQ}/100` : 'Pilih bahan di bawah',
-            { fontSize: '14px', fontStyle: 'bold', fill: hasAny ? qColor : '#95a5a6' }
+            hasAny ? `Hasil: ${tierData.name} (${tierData.badge})` : 'Pilih bahan di bawah',
+            { fontSize: '14px', fontStyle: 'bold', fill: hasAny ? tierData.hex : '#95a5a6' }
         ).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
 
         const resetBtn = scene.add.rectangle(rightCx + 62, cy - 12, 86, 38, 0x7f8c8d)
@@ -271,8 +272,7 @@ export class CraftingUI {
 
                 const used = this.allocations[entry.idx] || 0;
                 const rem = entry.slot.count - used;
-                const q = entry.slot.quality || 1;
-                const qClr = q > 70 ? '#2ecc71' : (q > 30 ? '#f1c40f' : '#bdc3c7');
+                const tierInfo = TierCatalog.getTier(entry.slot.quality || 1);
 
                 const sBg = scene.add.rectangle(sx, sy, pSize, pSize, rem > 0 ? 0x222f3e : 0x1a1f29, rem > 0 ? 0.95 : 0.45)
                     .setStrokeStyle(1.5, used > 0 ? 0xf1c40f : 0x3b4d63)
@@ -281,8 +281,8 @@ export class CraftingUI {
 
                 this.renderIcon(sx, sy, entry.slot.id, 1.4);
 
-                const qBadge = scene.add.text(sx - 27, sy - 27, `Q${q}`, {
-                    fontSize: '11px', fontStyle: 'bold', fill: qClr, stroke: '#000', strokeThickness: 2
+                const qBadge = scene.add.text(sx - 27, sy - 27, tierInfo.badge, {
+                    fontSize: '11px', fontStyle: 'bold', fill: tierInfo.hex, stroke: '#000', strokeThickness: 2
                 }).setOrigin(0, 0).setScrollFactor(0).setDepth(2004);
 
                 const cBadge = scene.add.text(sx + 27, sy + 27, `${rem}`, {

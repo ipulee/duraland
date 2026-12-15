@@ -241,18 +241,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
 
     refreshGear() {
-        const wq = this.equippedWeaponQuality || 1;
-        const aq = this.equippedArmorQuality || 1;
+        const wq = Math.max(1, Math.min(5, this.equippedWeaponQuality || 1));
+        const aq = Math.max(1, Math.min(5, this.equippedArmorQuality || 1));
 
-        // Reset stat dasar & hitung bonus dinamis berdasarkan kualitas (1-100)
+        // Reset stat dasar & hitung bonus dinamis berdasarkan Tier (1-5)
         this.harvestPower = 1;
         this.attackDamage = 5;
-        this.defense = this.equippedArmor ? (3 + Math.round(aq * 0.07)) : 0;
+        this.defense = this.equippedArmor ? (2 + aq * 2) : 0; // Tier 1 = 4, Tier 5 = 12
 
         if (this.equippedWeapon === 'stone_spear') {
-            this.attackDamage = 12 + Math.round(wq * 0.08);
+            this.attackDamage = 10 + wq * 3; // Tier 1 = 13, Tier 5 = 25
         } else if (this.equippedWeapon === 'stone_axe') {
-            this.harvestPower = Number((1.3 + wq * 0.007).toFixed(2));
+            this.harvestPower = Number((1.1 + wq * 0.25).toFixed(2)); // Tier 1 = 1.35x, Tier 5 = 2.35x
         }
 
         // Terapkan tint ke player dan weaponSprite secara konsisten
