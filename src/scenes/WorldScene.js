@@ -117,7 +117,7 @@ export class WorldScene extends Phaser.Scene {
             const saved = SaveSystem.load();
 
             // 2. Initialize inventory system
-            this.inventory = new Inventory(10);
+            this.inventory = new Inventory(20);
             this.poolManager = new PoolManager(this);
 
             // 3. Initialize HUD

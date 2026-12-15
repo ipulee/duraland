@@ -1,7 +1,7 @@
 import { ItemCatalog } from '../data/ItemCatalog.js';
 
 export class Inventory extends EventTarget {
-    constructor(maxSlots = 10) {
+    constructor(maxSlots = 20) {
         super();
         this.maxSlots = maxSlots;
         this.maxStack = 50;
