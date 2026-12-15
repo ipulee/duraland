@@ -6,6 +6,7 @@ import { ResourceNode } from '../entities/ResourceNode.js';
 import { Inventory } from '../systems/Inventory.js';
 import { InventoryHUD } from '../ui/InventoryHUD.js';
 import { HealthBar } from '../ui/HealthBar.js';
+import { BossBar } from '../ui/BossBar.js';
 import LootItem from '../entities/LootItem.js';
 import { CraftingUI } from '../ui/CraftingUI.js';
 import { CraftingSystem } from '../systems/CraftingSystem.js';
@@ -109,6 +110,7 @@ export class WorldScene extends Phaser.Scene {
             
             // 4. Initialize Health Bar, Info Pulau, & TimeCycle
             this.healthBar = new HealthBar(this);
+            this.bossBar = new BossBar(this);
             this.islandLabel = this.add.text(48, 80,
                 `${this.islandConfig.name} (Lv.${this.islandConfig.dangerLevel} - ${this.islandConfig.season})`,
                 { fontSize: '11px', fontStyle: 'bold', fill: '#3498db', stroke: '#000000', strokeThickness: 2 }
@@ -578,6 +580,22 @@ export class WorldScene extends Phaser.Scene {
                 }
             }
 
+            const boss = this.spawningSystem && this.spawningSystem.alphaBoss;
+            if (boss && boss.active && !boss.isDead) {
+                const bossDist = Phaser.Math.Distance.Between(this.player.x, this.player.y, boss.x, boss.y);
+                if (bossDist <= 550) {
+                    if (!this.bossBar.isVisible) {
+                        this.bossBar.show('👑 ' + boss.bossName.toUpperCase(), boss.hp, boss.maxHp);
+                    } else {
+                        this.bossBar.update(boss.hp, boss.maxHp);
+                    }
+                } else if (bossDist > 550 && this.bossBar.isVisible) {
+                    this.bossBar.hide();
+                }
+            } else if (this.bossBar && this.bossBar.isVisible) {
+                this.bossBar.hide();
+            }
+
             // Target range update every 200ms
             if (time > this.lastTickTime + 200) {
                 this.lastTickTime = time;
@@ -655,6 +673,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.timeCycle && typeof this.timeCycle.destroy === 'function') this.timeCycle.destroy();
         if (this.hud && typeof this.hud.destroy === 'function') this.hud.destroy();
         if (this.healthBar && typeof this.healthBar.destroy === 'function') this.healthBar.destroy();
+        if (this.bossBar && typeof this.bossBar.destroy === 'function') this.bossBar.destroy();
         if (this.craftingUI && typeof this.craftingUI.destroy === 'function') this.craftingUI.destroy();
         else if (this.craftingUI && typeof this.craftingUI.closeModal === 'function') this.craftingUI.closeModal();
         if (this.inventoryModal && typeof this.inventoryModal.destroy === 'function') this.inventoryModal.destroy();
@@ -685,6 +704,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.timeCycle) this.timeCycle.destroy();
         if (this.hud) this.hud.destroy();
         if (this.healthBar) this.healthBar.destroy();
+        if (this.bossBar && typeof this.bossBar.destroy === 'function') this.bossBar.destroy();
         if (this.craftingUI) this.craftingUI.destroy();
         if (this.inventoryModal) this.inventoryModal.destroy();
         if (this.gameOverUI) this.gameOverUI.destroy();

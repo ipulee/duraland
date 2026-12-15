@@ -187,6 +187,16 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         this.dashSpeed = stats.dashSpeed || 0;
         this.meatDropCount = stats.meatDropCount;
         this.drops = stats.drops;
+        this.isBoss = Boolean(stats.isBoss);
+        this.bossName = stats.name || 'Alpha Dino';
+        this.baseScale = stats.scale || 1.0;
+        this.baseTint = stats.tint || null;
+        this.guaranteedTier = stats.guaranteedTier || null;
+        this.isEnraged = false;
+        this.setScale(this.baseScale);
+        if (this.baseTint !== null) {
+            this.setTint(this.baseTint);
+        }
         
         this.attackCooldown = 1200;
         this.lastAttackTime = -2000;
@@ -335,7 +345,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                 return;
             }
             this.aiState = 'CHASE';
-            this.setScale(1.1);
+            this.setScale(this.baseScale * 1.08);
             this.scene.physics.moveToObject(this, player, effectiveChaseSpeed);
             // Flip sprite based on velocity direction for 2.5D
             this.setFlipX(this.body.velocity.x < -5);
@@ -369,6 +379,9 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             
             // Create background indicator (outline) - depth 5
             this.aoeBg = this.scene.add.image(this.aoeTargetX, this.aoeTargetY, 'aoe_bg').setDepth(5);
+            if (this.isBoss && this.attackPattern === 'CIRCLE_BITE') {
+                this.aoeBg.setScale(1.25);
+            }
             
             // Create fill indicator (animates from small to full) - depth 6
             this.aoeFill = this.scene.add.image(this.aoeTargetX, this.aoeTargetY, 'aoe_fill').setDepth(6).setScale(0.05);
@@ -376,8 +389,8 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             // Animate fill expanding
             this.aoeTween = this.scene.tweens.add({
                 targets: this.aoeFill,
-                scaleX: 1,
-                scaleY: 1,
+                scaleX: this.isBoss ? 1.25 : 1,
+                scaleY: this.isBoss ? 1.25 : 1,
                 duration: this.chargeDuration - 50,
                 ease: 'Linear'
             });
@@ -416,11 +429,11 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         if (this.attackPattern === 'CIRCLE_BITE') {
             // Raptor: Circle AoE bite
             // Lunge/flash effect
-            this.setScale(1.3);
+            this.setScale(this.baseScale * 1.2);
             this.setAlpha(0.6);
             this.scene.time.delayedCall(120, () => {
                 if (this.active) {
-                    this.setScale(1.0);
+                    this.setScale(this.baseScale);
                     this.setAlpha(1);
                 }
             });
@@ -428,12 +441,13 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             // Check if player is still in the AoE zone
             const hitDist = Phaser.Math.Distance.Between(player.x, player.y, this.aoeTargetX, this.aoeTargetY);
             
-            if (hitDist <= this.aoeRadius) {
+            const hitRadius = this.isBoss ? this.aoeRadius * 1.25 : this.aoeRadius;
+            if (hitDist <= hitRadius) {
                 // Player hit!
                 if (typeof player.takeDamage === 'function') {
                     player.takeDamage(this.attackDamage);
                     if (this.scene.cameras && this.scene.cameras.main) {
-                        this.scene.cameras.main.shake(120, 0.005);
+                        this.scene.cameras.main.shake(this.isBoss ? 200 : 120, this.isBoss ? 0.009 : 0.005);
                     }
                 }
                 if (this.scene.healthBar) {
@@ -524,12 +538,21 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             this.setFlipX(this.wanderVx < -5);
         }
         
-        this.setScale(1.0);
+        this.setScale(this.baseScale);
     }
     
     takeDamage(damage) {
         if (this.isDead) return;
         this.hp -= damage;
+
+        if (this.isBoss && !this.isEnraged && this.hp > 0 && this.hp <= this.maxHp * 0.5) {
+            this.isEnraged = true;
+            this.chaseSpeed = Math.round(this.chaseSpeed * 1.25);
+            this.chargeDuration = Math.round(this.chargeDuration * 0.78);
+            this.setTint(0xff1111);
+            this.scene.cameras?.main?.shake(200, 0.008);
+            this.scene.showFloatingText?.(this.x, this.y - 45, '🔥 ALPHA MURKA!', '#ff4757');
+        }
         
         // Flash alpha for Canvas2D
         this.setAlpha(0.3);
@@ -567,6 +590,11 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
+        if (this.isBoss && currentScene.bossBar) currentScene.bossBar.hide();
+        if (this.isBoss && currentScene.spawningSystem && typeof currentScene.spawningSystem.onBossDefeated === 'function') {
+            currentScene.spawningSystem.onBossDefeated();
+        }
+
         currentScene.tweens.add({
             targets: this,
             scaleY: 0.15,
@@ -578,11 +606,20 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                 if (currentScene && currentScene.lootGroup) {
                     dropsToSpawn.forEach(dropInfo => {
                         const count = dropInfo.count || 1;
-                        const level = currentScene.dangerLevel || 1;
-                        const dropRoll = TierCatalog.rollHarvestTier(level);
-                        const quality = dropRoll.tier;
-                        if (dropRoll.isJackpot) {
+                        let quality;
+                        if (this.isBoss && this.guaranteedTier) {
+                            const isJackpot = Math.random() < 0.01;
+                            quality = isJackpot ? 5 : this.guaranteedTier;
                             if (currentScene.showFloatingText) {
+                                const text = isJackpot ? '✨ FLAWLESS! T5' : '👑 BOSS KALAH!';
+                                const color = isJackpot ? '#f1c40f' : '#9b59b6';
+                                currentScene.showFloatingText(deathX, deathY - 30, text, color);
+                            }
+                        } else {
+                            const level = currentScene.dangerLevel || 1;
+                            const dropRoll = TierCatalog.rollHarvestTier(level);
+                            quality = dropRoll.tier;
+                            if (dropRoll.isJackpot && currentScene.showFloatingText) {
                                 currentScene.showFloatingText(deathX, deathY - 30, '✨ FLAWLESS! ' + dropRoll.tierData.badge, '#f1c40f');
                             }
                         }
