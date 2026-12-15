@@ -1,4 +1,5 @@
 import ItemCatalog from '../data/ItemCatalog.js';
+import { TierCatalog } from '../data/TierCatalog.js';
 
 export class InventoryModal {
     constructor(scene, inventory, player) {
@@ -211,16 +212,17 @@ export class InventoryModal {
         const rightCx = cx + 130;
         const slots = this.inventory.getSlots();
         const cols = 5;
-        const slotSize = 66;
-        const spacing = 76;
-        const gridStartX = rightCx - ((cols - 1) * spacing) / 2;
-        const gridStartY = cy - 118;
+        const slotSize = 48;
+        const spacingX = 56;
+        const spacingY = 54;
+        const gridStartX = rightCx - ((cols - 1) * spacingX) / 2;
+        const gridStartY = cy - 168;
 
         slots.forEach((item, index) => {
             const col = index % cols;
             const row = Math.floor(index / cols);
-            const sx = gridStartX + col * spacing;
-            const sy = gridStartY + row * spacing;
+            const sx = gridStartX + col * spacingX;
+            const sy = gridStartY + row * spacingY;
             const isSelected = index === this.selectedSlotIndex;
 
             const slotBg = scene.add.rectangle(sx, sy, slotSize, slotSize, item ? 0x222f3e : 0x161d29, 0.95)
@@ -229,10 +231,17 @@ export class InventoryModal {
             this.modalElements.push(slotBg);
 
             if (item) {
-                this.renderItemIcon(sx, sy, item.id, 1.75);
+                this.renderItemIcon(sx, sy, item.id, 1.35);
+                const tierData = TierCatalog.getTier(item.quality || 1);
+                const tierBadge = scene.add.text(sx - 20, sy - 20, tierData.badge, {
+                    fontSize: '10px', fontStyle: 'bold', fill: tierData.hex,
+                    stroke: '#000000', strokeThickness: 2
+                }).setOrigin(0, 0).setScrollFactor(0).setDepth(2004);
+                this.modalElements.push(tierBadge);
+
                 if (item.count > 1) {
-                    const countTxt = scene.add.text(sx + 28, sy + 28, item.count.toString(), {
-                        fontSize: '16px', fill: '#f1c40f', fontStyle: 'bold',
+                    const countTxt = scene.add.text(sx + 20, sy + 20, item.count.toString(), {
+                        fontSize: '13px', fill: '#f1c40f', fontStyle: 'bold',
                         stroke: '#000000', strokeThickness: 3
                     }).setOrigin(1, 1).setScrollFactor(0).setDepth(2004);
                     this.modalElements.push(countTxt);
@@ -246,8 +255,8 @@ export class InventoryModal {
             });
         });
 
-        const inspY = cy + 100;
-        const inspBox = scene.add.rectangle(rightCx, inspY, 446, 175, 0x161d29, 0.95)
+        const inspY = cy + 118;
+        const inspBox = scene.add.rectangle(rightCx, inspY, 446, 155, 0x161d29, 0.95)
             .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
         this.modalElements.push(inspBox);
 
@@ -258,42 +267,41 @@ export class InventoryModal {
             }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
             this.modalElements.push(hint);
         } else {
-            const q = selectedItem.quality || 1;
-            const qColor = q > 70 ? '#2ecc71' : (q > 30 ? '#f1c40f' : '#bdc3c7');
+            const tierData = TierCatalog.getTier(selectedItem.quality || 1);
             const desc = ItemCatalog.getDescription(selectedItem.id);
 
-            const nameTxt = scene.add.text(rightCx - 208, inspY - 64, `${selectedItem.name} (x${selectedItem.count})`, {
+            const nameTxt = scene.add.text(rightCx - 208, inspY - 54, `${selectedItem.name} (x${selectedItem.count})`, {
                 fontSize: '19px', fontStyle: 'bold', fill: '#ffffff'
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
 
-            const qTxt = scene.add.text(rightCx + 208, inspY - 64, `Kualitas: ${q}/100`, {
-                fontSize: '15px', fontStyle: 'bold', fill: qColor
+            const qTxt = scene.add.text(rightCx + 208, inspY - 54, `${tierData.name} (${tierData.badge})`, {
+                fontSize: '15px', fontStyle: 'bold', fill: tierData.hex
             }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(2002);
 
-            const descTxt = scene.add.text(rightCx - 208, inspY - 20, desc, {
+            const descTxt = scene.add.text(rightCx - 208, inspY - 18, desc, {
                 fontSize: '14px', fill: '#cfd8dc', wordWrap: { width: 416 }, lineSpacing: 4
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
             this.modalElements.push(nameTxt, qTxt, descTxt);
 
             const isUsable = ['meat', 'cooked_meat', 'bandage'].includes(selectedItem.id);
             const isEquipable = ['stone_axe', 'stone_spear', 'leather_armor'].includes(selectedItem.id);
-            const btnY = inspY + 46;
+            const btnY = inspY + 44;
 
             if (isUsable || isEquipable) {
-                this.createActionBtn(rightCx - 140, btnY, 128, 38, 0x27ae60, isUsable ? 'GUNAKAN' : 'PASANG', () => {
+                this.createActionBtn(rightCx - 140, btnY, 128, 34, 0x27ae60, isUsable ? 'GUNAKAN' : 'PASANG', () => {
                     this.handleItemAction(selectedItem);
                 });
-                this.createActionBtn(rightCx, btnY, 128, 38, 0xd35400, 'BUANG 1', () => {
+                this.createActionBtn(rightCx, btnY, 128, 34, 0xd35400, 'BUANG 1', () => {
                     this.handleDropItem(selectedItem, 1);
                 });
-                this.createActionBtn(rightCx + 140, btnY, 128, 38, 0xc0392b, 'SEMUA', () => {
+                this.createActionBtn(rightCx + 140, btnY, 128, 34, 0xc0392b, 'SEMUA', () => {
                     this.handleDropItem(selectedItem, selectedItem.count);
                 });
             } else {
-                this.createActionBtn(rightCx - 75, btnY, 138, 38, 0xd35400, 'BUANG 1', () => {
+                this.createActionBtn(rightCx - 75, btnY, 138, 34, 0xd35400, 'BUANG 1', () => {
                     this.handleDropItem(selectedItem, 1);
                 });
-                this.createActionBtn(rightCx + 75, btnY, 138, 38, 0xc0392b, 'BUANG SEMUA', () => {
+                this.createActionBtn(rightCx + 75, btnY, 138, 34, 0xc0392b, 'BUANG SEMUA', () => {
                     this.handleDropItem(selectedItem, selectedItem.count);
                 });
             }
