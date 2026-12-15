@@ -30,7 +30,7 @@ export class InteractionSystem {
         let nearestDistance = Infinity;
         
         this.scene.dinoGroup.getChildren().forEach(dino => {
-            if (!dino.active) return;
+            if (!dino.active || dino.isDead) return;
             const distance = Phaser.Math.Distance.Between(
                 this.scene.player.x, this.scene.player.y,
                 dino.x, dino.y
@@ -144,6 +144,14 @@ export class InteractionSystem {
                         }
                         return;
                     } else if (item.id === 'dismantle') {
+                        const inv = this.scene.inventory;
+                        const canStackStone = inv.slots.some(slot => slot && slot.id === 'stone' && (slot.quality || 1) === 1 && slot.count < (slot.maxStack || inv.maxStack));
+                        const canStackLog = inv.slots.some(slot => slot && slot.id === 'log' && (slot.quality || 1) === 1 && slot.count < (slot.maxStack || inv.maxStack));
+                        const neededSlots = (canStackStone ? 0 : 1) + (canStackLog ? 0 : 1);
+                        if (inv.getEmptySlotCount() < neededSlots) {
+                            this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
+                            return;
+                        }
                         this.scene.inventory.addItem('stone', 'Batu', 1, 1);
                         this.scene.inventory.addItem('log', 'Batang', 1, 1);
                         targetNode.isDepleted = true;

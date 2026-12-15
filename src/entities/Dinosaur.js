@@ -209,10 +209,11 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         this.dashAngle = 0;
         this.hasHitDuringDash = false;
         this.aggroText = null;
+        this.isDead = false;
     }
     
     updateAI(player) {
-        if (!this.active || !this.body) return;
+        if (!this.active || !this.body || this.isDead) return;
         if (!player || !player.active || player.isDead) {
             this.cleanupAoE();
             this.aiState = 'WANDER';
@@ -526,6 +527,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
     }
     
     takeDamage(damage) {
+        if (this.isDead) return;
         this.hp -= damage;
         
         // Flash alpha for Canvas2D
@@ -548,6 +550,8 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
     }
     
     die() {
+        if (this.isDead) return;
+        this.isDead = true;
         this.cleanupAoE();
         this.setVelocity(0, 0);
         if (this.body) this.body.enable = false; // Matikan fisik agar tidak menabrak player saat sekarat
@@ -573,6 +577,10 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                 if (currentScene && currentScene.lootGroup) {
                     dropsToSpawn.forEach(dropInfo => {
                         const count = dropInfo.count || 1;
+                        const level = currentScene.dangerLevel || 1;
+                        const minQ = (level - 1) * 30 + 1;
+                        const maxQ = (level * 30) + (level === 3 ? 10 : 0);
+                        const quality = Phaser.Math.Between(minQ, Math.min(100, maxQ));
                         for (let i = 0; i < count; i++) {
                             const ox = (Math.random() - 0.5) * 20;
                             const oy = (Math.random() - 0.5) * 20;
@@ -580,7 +588,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                                 currentScene,
                                 deathX + ox,
                                 deathY + oy,
-                                { id: dropInfo.id, name: dropInfo.name }
+                                { id: dropInfo.id, name: dropInfo.name, quality }
                             );
                             currentScene.lootGroup.add(loot);
                         }
