@@ -67,3 +67,5 @@ export class TierCatalog {
         return this.getTier(tierNum).hex;
     }
 }
+
+export default TierCatalog;

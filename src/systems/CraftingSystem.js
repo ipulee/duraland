@@ -1,4 +1,5 @@
 import RecipeCatalog from '../data/RecipeCatalog.js';
+import TierCatalog from '../data/TierCatalog.js';
 export class CraftingSystem {
     static RECIPES = RecipeCatalog.getCraftingRecipes();
 
@@ -82,18 +83,16 @@ export class CraftingSystem {
 
     static calculatePreviewQuality(inventory, allocations) {
         if (!allocations) return 1;
-        let totalQ = 0;
-        let totalCount = 0;
-
+        const tiers = [];
         for (const [idxStr, used] of Object.entries(allocations)) {
             if (used <= 0) continue;
             const slot = inventory.slots[Number(idxStr)];
             if (slot) {
-                totalQ += (slot.quality || 1) * used;
-                totalCount += used;
+                const q = slot.quality || 1;
+                for (let k = 0; k < used; k++) tiers.push(q);
             }
         }
-        return totalCount > 0 ? Math.round(totalQ / totalCount) : 1;
+        return TierCatalog.calculateCraftedTier(tiers);
     }
 
     static hasSpaceAfterConsumption(recipe, inventory, allocations, inheritedQuality) {

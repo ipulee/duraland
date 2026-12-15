@@ -1,5 +1,6 @@
 import LootItem from './LootItem.js';
 import WorldCatalog from '../data/WorldCatalog.js';
+import TierCatalog from '../data/TierCatalog.js';
 
 export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, type) {
@@ -116,12 +117,14 @@ export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
 
                 // Generate Quality based on island danger level (1-3)
                 const level = this.scene.dangerLevel || 1;
-                const minQ = (level - 1) * 30 + 1;
-                const maxQ = (level * 30) + (level === 3 ? 10 : 0);
-                const quality = Phaser.Math.Between(minQ, Math.min(100, maxQ));
+                const harvestRoll = TierCatalog.rollHarvestTier(level);
+                this.lastQuality = harvestRoll.tier;
 
-                // Store temporary quality on node for InteractionSystem to pick up
-                this.lastQuality = quality;
+                if (harvestRoll.isJackpot) {
+                    if (this.scene.showFloatingText) {
+                        this.scene.showFloatingText(this.x, this.y - 35, '✨ FLAWLESS! ' + harvestRoll.tierData.badge, '#f1c40f');
+                    }
+                }
 
                 this.scene.tweens.add({
                     targets: this,
