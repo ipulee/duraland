@@ -78,13 +78,10 @@ export class StashModal {
             });
         }
 
-        const closeBtn = this.scene.add.text(cardX + cardW - 24, cardY + 20, '✕', {
-            fontFamily: 'monospace',
-            fontSize: '20px',
-            color: '#f5f6fa'
-        }).setInteractive({ useHandCursor: true }).setDepth(3102).setScrollFactor(0);
+        const closeBtn = this.scene.add.rectangle(cardX + cardW - 26, cardY + 24, 36, 32, 0xc0392b, 0.9).setScrollFactor(0).setDepth(3102).setInteractive({ useHandCursor: true });
+        const closeTxt = this.scene.add.text(cardX + cardW - 26, cardY + 24, '✕', { fontSize: '20px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5).setScrollFactor(0).setDepth(3103);
         closeBtn.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); this.closeModal(); });
-        this.modalElements.push(closeBtn);
+        this.modalElements.push(closeBtn, closeTxt);
 
         const renderSlotGrid = (inventory, startX, startY, onSlotTap, titleLabel) => {
             const label = this.scene.add.text(startX, startY - 24, titleLabel, {
@@ -109,7 +106,6 @@ export class StashModal {
                     .setInteractive({ useHandCursor: true })
                     .setDepth(3102)
                     .setScrollFactor(0);
-                slotBg.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
                 this.modalElements.push(slotBg);
 
                 const slot = inventory.slots[i];
@@ -144,7 +140,7 @@ export class StashModal {
                 }
 
                 const indexCopy = i;
-                slotBg.on('pointerdown', () => onSlotTap(indexCopy));
+                slotBg.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); onSlotTap(indexCopy); });
             }
         };
 
@@ -176,7 +172,6 @@ export class StashModal {
             .setInteractive({ useHandCursor: true })
             .setDepth(3102)
             .setScrollFactor(0);
-        takeAllBtn.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
         this.modalElements.push(takeAllBtn);
 
         const takeAllText = this.scene.add.text(leftX + gridW / 2, gridY + 2 * 66 + 10, 'AMBIL SEMUA', {

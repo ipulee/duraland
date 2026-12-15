@@ -555,12 +555,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         } else {
             // Gerakkan player mendekati node
             this.scene.physics.moveToObject(this, this.autoApproachTarget, 200);
+            if (Math.abs(this.autoApproachTarget.x - this.x) > 4) { this.setFlipX(this.autoApproachTarget.x < this.x); }
             
             // Update posisi ikon-ikon mengikuti player agar tidak tertinggal (adjusted for 56px height)
             const yPos = this.y - 78;
+            const totalIcons = this.queueIcons.length / 2;
+            const startX = this.x - (totalIcons - 1) * 22 / 2;
             for (let i = 0; i < this.queueIcons.length; i += 2) {
                 if (this.queueIcons[i] && this.queueIcons[i].setPosition) {
-                    const iconX = this.x - (this.queueIcons.length / 2 - 1) * 22 + (i / 2) * 22;
+                    const iconX = startX + (i / 2) * 22;
                     this.queueIcons[i].setPosition(iconX, yPos);
                     if (this.queueIcons[i + 1] && this.queueIcons[i + 1].setPosition) {
                         this.queueIcons[i + 1].setPosition(iconX, yPos);
