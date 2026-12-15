@@ -319,6 +319,10 @@ export class CraftingUI {
         this.allocations = {};
         this.modalElements.forEach(el => el && el.destroy());
         this.modalElements = [];
+        if (this.toggleButton) this.toggleButton.setVisible(true);
+        if (this.toggleButtonText) this.toggleButtonText.setVisible(true);
+        if (this.scene.inventoryModal?.bagButton) this.scene.inventoryModal.bagButton.setVisible(true);
+        if (this.scene.inventoryModal?.bagButtonText) this.scene.inventoryModal.bagButtonText.setVisible(true);
 
         if (this.scene.joystick) {
             this.scene.joystick.setEnabled(true);

@@ -183,11 +183,13 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         this.chargeDuration = stats.chargeDuration;
         this.recoveryDuration = stats.recoveryDuration;
         this.attackPattern = stats.attackPattern;
-        this.dashDuration = stats.dashDuration || 0;
-        this.dashSpeed = stats.dashSpeed || 0;
+        this.activeAttackPattern = stats.attackPattern;
+        this.bossAttackStep = 0;
+        this.isBoss = Boolean(stats.isBoss);
+        this.dashDuration = stats.dashDuration || (this.isBoss ? 420 : 0);
+        this.dashSpeed = stats.dashSpeed || (this.isBoss ? 460 : 0);
         this.meatDropCount = stats.meatDropCount;
         this.drops = stats.drops;
-        this.isBoss = Boolean(stats.isBoss);
         this.bossName = stats.name || 'Alpha Dino';
         this.baseScale = stats.scale || 1.0;
         this.baseTint = stats.tint || null;
@@ -316,8 +318,10 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
 
         const dist = Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y);
 
+        const currentAttackRange = this.isBoss && this.bossAttackStep === 1 ? 165 : this.attackRange;
+
         // Enter CHARGING state when player in attack range
-        if (dist <= this.attackRange) {
+        if (dist <= currentAttackRange) {
             this.startCharge(player);
             return;
         }
@@ -365,11 +369,19 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         this.aiState = 'CHARGING';
         this.setVelocity(0, 0);
         this.stateEndTime = this.scene.time.now + this.chargeDuration;
+
+        if (this.isBoss) {
+            const bossPatterns = ['CIRCLE_BITE', 'LINE_DASH', 'BOSS_ROAR'];
+            this.activeAttackPattern = bossPatterns[this.bossAttackStep];
+            this.bossAttackStep = (this.bossAttackStep + 1) % 3;
+        } else {
+            this.activeAttackPattern = this.attackPattern;
+        }
         
         // Cleanup any existing indicators
         this.cleanupAoE();
         
-        if (this.attackPattern === 'CIRCLE_BITE') {
+        if (this.activeAttackPattern === 'CIRCLE_BITE') {
             // Raptor: Circle AoE at player position
             this.aoeTargetX = player.x;
             this.aoeTargetY = player.y;
@@ -379,8 +391,8 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             
             // Create background indicator (outline) - depth 5
             this.aoeBg = this.scene.add.image(this.aoeTargetX, this.aoeTargetY, 'aoe_bg').setDepth(5);
-            if (this.isBoss && this.attackPattern === 'CIRCLE_BITE') {
-                this.aoeBg.setScale(1.25);
+            if (this.isBoss) {
+                this.aoeBg.setScale(1.35);
             }
             
             // Create fill indicator (animates from small to full) - depth 6
@@ -389,12 +401,12 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             // Animate fill expanding
             this.aoeTween = this.scene.tweens.add({
                 targets: this.aoeFill,
-                scaleX: this.isBoss ? 1.25 : 1,
-                scaleY: this.isBoss ? 1.25 : 1,
+                scaleX: this.isBoss ? 1.35 : 1,
+                scaleY: this.isBoss ? 1.35 : 1,
                 duration: this.chargeDuration - 50,
                 ease: 'Linear'
             });
-        } else if (this.attackPattern === 'LINE_DASH') {
+        } else if (this.activeAttackPattern === 'LINE_DASH') {
             // Triceratops: Linear dash from dino position toward player
             this.dashAngle = Phaser.Math.Angle.Between(this.x, this.y, player.x, player.y);
             
@@ -406,6 +418,9 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                 .setOrigin(0, 0.5)
                 .setRotation(this.dashAngle)
                 .setDepth(5);
+            if (this.isBoss) {
+                this.aoeBg.setScale(1.25, 1);
+            }
             
             this.aoeFill = this.scene.add.image(this.x, this.y, 'aoe_rect_fill')
                 .setOrigin(0, 0.5)
@@ -416,17 +431,29 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             // Animate fill expanding along X axis
             this.aoeTween = this.scene.tweens.add({
                 targets: this.aoeFill,
-                scaleX: 1,
+                scaleX: this.isBoss ? 1.25 : 1,
                 duration: this.chargeDuration - 50,
                 ease: 'Linear'
             });
+        } else if (this.activeAttackPattern === 'BOSS_ROAR') {
+            this.aoeBg = this.scene.add.image(this.x, this.y, 'aoe_bg').setDepth(5);
+            this.aoeBg.setScale(1.85);
+            this.aoeFill = this.scene.add.image(this.x, this.y, 'aoe_fill').setDepth(6).setScale(0.05);
+            this.aoeTween = this.scene.tweens.add({
+                targets: this.aoeFill,
+                scaleX: 1.85,
+                scaleY: 1.85,
+                duration: this.chargeDuration - 50,
+                ease: 'Linear'
+            });
+            this.scene.showFloatingText?.(this.x, this.y - 45, '🗣️ AUMAN PURBA!', '#f1c40f');
         }
     }
 
     executeAoEAttack(player) {
         this.cleanupAoE();
         
-        if (this.attackPattern === 'CIRCLE_BITE') {
+        if (this.activeAttackPattern === 'CIRCLE_BITE') {
             // Raptor: Circle AoE bite
             // Lunge/flash effect
             this.setScale(this.baseScale * 1.2);
@@ -441,7 +468,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             // Check if player is still in the AoE zone
             const hitDist = Phaser.Math.Distance.Between(player.x, player.y, this.aoeTargetX, this.aoeTargetY);
             
-            const hitRadius = this.isBoss ? this.aoeRadius * 1.25 : this.aoeRadius;
+            const hitRadius = this.isBoss ? this.aoeRadius * 1.35 : this.aoeRadius;
             if (hitDist <= hitRadius) {
                 // Player hit!
                 if (typeof player.takeDamage === 'function') {
@@ -466,12 +493,44 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             // Enter recovery state
             this.aiState = 'RECOVERY';
             this.stateEndTime = this.scene.time.now + this.recoveryDuration;
-        } else if (this.attackPattern === 'LINE_DASH') {
+        } else if (this.activeAttackPattern === 'LINE_DASH') {
             // Triceratops: Linear dash charge
             this.aiState = 'DASHING';
             this.hasHitDuringDash = false;
             this.stateEndTime = this.scene.time.now + this.dashDuration;
-            this.scene.physics.velocityFromRotation(this.dashAngle, this.dashSpeed, this.body.velocity);
+            const dashSpeed = this.isEnraged ? Math.round(this.dashSpeed * 1.15) : this.dashSpeed;
+            this.scene.physics.velocityFromRotation(this.dashAngle, dashSpeed, this.body.velocity);
+        } else if (this.activeAttackPattern === 'BOSS_ROAR') {
+            const roarRadius = this.aoeRadius * 1.85;
+            const roarDist = Phaser.Math.Distance.Between(player.x, player.y, this.x, this.y);
+
+            if (roarDist <= roarRadius) {
+                const roarDmg = Math.max(1, Math.round(this.attackDamage * 0.5));
+                if (typeof player.takeDamage === 'function') {
+                    player.takeDamage(roarDmg);
+                }
+                if (this.scene.healthBar) {
+                    this.scene.healthBar.setValue(player.hp, player.maxHp, player.hunger, player.maxHunger);
+                }
+                if (this.scene.cameras && this.scene.cameras.main) {
+                    this.scene.cameras.main.shake(240, 0.012);
+                }
+
+                const knockbackAngle = Phaser.Math.Angle.Between(this.x, this.y, player.x, player.y);
+                const worldBounds = this.scene.physics?.world?.bounds;
+                const worldWidth = worldBounds?.width || 2000;
+                const worldHeight = worldBounds?.height || 2000;
+                const targetX = Phaser.Math.Clamp(player.x + Math.cos(knockbackAngle) * 65, 40, worldWidth - 40);
+                const targetY = Phaser.Math.Clamp(player.y + Math.sin(knockbackAngle) * 65, 40, worldHeight - 40);
+                player.setPosition(targetX, targetY);
+                player.cancelGathering?.();
+                this.scene.showFloatingText?.(player.x, player.y - 15, '-' + roarDmg + ' TERPENTAL!', '#ff4444');
+            } else {
+                this.scene.showFloatingText?.(player.x, player.y - 15, 'DODGE!', '#3498db');
+            }
+
+            this.aiState = 'RECOVERY';
+            this.stateEndTime = this.scene.time.now + this.recoveryDuration;
         }
     }
 
