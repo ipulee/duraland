@@ -17,22 +17,22 @@ export class InventoryModal {
     createBagButton() {
         const { width } = this.scene.scale;
 
-        this.bagButton = this.scene.add.rectangle(width - 100, 40, 48, 48, 0x1e272e, 0.92)
-            .setStrokeStyle(2, 0xf1c40f)
+        this.bagButton = this.scene.add.rectangle(width - 100, 40, 48, 48, 0x0f172a, 0.95)
+            .setStrokeStyle(2, 0x334155)
             .setScrollFactor(0)
-            .setDepth(1500)
+            .setDepth(3500)
             .setInteractive({ useHandCursor: true });
 
         this.bagButtonText = this.scene.add.text(width - 100, 40, '🎒', {
             fontSize: '22px'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(1501);
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3501);
 
         this.bagButton.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
             this.toggleModal();
         });
-        this.bagButton.on('pointerover', () => this.bagButton.setFillStyle(0x2f3640, 0.95));
-        this.bagButton.on('pointerout', () => this.bagButton.setFillStyle(0x1e272e, 0.92));
+        this.bagButton.on('pointerover', () => this.bagButton.setFillStyle(0x1e293b, 0.95));
+        this.bagButton.on('pointerout', () => this.bagButton.setFillStyle(0x0f172a, 0.95));
 
         this.handleResize = (gameSize) => {
             if (this.bagButton && this.bagButton.active) {
@@ -47,12 +47,12 @@ export class InventoryModal {
         const texKey = ItemCatalog.getIconKey(itemId);
         if (texKey && this.scene.textures.exists(texKey)) {
             const img = this.scene.add.image(x, y, texKey)
-                .setScale(scale).setScrollFactor(0).setDepth(2003);
+                .setScale(scale).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(img);
         } else {
             const fallbackColor = itemId === 'leather_armor' ? 0xd35400 : 0x7f8c8d;
             const badge = this.scene.add.rectangle(x, y, 26, 26, fallbackColor)
-                .setStrokeStyle(1.5, 0xffffff).setScrollFactor(0).setDepth(2003);
+                .setStrokeStyle(1.5, 0xffffff).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(badge);
         }
     }
@@ -72,7 +72,7 @@ export class InventoryModal {
             s.add.rectangle(x + 7, y + 30, 10, 28, 0x1a252f)
         ];
         parts.forEach(p => {
-            p.setScrollFactor(0).setDepth(2002);
+            p.setScrollFactor(0).setDepth(3502);
             this.modalElements.push(p);
         });
     }
@@ -98,11 +98,11 @@ export class InventoryModal {
         const h = Math.min(460, height * 0.92);
 
         const blocker = scene.add.rectangle(cx, cy, width, height, 0x000000, 0.65)
-            .setScrollFactor(0).setDepth(1999).setInteractive();
+            .setScrollFactor(0).setDepth(3500).setInteractive();
         blocker.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
 
-        const outerCard = scene.add.rectangle(cx, cy, w, h, 0x11161f, 0.98)
-            .setStrokeStyle(2.5, 0xf1c40f).setScrollFactor(0).setDepth(2000).setInteractive();
+        const outerCard = scene.add.rectangle(cx, cy, w, h, 0x0f172a, 0.98)
+            .setStrokeStyle(2, 0x334155).setScrollFactor(0).setDepth(3501).setInteractive();
         outerCard.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
         outerCard.on('wheel', (pointer, deltaX, deltaY) => {
             if (deltaY === 0) return;
@@ -112,29 +112,31 @@ export class InventoryModal {
             this.openModal(this.selectedSlotIndex);
         });
 
-        const headerBg = scene.add.rectangle(cx, cy - h / 2 + 22, w - 4, 42, 0x18202c, 1)
-            .setScrollFactor(0).setDepth(2001);
-        const title = scene.add.text(cx - w / 2 + 20, cy - h / 2 + 22, 'INVENTARIS & EQUIPMENT', {
-            fontSize: '20px', fontFamily: 'Arial', fontStyle: 'bold', fill: '#f1c40f'
-        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+        const headerBg = scene.add.rectangle(cx, cy - h / 2 + 22, w - 4, 42, 0x1e293b, 1)
+            .setScrollFactor(0).setDepth(3502);
+        const title = scene.add.text(cx - w / 2 + 20, cy - h / 2 + 22, '🎒 INVENTARIS & PERLENGKAPAN', {
+            fontSize: '20px', fontFamily: 'system-ui, sans-serif', fontStyle: 'bold', fill: '#f8fafc'
+        }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
 
-        const closeBtn = scene.add.rectangle(cx + w / 2 - 24, cy - h / 2 + 22, 36, 32, 0xc0392b, 0.9)
-            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const closeBtn = scene.add.rectangle(cx + w / 2 - 24, cy - h / 2 + 22, 36, 32, 0xef4444, 0.95)
+            .setStrokeStyle(1, 0xffffff, 0.3).setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
         const closeTxt = scene.add.text(cx + w / 2 - 24, cy - h / 2 + 22, '✕', {
             fontSize: '22px', fontStyle: 'bold', fill: '#ffffff'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
         closeBtn.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
             this.closeModal();
         });
+        closeBtn.on('pointerover', () => closeBtn.setFillStyle(0xdc2626, 0.95));
+        closeBtn.on('pointerout', () => closeBtn.setFillStyle(0xef4444, 0.95));
         this.modalElements.push(blocker, outerCard, headerBg, title, closeBtn, closeTxt);
 
         const leftCx = cx - 235;
-        const leftPanel = scene.add.rectangle(leftCx, cy + 20, 240, 385, 0x161d29, 0.95)
-            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
+        const leftPanel = scene.add.rectangle(leftCx, cy + 20, 240, 385, 0x1e293b, 0.95)
+            .setStrokeStyle(1, 0x334155).setScrollFactor(0).setDepth(3501);
         const charLabel = scene.add.text(leftCx, cy - 150, 'KARAKTER', {
-            fontSize: '15px', fontStyle: 'bold', fill: '#bdc3c7'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+            fontSize: '15px', fontStyle: 'bold', fill: '#94a3b8', fontFamily: 'system-ui, sans-serif'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3502);
         this.modalElements.push(leftPanel, charLabel);
 
         const dollY = cy - 40;
@@ -143,19 +145,19 @@ export class InventoryModal {
         this.drawPaperDoll(leftCx, dollY, !!armorId);
 
         const wpnX = leftCx - 76;
-        const wpnBg = scene.add.rectangle(wpnX, dollY, 60, 60, 0x1e2736, 1)
-            .setStrokeStyle(2, equippedId ? 0x2ecc71 : 0x34495e)
-            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const wpnBg = scene.add.rectangle(wpnX, dollY, 60, 60, 0x0f172a, 1)
+            .setStrokeStyle(2, equippedId ? 0x10b981 : 0x334155)
+            .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
         const wpnLbl = scene.add.text(wpnX, dollY - 42, 'SENJATA', {
-            fontSize: '13px', fontStyle: 'bold', fill: '#bdc3c7'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+            fontSize: '12px', fontStyle: 'bold', fill: '#94a3b8', fontFamily: 'system-ui, sans-serif'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
         this.modalElements.push(wpnBg, wpnLbl);
 
         if (equippedId) {
             this.renderItemIcon(wpnX, dollY, equippedId, 1.5);
         } else {
             const emptyWpn = scene.add.text(wpnX, dollY, '-', { fontSize: '22px', fill: '#5d6d7e' })
-                .setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+                .setOrigin(0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(emptyWpn);
         }
 
@@ -178,19 +180,19 @@ export class InventoryModal {
         });
 
         const armX = leftCx + 76;
-        const armBg = scene.add.rectangle(armX, dollY, 60, 60, 0x1e2736, 1)
-            .setStrokeStyle(2, armorId ? 0x9b59b6 : 0x34495e)
-            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+        const armBg = scene.add.rectangle(armX, dollY, 60, 60, 0x0f172a, 1)
+            .setStrokeStyle(2, armorId ? 0x9b59b6 : 0x334155)
+            .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
         const armLbl = scene.add.text(armX, dollY - 42, 'ARMOR', {
-            fontSize: '13px', fontStyle: 'bold', fill: '#bdc3c7'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+            fontSize: '12px', fontStyle: 'bold', fill: '#94a3b8', fontFamily: 'system-ui, sans-serif'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
         this.modalElements.push(armBg, armLbl);
 
         if (armorId) {
             this.renderItemIcon(armX, dollY, armorId, 1.5);
         } else {
             const emptyArm = scene.add.text(armX, dollY, '-', { fontSize: '22px', fill: '#5d6d7e' })
-                .setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+                .setOrigin(0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(emptyArm);
         }
 
@@ -209,45 +211,60 @@ export class InventoryModal {
             }
         });
 
-        const statBox = scene.add.rectangle(leftCx, cy + 115, 222, 122, 0x10151e, 0.9)
-            .setStrokeStyle(1, 0x2c3e50).setScrollFactor(0).setDepth(2002);
+        const statBox = scene.add.rectangle(leftCx, cy + 115, 222, 122, 0x0f172a, 0.95)
+            .setStrokeStyle(1, 0x334155).setScrollFactor(0).setDepth(3501);
         const statText = scene.add.text(leftCx, cy + 115,
-            `STATISTIK\nSerangan : ${this.player.attackDamage} DMG\nPertahanan : ${this.player.defense || 0} DEF\nPanen : ${this.player.harvestPower}x Cepat`,
-            { fontSize: '14px', fontStyle: 'bold', fill: '#ecf0f1', align: 'center', lineSpacing: 6 }
-        ).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+            `⚔️ Serangan   : ${this.player.attackDamage} DMG\n🛡️ Pertahanan : ${this.player.defense || 0} DEF\n⛏️ Panen      : ${this.player.harvestPower}x Cepat`,
+            { fontSize: '14px', fontStyle: 'bold', fill: '#e2e8f0', align: 'center', lineSpacing: 6, fontFamily: 'system-ui, sans-serif' }
+        ).setOrigin(0.5).setScrollFactor(0).setDepth(3502);
         this.modalElements.push(statBox, statText);
 
         const rightCx = cx + 130;
         const slots = this.inventory.getSlots();
 
-        const prevPageBtn = scene.add.text(rightCx - 60, cy - 138, '◀', {
-            fontSize: '22px', fontStyle: 'bold', fill: '#f1c40f'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
-        const pageTxt = scene.add.text(rightCx, cy - 138, `Halaman ${this.page + 1} / 2`, {
-            fontSize: '13px', fontStyle: 'bold', fill: '#f1c40f'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
-        const nextPageBtn = scene.add.text(rightCx + 60, cy - 138, '▶', {
-            fontSize: '22px', fontStyle: 'bold', fill: '#f1c40f'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
-
-        prevPageBtn.on('pointerdown', (p, lx, ly, e) => {
+        // Tab navigation
+        const tabY = cy - 142;
+        const tabW = 140;
+        const tabH = 32;
+        
+        // Tab 1 - Kantong 1
+        const tab1Bg = scene.add.rectangle(rightCx - 80, tabY, tabW, tabH, this.page === 0 ? 0x0284c7 : 0x1e293b, 1)
+            .setStrokeStyle(2, this.page === 0 ? 0x38bdf8 : 0x475569)
+            .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
+        const tab1Txt = scene.add.text(rightCx - 80, tabY, 'KANTONG 1 (1-10)', {
+            fontSize: '13px', fontStyle: 'bold', fill: '#ffffff', fontFamily: 'system-ui, sans-serif'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
+        tab1Bg.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
             this.page = 0;
             this.openModal(this.selectedSlotIndex);
         });
-        nextPageBtn.on('pointerdown', (p, lx, ly, e) => {
+        tab1Bg.on('pointerover', () => tab1Bg.setFillStyle(this.page === 0 ? 0x0369a1 : 0x334155));
+        tab1Bg.on('pointerout', () => tab1Bg.setFillStyle(this.page === 0 ? 0x0284c7 : 0x1e293b));
+        
+        // Tab 2 - Kantong 2
+        const tab2Bg = scene.add.rectangle(rightCx + 80, tabY, tabW, tabH, this.page === 1 ? 0x0284c7 : 0x1e293b, 1)
+            .setStrokeStyle(2, this.page === 1 ? 0x38bdf8 : 0x475569)
+            .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
+        const tab2Txt = scene.add.text(rightCx + 80, tabY, 'KANTONG 2 (11-20)', {
+            fontSize: '13px', fontStyle: 'bold', fill: '#ffffff', fontFamily: 'system-ui, sans-serif'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
+        tab2Bg.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
             this.page = 1;
             this.openModal(this.selectedSlotIndex);
         });
-        this.modalElements.push(prevPageBtn, pageTxt, nextPageBtn);
+        tab2Bg.on('pointerover', () => tab2Bg.setFillStyle(this.page === 1 ? 0x0369a1 : 0x334155));
+        tab2Bg.on('pointerout', () => tab2Bg.setFillStyle(this.page === 1 ? 0x0284c7 : 0x1e293b));
+        
+        this.modalElements.push(tab1Bg, tab1Txt, tab2Bg, tab2Txt);
 
         const cols = 5;
         const slotSize = 64;
         const spacingX = 74;
         const spacingY = 74;
         const gridStartX = rightCx - ((cols - 1) * spacingX) / 2;
-        const gridStartY = cy - 88;
+        const gridStartY = cy - 80;
         const startIndex = this.page * 10;
         const endIndex = startIndex + 10;
         const pageSlots = slots.slice(startIndex, endIndex);
@@ -260,21 +277,22 @@ export class InventoryModal {
             const sy = gridStartY + row * spacingY;
             const isSelected = index === this.selectedSlotIndex;
 
-            const slotBg = scene.add.rectangle(sx, sy, slotSize, slotSize, item ? 0x222f3e : 0x161d29, 0.95)
-                .setStrokeStyle(isSelected ? 3 : 1.5, isSelected ? 0xf1c40f : 0x3b4d63)
-                .setScrollFactor(0).setDepth(2001).setInteractive({ useHandCursor: true });
+            const slotBg = scene.add.rectangle(sx, sy, slotSize, slotSize, item ? 0x0f172a : 0x1e293b, 0.95)
+                .setStrokeStyle(
+                    isSelected ? 3 : (item ? 2 : 1.5),
+                    isSelected ? 0x38bdf8 : (item ? TierCatalog.getColor(item.quality || 1) : 0x334155)
+                )
+                .setScrollFactor(0).setDepth(3501).setInteractive({ useHandCursor: true });
             this.modalElements.push(slotBg);
 
             if (item) {
-                const tierData = TierCatalog.getTier(item.quality || 1);
-                slotBg.setStrokeStyle(isSelected ? 3 : 2, isSelected ? 0xf1c40f : tierData.color);
                 this.renderItemIcon(sx, sy, item.id, 1.65);
 
                 if (item.count > 1) {
                     const countTxt = scene.add.text(sx + 26, sy + 26, item.count.toString(), {
-                        fontSize: '13px', fill: '#f1c40f', fontStyle: 'bold',
+                        fontSize: '13px', fill: '#f8fafc', fontStyle: 'bold',
                         stroke: '#000000', strokeThickness: 3
-                    }).setOrigin(1, 1).setScrollFactor(0).setDepth(2004);
+                    }).setOrigin(1, 1).setScrollFactor(0).setDepth(3504);
                     this.modalElements.push(countTxt);
                 }
             }
@@ -287,31 +305,31 @@ export class InventoryModal {
         });
 
         const inspY = cy + 115;
-        const inspBox = scene.add.rectangle(rightCx, inspY, 446, 160, 0x161d29, 0.95)
-            .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(2001);
+        const inspBox = scene.add.rectangle(rightCx, inspY, 446, 160, 0x1e293b, 0.95)
+            .setStrokeStyle(1, 0x334155).setScrollFactor(0).setDepth(3501);
         this.modalElements.push(inspBox);
 
         const selectedItem = this.selectedSlotIndex !== null ? slots[this.selectedSlotIndex] : null;
         if (!selectedItem) {
             const hint = scene.add.text(rightCx, inspY, 'Ketuk salah satu slot di tas\nuntuk melihat detail dan aksi item.', {
-                fontSize: '16px', fill: '#95a5a6', align: 'center', lineSpacing: 8
-            }).setOrigin(0.5).setScrollFactor(0).setDepth(2002);
+                fontSize: '15px', fill: '#64748b', align: 'center', lineSpacing: 8, fontFamily: 'system-ui, sans-serif'
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(3502);
             this.modalElements.push(hint);
         } else {
             const tierData = TierCatalog.getTier(selectedItem.quality || 1);
             const desc = ItemCatalog.getDescription(selectedItem.id);
 
             const nameTxt = scene.add.text(rightCx - 208, inspY - 54, `${selectedItem.name} (x${selectedItem.count})`, {
-                fontSize: '19px', fontStyle: 'bold', fill: '#ffffff'
-            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+                fontSize: '18px', fontStyle: 'bold', fill: '#f8fafc', fontFamily: 'system-ui, sans-serif'
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3502);
 
             const tierTxt = scene.add.text(rightCx + 208, inspY - 54, tierData.name, {
-                fontSize: '15px', fontStyle: 'bold', fill: tierData.hex
-            }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(2002);
+                fontSize: '14px', fontStyle: 'bold', fill: tierData.hex, fontFamily: 'system-ui, sans-serif'
+            }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(3502);
 
             const descTxt = scene.add.text(rightCx - 208, inspY - 18, desc, {
-                fontSize: '14px', fill: '#cfd8dc', wordWrap: { width: 416 }, lineSpacing: 4
-            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(2002);
+                fontSize: '13px', fill: '#cbd5e1', wordWrap: { width: 416 }, lineSpacing: 4, fontFamily: 'system-ui, sans-serif'
+            }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3502);
             this.modalElements.push(nameTxt, tierTxt, descTxt);
 
             const isUsable = ['meat', 'cooked_meat', 'bandage'].includes(selectedItem.id);
@@ -319,42 +337,42 @@ export class InventoryModal {
             const btnY = inspY + 44;
 
             if (isUsable || isEquipable) {
-                this.createActionBtn(rightCx - 140, btnY, 128, 34, 0x27ae60, isUsable ? 'GUNAKAN' : 'PASANG', () => {
+                this.createActionBtn(rightCx - 140, btnY, 128, 34, 0x10b981, isUsable ? 'GUNAKAN' : 'PASANG', () => {
                     this.handleItemAction(selectedItem);
                 });
-                this.createActionBtn(rightCx, btnY, 128, 34, 0xd35400, 'BUANG 1', () => {
+                this.createActionBtn(rightCx, btnY, 128, 34, 0xf59e0b, 'BUANG 1', () => {
                     this.handleDropItem(selectedItem, 1);
                 });
-                this.createActionBtn(rightCx + 140, btnY, 128, 34, 0xc0392b, 'SEMUA', () => {
+                this.createActionBtn(rightCx + 140, btnY, 128, 34, 0xef4444, 'SEMUA', () => {
                     this.handleDropItem(selectedItem, selectedItem.count);
                 });
             } else {
-                this.createActionBtn(rightCx - 75, btnY, 138, 34, 0xd35400, 'BUANG 1', () => {
+                this.createActionBtn(rightCx - 75, btnY, 138, 34, 0xf59e0b, 'BUANG 1', () => {
                     this.handleDropItem(selectedItem, 1);
                 });
-                this.createActionBtn(rightCx + 75, btnY, 138, 34, 0xc0392b, 'BUANG SEMUA', () => {
+                this.createActionBtn(rightCx + 75, btnY, 138, 34, 0xef4444, 'BUANG SEMUA', () => {
                     this.handleDropItem(selectedItem, selectedItem.count);
                 });
             }
         }
 
-        if (this.scene.joystick) {
-            this.scene.joystick.setEnabled(false);
-        }
+        this.scene.joystick?.setEnabled(false);
     }
 
     createActionBtn(x, y, w, h, color, label, onClick) {
         const btn = this.scene.add.rectangle(x, y, w, h, color)
-            .setStrokeStyle(1, 0xffffff, 0.4)
-            .setScrollFactor(0).setDepth(2002).setInteractive({ useHandCursor: true });
+            .setStrokeStyle(1, 0xffffff, 0.2)
+            .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
         const txt = this.scene.add.text(x, y, label, {
-            fontSize: '14px', fontStyle: 'bold', fill: '#ffffff'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(2003);
+            fontSize: '13px', fontStyle: 'bold', fill: '#ffffff', fontFamily: 'system-ui, sans-serif'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
 
         btn.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
             onClick();
         });
+        btn.on('pointerover', () => btn.setFillStyle(Phaser.Display.Color.ValueToColor(color).brighten(20).color));
+        btn.on('pointerout', () => btn.setFillStyle(color));
         this.modalElements.push(btn, txt);
     }
 
@@ -453,9 +471,7 @@ export class InventoryModal {
         this.selectedSlotIndex = null;
         this.clearModalElements();
 
-        if (this.scene.joystick) {
-            this.scene.joystick.setEnabled(true);
-        }
+        this.scene.joystick?.setEnabled(true);
     }
 
     toggleModal() {

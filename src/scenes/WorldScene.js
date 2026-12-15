@@ -212,12 +212,6 @@ export class WorldScene extends Phaser.Scene {
                 knobRadius: 30
             });
             
-            // Add enabled property to joystick for crafting UI
-            this.joystick.enabled = true;
-            this.joystick.setEnabled = function(enabled) {
-                this.enabled = enabled;
-            };
-            
             // Create action button at bottom-right (last for depth)
             this.actionButton = new ActionButton(this, {
                 x: this.scale.width - 80,
