@@ -4,7 +4,7 @@
 - **Inspect First:** Always inspect target sections before editing. Never edit blindly.
 - **Direct Execution:** Apply surgical, minimal edits without unnecessary boilerplate.
 - **Read-Only Mode for Questions:** Reply concisely in text when asked to explain, audit, or plan.
-- **Verify Names First:** Verify file paths, texture keys, item IDs, and method signatures against existing files.
+- **Verify Names & APIs First:** Verify file paths, texture keys, item IDs, and Phaser 3.80 APIs before using them. Never invent non-existent methods (e.g., `textures.addAlias`).
 
 ## 2. Strict Modularity & File Size
 - Keep every file focused on a single responsibility and strictly under **250–300 lines**.
@@ -24,9 +24,9 @@
 
 ## 5. Phaser UI & Depth Guardrails
 - **Viewport Pinning:** Every HUD and modal GameObject MUST call `.setScrollFactor(0)`.
-- **Depth Hierarchy:** HUD/Quick buttons (`1000–1500`), Standard modals (`2000+`), VirtualJoystick (`3000–3001`), Overlays/Modals (`3500+`). Ensure modal child elements have higher depth than their modal card background!
+- **Depth Hierarchy:** HUD/Quick buttons (`1000–1500`), Standard modals (`2000+`), VirtualJoystick (`3000–3001`), Overlays/Modals (`3500+`). Ensure modal child elements sit above their modal card background.
 - **Input Isolation:** Call `if (e) e.stopPropagation();` inside UI `pointerdown` handlers.
-- **Control Visibility:** Toggle `VirtualJoystick.setEnabled(false)` and hide HUD action buttons when opening modals.
+- **Modal Symmetry:** Always toggle `VirtualJoystick.setEnabled(false)` and hide top-right HUD buttons on `openModal()`, and symmetrically restore them on `closeModal()`.
 
 ## 6. Token-Efficient Responses
 - Keep explanations and prompts concise (2–3 bullet points).

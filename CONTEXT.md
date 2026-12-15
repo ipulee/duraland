@@ -5,20 +5,20 @@
 - Target: Mobile landscape 60 FPS, in-game UI in Indonesian.
 
 ## Modular Architecture (`src/`)
-- `data/` (pure ES modules, zero Phaser): `Tags.js`, `ItemCatalog.js`, `RecipeCatalog.js`, `AnimalCatalog.js`, `WorldCatalog.js`, `TierCatalog.js` (Tiers 1–5, jackpot roll, average crafting tier).
-- `scenes/`: `BootScene.js` (pre-bakes 2.5D textures, biome grounds `ground_tropical`, `ground_arid`, `ground_volcanic`), `WorldScene.js` (lifecycle `init` -> `create` -> `update` -> `shutdown`, dock travel, stash management, dynamic biomes).
-- `entities/`: `Player.js` (20-slot ready, tier-scaled stats), `Dinosaur.js`, `ResourceNode.js` (Tier 1–3 island harvest + 1% Flawless jackpot), `Campfire.js`, `LootItem.js`, `StashContainer.js` (60s drop_bag).
-- `systems/`: `Inventory.js` (20 slots default), `CraftingSystem.js` (tier averaging), `IslandSystem.js`, `SaveSystem.js`, `SpawningSystem.js`, `TimeCycleSystem.js`, `SurvivalTickSystem.js`, `InteractionSystem.js`, `CampfireSystem.js`, `StashSystem.js`, `PoolManager.js`.
-- `ui/`: `InventoryHUD.js` (3 large quick buttons: ALAT, OBAT, MAKAN), `InventoryModal.js` (modern Dark Slate theme, 5x2 large slots with KANTONG 1/2 tabs), `CraftingUI.js`, `IslandTravelUI.js`, `StashModal.js`, `RadialMenu.js`, `HealthBar.js`, `VirtualJoystick.js` (visibility toggle), `ActionButton.js`, `GameOverUI.js`.
+- `data/` (pure ES modules, zero Phaser): `Tags.js`, `ItemCatalog.js`, `RecipeCatalog.js`, `AnimalCatalog.js` (`raptor`, `trike`, `alpha_rex` boss), `WorldCatalog.js`, `TierCatalog.js` (Tiers 1–5, 1% Flawless jackpot, crafting tier average).
+- `scenes/`: `BootScene.js` (pre-bakes 2.5D textures and biome grounds `ground_tropical`, `ground_arid`, `ground_volcanic`), `WorldScene.js` (lifecycle `init` -> `create` -> `update` -> `shutdown`, dock travel, stash management, `BossBar` tracking).
+- `entities/`: `Player.js` (20-slot ready, Tier 1–5 scaled gear stats), `Dinosaur.js` (rotating 3-pattern Alpha Boss combat + enraged phase + Tier 4/5 boss drops), `ResourceNode.js`, `Campfire.js`, `LootItem.js`, `StashContainer.js` (60s `drop_bag`, `chest` ready).
+- `systems/`: `Inventory.js` (20 slots default), `CraftingSystem.js` (tier averaging), `IslandSystem.js`, `SaveSystem.js`, `SpawningSystem.js` (single `alpha_rex` on `volcanic` with 5-minute respawn cooldown), `TimeCycleSystem.js`, `SurvivalTickSystem.js`, `InteractionSystem.js`, `CampfireSystem.js`, `StashSystem.js`, `PoolManager.js`.
+- `ui/`: `InventoryHUD.js` (3 large quick buttons: ALAT, OBAT, MAKAN), `InventoryModal.js` (Dark Slate theme, 5x2 large slots with `KANTONG 1`/`KANTONG 2` tabs), `CraftingUI.js`, `IslandTravelUI.js`, `StashModal.js`, `BossBar.js` (Ender Dragon style top-center boss HP bar), `RadialMenu.js`, `HealthBar.js`, `VirtualJoystick.js`, `ActionButton.js`, `GameOverUI.js`.
 
 ## Completed Features
 1. **Equipment & Combat:** `leather_armor`, Paper Doll, loot magnet immunity, joystick deadzone.
-2. **Quality & Tier System (T1–T5):** Replaced raw Q:1–100 with 5 tiers (Biasa, Bagus, Langka, Epik, Sempurna). 1% Flawless harvest jackpot. Dynamic gear stats scaling.
-3. **Inventory Expansion:** 20-slot inventory with clean 5x2 large slot pagination (`KANTONG 1` and `KANTONG 2`).
-4. **Visual Biome Overhaul:** Unique ground textures per island (Tropical lush forest, Arid savanna clay, Volcanic basalt ash) with polished 2.5D tree/rock lighting and matching ocean tones.
-5. **Drop Stash & Quick HUD:** 60s auto-expiry ground drop bags, StashModal transfer, and 3 large thumb-friendly HUD quick buttons.
+2. **Quality & Tier System (T1–T5):** 5 tiers (Biasa, Bagus, Langka, Epik, Sempurna), 1% Flawless harvest/drop jackpot, dynamic Tier 1–5 gear scaling.
+3. **Inventory & Drop Stash:** 20-slot inventory with 5x2 `KANTONG 1`/`KANTONG 2` tabs, 60s ground `drop_bag` StashContainer with 2-panel `StashModal`, and 3 large HUD quick buttons.
+4. **Visual Biome Overhaul:** Unique ground textures per island (Tropical forest, Arid savanna, Volcanic basalt), 2.5D prop lighting, and unified Dark Slate modal UIs.
+5. **Alpha Boss (`alpha_rex`) on Island 3:** Single spawn on Pulau Purba with 5-minute respawn cooldown, top-center `BossBar`, enraged phase below 50% HP, 3 rotating attack patterns (`CIRCLE_BITE`, `LINE_DASH`, knockback `BOSS_ROAR`), and Tier 4 Epik drops (1% Tier 5 Flawless).
 
 ## Next Roadmap
-- **Session 1 (Quick Patch):** Fix CraftingUI element depths (`depth: 3502+`), correct Dinosaur meat drop tier scaling (`TierCatalog.rollHarvestTier`), clean up InventoryModal tab text (`KANTONG 1` / `KANTONG 2`), and normalize HUD button depths to 1500.
-- **Session 2 (Boss Alpha Dino):** Spawn 1 Alpha Boss on Island 3 (Pulau Purba) with Ender Dragon style top-screen BossBar, 5-minute respawn cooldown, unique combat AI, and guaranteed Tier 4 drop with 1% Tier 5 Flawless jackpot.
-- **Session 3 (Base Building):** Placeable Workbench and permanent Storage Chest (`chest`) saved per island in `SaveSystem`.
+- **Priority 1 — Base Building:** Placeable Workbench structure & permanent Storage Chest (`chest`) persisted per island in `SaveSystem`.
+- **Priority 2 — Durango Crafting Depth:** `AttributeCatalog.js`, 1-slot material attribute inheritance, and tag-based recipe slots (`Tags.js`).
+- **Priority 3 — Progression:** Player stats (e.g., Luck scaling for Flawless drops), skills, and class/profession bonuses.
