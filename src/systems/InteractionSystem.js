@@ -166,7 +166,7 @@ export class InteractionSystem {
                 const quality = targetNode.lastQuality || 1;
                 const added = this.scene.inventory.addItem(item.id, item.name, 1, quality);
                 if (added) {
-                    this.scene.showFloatingText(player.x, player.y - 25, `+1 ${item.name} (Q:${quality})`, '#2ecc71');
+                    this.scene.showFloatingText(player.x, player.y - 25, `+1 ${item.name}`, '#2ecc71');
                 } else {
                     this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                 }
@@ -180,7 +180,7 @@ export class InteractionSystem {
         const success = this.scene.inventory.addItem(itemData.id, itemData.name, 1, quality);
         
         if (success) {
-            this.scene.showFloatingText(lootItem.x, lootItem.y, `+1 ${itemData.name} (Q:${quality})`, '#2ecc71');
+            this.scene.showFloatingText(lootItem.x, lootItem.y, `+1 ${itemData.name}`, '#2ecc71');
             lootItem.destroy();
         }
     }
