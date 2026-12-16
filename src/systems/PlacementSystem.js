@@ -44,6 +44,11 @@ export class PlacementSystem {
                 if (s.active && s !== this.ignoreEntity && Math.hypot(x - s.x, y - s.y) < 52) return false;
             }
         }
+        if (this.scene.blueprintGroup) {
+            for (const bp of this.scene.blueprintGroup.getChildren()) {
+                if (bp.active && bp !== this.ignoreEntity && Math.hypot(bp.x - x, bp.y - y) < 48) return false;
+            }
+        }
         if (this.scene.stashGroup) {
             for (const s of this.scene.stashGroup.getChildren()) {
                 if (s.active && s !== this.ignoreEntity && Math.hypot(x - s.x, y - s.y) < 48) return false;
@@ -54,6 +59,7 @@ export class PlacementSystem {
 
     startPlacement(structureId, onConfirm, onCancel = null, ignoreEntity = null) {
         this.cleanup(false);
+        this.scene.constructionModal?.closeModal?.();
         this.scene.radialMenu?.hide();
         this.scene.resetCameraToPlayer?.();
         this.scene.joystick?.setEnabled(false);

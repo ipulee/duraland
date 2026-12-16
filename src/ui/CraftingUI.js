@@ -82,6 +82,7 @@ export class CraftingUI {
 
     openModal(stationMode = null) {
         if (stationMode) this.stationMode = stationMode;
+        this.scene.constructionModal?.closeModal?.();
         if (this.scene.inventoryModal && this.scene.inventoryModal.isOpen) {
             this.scene.inventoryModal.closeModal();
         }
@@ -159,7 +160,9 @@ export class CraftingUI {
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
 
             const descText = requiresWorkbench ? '🔒 Butuh Meja Kerja' : recipe.desc;
-            const descColor = requiresWorkbench ? '#f59e0b' : (canAfford ? '#2ecc71' : '#95a5a6');
+            const descColor = requiresWorkbench
+                ? '#f59e0b'
+                : (recipe.type === 'structure' ? '#38bdf8' : (canAfford ? '#2ecc71' : '#95a5a6'));
             const rDesc = scene.add.text(leftCx - 62, ry + 10, descText, {
                 fontSize: '12px', fill: descColor
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
@@ -178,6 +181,7 @@ export class CraftingUI {
         // KOLOM KANAN ATAS: Workbench Resep Terpilih
         const rightCx = cx + 135;
         const activeRecipe = RECIPES.find(r => r.id === this.selectedRecipeId) || RECIPES[0];
+        const isStructure = activeRecipe.type === 'structure';
 
         const topPanel = scene.add.rectangle(rightCx, cy - 72, 460, 192, 0x161d29, 0.95)
             .setStrokeStyle(1.5, 0x2c3e50).setScrollFactor(0).setDepth(3502);
@@ -206,8 +210,8 @@ export class CraftingUI {
             const mName = scene.add.text(rx - 14, ry - 11, this.getMaterialName(c.id), {
                 fontSize: '13px', fontStyle: 'bold', fill: '#ecf0f1'
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
-            const mCount = scene.add.text(rx - 14, ry + 12, `${alloc} / ${c.count}`, {
-                fontSize: '15px', fontStyle: 'bold', fill: isFull ? '#2ecc71' : '#f1c40f'
+            const mCount = scene.add.text(rx - 14, ry + 12, isStructure ? 'Butuh: ' + c.count : `${alloc} / ${c.count}`, {
+                fontSize: '15px', fontStyle: 'bold', fill: isStructure ? '#38bdf8' : (isFull ? '#2ecc71' : '#f1c40f')
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(mName, mCount);
         });
@@ -215,14 +219,18 @@ export class CraftingUI {
         // Preview Kualitas & Tombol Aksi
         const isReady = CraftingSystem.validateSelection(activeRecipe.id, this.inventory, this.allocations);
         const needsWorkbench = activeRecipe.station === STATIONS.WORKBENCH && this.stationMode !== STATIONS.WORKBENCH;
-        const canCraftAction = isReady && !needsWorkbench;
+        const canCraftAction = isStructure ? !needsWorkbench : (isReady && !needsWorkbench);
         const hasAny = Object.values(this.allocations).some(v => v > 0);
         const previewQ = hasAny ? CraftingSystem.calculatePreviewQuality(this.inventory, this.allocations) : 0;
         const tierData = TierCatalog.getTier(previewQ);
         const qualityText = needsWorkbench
             ? 'Butuh Meja Kerja untuk meracik ini!'
-            : (hasAny ? `Hasil: ${tierData.name} (${tierData.badge})` : 'Pilih bahan di bawah');
-        const qualityColor = needsWorkbench ? '#f59e0b' : (hasAny ? tierData.hex : '#95a5a6');
+            : (isStructure
+                ? 'Siap ditaruh sebagai Blueprint'
+                : (hasAny ? `Hasil: ${tierData.name} (${tierData.badge})` : 'Pilih bahan di bawah'));
+        const qualityColor = needsWorkbench
+            ? '#f59e0b'
+            : (isStructure ? '#38bdf8' : (hasAny ? tierData.hex : '#95a5a6'));
 
         const qText = scene.add.text(rightCx - 210, cy - 12,
             qualityText,
@@ -239,11 +247,16 @@ export class CraftingUI {
             this.allocations = {};
             this.openModal();
         });
+        if (isStructure) {
+            resetBtn.setVisible(false);
+            resetTxt.setVisible(false);
+            resetBtn.disableInteractive();
+        }
 
-        const craftBtn = scene.add.rectangle(rightCx + 168, cy - 12, 114, 38, canCraftAction ? 0x27ae60 : 0x3b4d63)
+        const craftBtn = scene.add.rectangle(rightCx + 156, cy - 12, 132, 38, canCraftAction ? 0x27ae60 : 0x3b4d63)
             .setScrollFactor(0).setDepth(3503);
-        const craftTxt = scene.add.text(rightCx + 168, cy - 12, activeRecipe.type === 'structure' ? 'PILIH LOKASI' : 'CRAFT', {
-            fontSize: '14px', fontStyle: 'bold', fill: canCraftAction ? '#ffffff' : '#95a5a6'
+        const craftTxt = scene.add.text(rightCx + 156, cy - 12, isStructure ? 'TARUH BLUEPRINT' : 'CRAFT', {
+            fontSize: '13px', fontStyle: 'bold', fill: canCraftAction ? '#ffffff' : '#95a5a6'
         }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
 
         if (canCraftAction) {
@@ -251,32 +264,20 @@ export class CraftingUI {
             craftBtn.on('pointerdown', (p, lx, ly, e) => {
                 if (e) e.stopPropagation();
 
-                if (activeRecipe.type === 'structure') {
-                    if (!CraftingSystem.validateSelection(activeRecipe.id, this.inventory, this.allocations)) {
-                        this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Bahan belum lengkap!', '#e74c3c');
+                if (isStructure) {
+                    if (this.scene.getBlueprintCount && this.scene.getBlueprintCount() >= 5) {
+                        this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Maksimal 5 blueprint aktif!', '#f59e0b');
                         return;
                     }
 
-                    const savedAlloc = { ...this.allocations };
                     const recipeId = activeRecipe.id;
                     const recipeName = activeRecipe.name;
                     this.closeModal();
-
-                    if (this.scene.placementSystem) {
-                        this.scene.placementSystem.startPlacement(recipeId, (px, py) => {
-                            const res = CraftingSystem.craftWithSelection(recipeId, this.inventory, this.player, savedAlloc, { placePosition: { x: px, y: py } });
-                            if (res.success) {
-                                this.scene.showFloatingText(px, py - 25, recipeName + ' Terpasang!', '#2ecc71');
-                            } else {
-                                this.scene.showFloatingText(this.player.x, this.player.y - 25, res.reason, '#e74c3c');
-                            }
-                        });
-                    } else {
-                        const res = CraftingSystem.craftWithSelection(recipeId, this.inventory, this.player, savedAlloc);
-                        if (!res.success) {
-                            this.scene.showFloatingText(this.player.x, this.player.y - 25, res.reason, '#e74c3c');
-                        }
-                    }
+                    this.scene.placementSystem.startPlacement(recipeId, (px, py) => {
+                        this.scene.createBlueprint?.(recipeId, px, py);
+                        this.scene.saveGame?.();
+                        this.scene.showFloatingText?.(px, py - 35, '📐 Blueprint ' + recipeName, '#38bdf8');
+                    });
                     return;
                 }
 
@@ -299,14 +300,22 @@ export class CraftingUI {
             fontSize: '13px', fontStyle: 'bold', fill: '#bdc3c7'
         }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
         this.modalElements.push(botPanel, pickLbl);
+        pickLbl.setVisible(!isStructure);
 
         const neededIds = activeRecipe.cost.map(c => c.id);
         const matchingSlots = [];
-        this.inventory.slots.forEach((slot, idx) => {
-            if (slot && neededIds.includes(slot.id)) matchingSlots.push({ slot, idx });
-        });
+        if (!isStructure) {
+            this.inventory.slots.forEach((slot, idx) => {
+                if (slot && neededIds.includes(slot.id)) matchingSlots.push({ slot, idx });
+            });
+        }
 
-        if (matchingSlots.length === 0) {
+        if (isStructure) {
+            const structureHint = scene.add.text(rightCx, cy + 122, 'Taruh blueprint di lokasi yang kamu mau, lalu setor bahannya langsung di tapak bangunan!', {
+                fontSize: '14px', fill: '#94a3b8', wordWrap: { width: 410 }, align: 'center'
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
+            this.modalElements.push(structureHint);
+        } else if (matchingSlots.length === 0) {
             const emptyHint = scene.add.text(rightCx, cy + 132, 'Tidak ada bahan yang cocok di tas.', {
                 fontSize: '14px', fill: '#7f8c8d'
             }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
