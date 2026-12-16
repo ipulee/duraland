@@ -19,7 +19,9 @@ export class SaveSystem {
                 dayTimerMs: data.dayTimerMs,
                 currentIslandId: data.currentIslandId || 'tropical',
                 slots: data.slots,
-                campfiresByIsland: data.campfiresByIsland || {}
+                campfiresByIsland: data.campfiresByIsland || {},
+                workbenchesByIsland: data.workbenchesByIsland || {},
+                chestsByIsland: data.chestsByIsland || {}
             };
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify(saveData));
             return true;

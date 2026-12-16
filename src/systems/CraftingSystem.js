@@ -52,7 +52,9 @@ export class CraftingSystem {
                 return false;
             }
         } else if (recipe.type === 'structure') {
-            if (recipe.id === 'campfire') {
+            if (player.scene && typeof player.scene.spawnStructureNearPlayer === 'function') {
+                player.scene.spawnStructureNearPlayer(recipe.id);
+            } else if (recipe.id === 'campfire' && player.scene?.spawnCampfireNearPlayer) {
                 player.scene.spawnCampfireNearPlayer();
             }
         }
@@ -137,7 +139,9 @@ export class CraftingSystem {
         }
 
         if (recipe.type === 'structure') {
-            if (recipe.id === 'campfire' && player.scene && player.scene.spawnCampfireNearPlayer) {
+            if (player.scene && typeof player.scene.spawnStructureNearPlayer === 'function') {
+                player.scene.spawnStructureNearPlayer(recipe.id);
+            } else if (recipe.id === 'campfire' && player.scene?.spawnCampfireNearPlayer) {
                 player.scene.spawnCampfireNearPlayer();
             }
         } else {
