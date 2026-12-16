@@ -12,6 +12,7 @@ export class CraftingUI {
         this.modalElements = [];
         this.selectedRecipeId = CraftingSystem.RECIPES[0].id;
         this.stationMode = STATIONS.HAND;
+        this.activeWorkbench = null;
         this.allocations = {};
 
         this.createToggleButton();
@@ -80,8 +81,11 @@ export class CraftingUI {
         return total;
     }
 
-    openModal(stationMode = null) {
-        if (stationMode) this.stationMode = stationMode;
+    openModal(stationMode = null, workbenchEntity = null) {
+        if (stationMode) {
+            this.stationMode = stationMode;
+            this.activeWorkbench = workbenchEntity;
+        }
         this.scene.constructionModal?.closeModal?.();
         if (this.scene.inventoryModal && this.scene.inventoryModal.isOpen) {
             this.scene.inventoryModal.closeModal();
@@ -135,6 +139,55 @@ export class CraftingUI {
         closeBtn.on('pointerover', () => closeBtn.setFillStyle(0xdc2626, 0.95));
         closeBtn.on('pointerout', () => closeBtn.setFillStyle(0xef4444, 0.95));
         this.modalElements.push(blocker, card, headerBg, title, closeBtn, closeTxt);
+
+        if (this.stationMode === STATIONS.WORKBENCH && this.activeWorkbench && this.activeWorkbench.active) {
+            const createHeaderButton = (x, buttonW, label, color, onTap) => {
+                const button = scene.add.rectangle(x, cy - h / 2 + 22, buttonW, 28, color, 0.95)
+                    .setStrokeStyle(1, 0xffffff, 0.3)
+                    .setScrollFactor(0)
+                    .setDepth(3502)
+                    .setInteractive({ useHandCursor: true });
+                const text = scene.add.text(x, cy - h / 2 + 22, label, {
+                    fontSize: '12px', fontStyle: 'bold', fill: '#ffffff'
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
+                button.on('pointerdown', (p, lx, ly, e) => {
+                    if (e) e.stopPropagation();
+                    onTap();
+                });
+                this.modalElements.push(button, text);
+            };
+
+            createHeaderButton(cx + w / 2 - 190, 76, 'PINDAH', 0x0284c7, () => {
+                const wb = this.activeWorkbench;
+                this.closeModal();
+                this.scene.moveStructure?.(wb, 'workbench');
+            });
+            createHeaderButton(cx + w / 2 - 102, 86, 'BONGKAR', 0xd97706, () => {
+                const inventory = this.inventory;
+                const canStackStone = inventory.slots.some(slot => slot
+                    && slot.id === 'stone'
+                    && (slot.quality || 1) === 1
+                    && slot.count < ItemCatalog.getMaxStack('stone', inventory.maxStack));
+                const canStackLog = inventory.slots.some(slot => slot
+                    && slot.id === 'log'
+                    && (slot.quality || 1) === 1
+                    && slot.count < ItemCatalog.getMaxStack('log', inventory.maxStack));
+                const neededSlots = (canStackStone ? 0 : 1) + (canStackLog ? 0 : 1);
+                if (inventory.getEmptySlotCount() < neededSlots) {
+                    this.scene.showFloatingText?.(this.player.x, this.player.y - 25, 'Tas Penuh!', '#e74c3c');
+                    return;
+                }
+
+                inventory.addItem('stone', 'Batu', 1, 1);
+                inventory.addItem('log', 'Batang', 1, 1);
+                const wb = this.activeWorkbench;
+                this.closeModal();
+                wb.isDepleted = true;
+                wb.destroy();
+                this.scene.saveGame?.();
+                this.scene.showFloatingText?.(this.player.x, this.player.y - 25, 'Meja Kerja Dibongkar', '#f59e0b');
+            });
+        }
 
         // KOLOM KIRI: Daftar Resep
         const leftCx = cx - 235;
@@ -373,6 +426,7 @@ export class CraftingUI {
     closeModal() {
         this.isOpen = false;
         this.stationMode = STATIONS.HAND;
+        this.activeWorkbench = null;
         this.allocations = {};
         this.modalElements.forEach(el => el && el.destroy());
         this.modalElements = [];

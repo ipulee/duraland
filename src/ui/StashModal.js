@@ -103,6 +103,32 @@ export class StashModal {
 
         createButton(cardX + cardW - 26, cardY + 24, 36, 32, '✕', 0xc0392b, () => this.closeModal(), '20px');
 
+        if (stashContainer.stashType === 'chest') {
+            createButton(cardX + cardW - 190, cardY + 24, 76, 28, 'PINDAH', 0x0284c7, () => {
+                const target = stashContainer;
+                this.closeModal();
+                this.scene.moveStructure?.(target, 'chest');
+            }, '12px');
+            createButton(cardX + cardW - 102, cardY + 24, 86, 28, 'BONGKAR', 0xd97706, () => {
+                if (!stashContainer.isEmpty()) {
+                    this.showNotification('Kosongkan peti dulu!');
+                    return;
+                }
+                const inventory = this.scene.inventory;
+                const canFit = this.scene.stashSystem.getAvailableCapacity(inventory, 'stone', 1) >= 1
+                    && this.scene.stashSystem.getAvailableCapacity(inventory, 'log', 1) >= 1;
+                if (!canFit) {
+                    this.showNotification('Tas Penuh!');
+                    return;
+                }
+                inventory.addItem('stone', ItemCatalog.getName('stone'), 1, 1);
+                inventory.addItem('log', ItemCatalog.getName('log'), 1, 1);
+                this.closeModal();
+                stashContainer.destroy();
+                this.scene.saveGame?.();
+            }, '12px');
+        }
+
         const renderSlotGrid = (inventory, startX, startY, onSlotTap, titleLabel, startIdx = 0) => {
             if (titleLabel) {
                 const label = this.scene.add.text(startX, startY - 24, titleLabel, {
@@ -205,23 +231,15 @@ export class StashModal {
             createButton(leftX + gridW / 2, buttonY, gridW, 36, 'AMBIL SEMUA', 0x10b981, takeAll);
         } else if (stashContainer.stashType === 'chest') {
             createButton(leftX + 78, buttonY, 156, 36, 'AMBIL SEMUA', 0x10b981, takeAll);
-            createButton(leftX + 244, buttonY, 156, 36, 'BONGKAR', 0xd97706, () => {
-                if (!stashContainer.isEmpty()) {
-                    this.showNotification('Kosongkan peti dulu!');
-                    return;
+            createButton(leftX + 244, buttonY, 156, 36, 'SIMPAN CEPAT', 0x0284c7, () => {
+                const moved = this.scene.stashSystem.quickStack(this.scene.inventory, stashContainer.storage);
+                if (moved > 0) {
+                    this.scene.saveGame?.();
+                    this.openModal(stashContainer);
+                    this.scene.showFloatingText?.(this.scene.player.x, this.scene.player.y - 25, '+' + moved + ' Disimpan', '#38bdf8');
+                } else if (moved === 0) {
+                    this.showNotification('Tidak ada item sejenis / penuh!');
                 }
-                const inventory = this.scene.inventory;
-                const canFit = this.scene.stashSystem.getAvailableCapacity(inventory, 'stone', 1) >= 1
-                    && this.scene.stashSystem.getAvailableCapacity(inventory, 'log', 1) >= 1;
-                if (!canFit) {
-                    this.showNotification('Tas Penuh!');
-                    return;
-                }
-                inventory.addItem('stone', ItemCatalog.getName('stone'), 1, 1);
-                inventory.addItem('log', ItemCatalog.getName('log'), 1, 1);
-                this.closeModal();
-                stashContainer.destroy();
-                this.scene.saveGame?.();
             });
         }
 
