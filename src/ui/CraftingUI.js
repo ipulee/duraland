@@ -240,9 +240,9 @@ export class CraftingUI {
             this.openModal();
         });
 
-        const craftBtn = scene.add.rectangle(rightCx + 168, cy - 12, 108, 38, canCraftAction ? 0x27ae60 : 0x3b4d63)
+        const craftBtn = scene.add.rectangle(rightCx + 168, cy - 12, 114, 38, canCraftAction ? 0x27ae60 : 0x3b4d63)
             .setScrollFactor(0).setDepth(3503);
-        const craftTxt = scene.add.text(rightCx + 168, cy - 12, 'CRAFT', {
+        const craftTxt = scene.add.text(rightCx + 168, cy - 12, activeRecipe.type === 'structure' ? 'PILIH LOKASI' : 'CRAFT', {
             fontSize: '14px', fontStyle: 'bold', fill: canCraftAction ? '#ffffff' : '#95a5a6'
         }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
 
@@ -250,15 +250,41 @@ export class CraftingUI {
             craftBtn.setInteractive({ useHandCursor: true });
             craftBtn.on('pointerdown', (p, lx, ly, e) => {
                 if (e) e.stopPropagation();
+
+                if (activeRecipe.type === 'structure') {
+                    if (!CraftingSystem.validateSelection(activeRecipe.id, this.inventory, this.allocations)) {
+                        this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Bahan belum lengkap!', '#e74c3c');
+                        return;
+                    }
+
+                    const savedAlloc = { ...this.allocations };
+                    const recipeId = activeRecipe.id;
+                    const recipeName = activeRecipe.name;
+                    this.closeModal();
+
+                    if (this.scene.placementSystem) {
+                        this.scene.placementSystem.startPlacement(recipeId, (px, py) => {
+                            const res = CraftingSystem.craftWithSelection(recipeId, this.inventory, this.player, savedAlloc, { placePosition: { x: px, y: py } });
+                            if (res.success) {
+                                this.scene.showFloatingText(px, py - 25, recipeName + ' Terpasang!', '#2ecc71');
+                            } else {
+                                this.scene.showFloatingText(this.player.x, this.player.y - 25, res.reason, '#e74c3c');
+                            }
+                        });
+                    } else {
+                        const res = CraftingSystem.craftWithSelection(recipeId, this.inventory, this.player, savedAlloc);
+                        if (!res.success) {
+                            this.scene.showFloatingText(this.player.x, this.player.y - 25, res.reason, '#e74c3c');
+                        }
+                    }
+                    return;
+                }
+
                 const res = CraftingSystem.craftWithSelection(activeRecipe.id, this.inventory, this.player, this.allocations);
                 if (res.success) {
                     this.allocations = {};
-                    if (activeRecipe.type === 'structure') {
-                        this.closeModal();
-                    } else {
-                        this.scene.showFloatingText(this.player.x, this.player.y - 25, `+1 ${activeRecipe.name} (Q:${res.quality})`, '#2ecc71');
-                        this.openModal();
-                    }
+                    this.scene.showFloatingText(this.player.x, this.player.y - 25, `+1 ${activeRecipe.name}`, '#2ecc71');
+                    this.openModal();
                 } else {
                     this.scene.showFloatingText(this.player.x, this.player.y - 25, res.reason, '#e74c3c');
                 }

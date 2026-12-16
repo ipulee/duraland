@@ -121,7 +121,7 @@ export class CraftingSystem {
         return false;
     }
 
-    static craftWithSelection(recipeId, inventory, player, allocations) {
+    static craftWithSelection(recipeId, inventory, player, allocations, options = {}) {
         const recipe = this.RECIPES.find(r => r.id === recipeId);
         if (!this.validateSelection(recipeId, inventory, allocations)) {
             return { success: false, reason: 'Bahan belum lengkap!' };
@@ -139,7 +139,9 @@ export class CraftingSystem {
         }
 
         if (recipe.type === 'structure') {
-            if (player.scene && typeof player.scene.spawnStructureNearPlayer === 'function') {
+            if (options && options.placePosition && player.scene && typeof player.scene.placeStructureAt === 'function') {
+                player.scene.placeStructureAt(recipe.id, options.placePosition.x, options.placePosition.y);
+            } else if (player.scene && typeof player.scene.spawnStructureNearPlayer === 'function') {
                 player.scene.spawnStructureNearPlayer(recipe.id);
             } else if (recipe.id === 'campfire' && player.scene?.spawnCampfireNearPlayer) {
                 player.scene.spawnCampfireNearPlayer();
