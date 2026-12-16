@@ -21,6 +21,7 @@ import { SpawningSystem } from '../systems/SpawningSystem.js';
 import { SurvivalTickSystem } from '../systems/SurvivalTickSystem.js';
 import { InteractionSystem } from '../systems/InteractionSystem.js';
 import { CampfireSystem } from '../systems/CampfireSystem.js';
+import { PlacementSystem } from '../systems/PlacementSystem.js';
 import { IslandSystem } from '../systems/IslandSystem.js';
 import { IslandTravelUI } from '../ui/IslandTravelUI.js';
 import { StashContainer } from '../entities/StashContainer.js';
@@ -94,6 +95,7 @@ export class WorldScene extends Phaser.Scene {
             this.interactionSystem = new InteractionSystem(this);
             this.campfireSystem = new CampfireSystem(this);
             this.stashSystem = new StashSystem(this);
+            this.placementSystem = new PlacementSystem(this);
             
             // LOAD SAVE
             // Initialize physics groups in required order
@@ -381,6 +383,7 @@ export class WorldScene extends Phaser.Scene {
             if (p.x < 180 && p.y > this.scale.height - 180) return;
             if (e) e.stopPropagation();
             if (this.player.isDead) return;
+            if (this.placementSystem && this.placementSystem.isActive) return;
             const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, dockX, dockY);
             if (dist > 450) {
                 this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
@@ -406,6 +409,7 @@ export class WorldScene extends Phaser.Scene {
 
     onWorkbenchClicked(wb) {
         if (!wb || !wb.active || (this.player && this.player.isDead)) return;
+        if (this.placementSystem && this.placementSystem.isActive) return;
         const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, wb.x, wb.y);
         if (dist > 450) {
             this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
@@ -441,6 +445,19 @@ export class WorldScene extends Phaser.Scene {
         this.craftingUI?.closeModal();
     }
 
+    placeStructureAt(structureId, x, y) {
+        if (structureId === 'campfire') {
+            this.createCampfire(x, y);
+        }
+        if (structureId === 'workbench') {
+            this.createWorkbench(x, y);
+        }
+        if (structureId === 'chest') {
+            this.createStash(x, y, 'chest');
+        }
+        this.saveGame();
+    }
+
     createStash(x, y, stashType = 'drop_bag', options = {}) {
         const stash = new StashContainer(this, x, y, stashType, options);
         if (this.stashGroup) {
@@ -451,6 +468,7 @@ export class WorldScene extends Phaser.Scene {
 
     onStashClicked(stash) {
         if (!stash || !stash.active || (this.player && this.player.isDead)) return;
+        if (this.placementSystem && this.placementSystem.isActive) return;
         const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, stash.x, stash.y);
         if (dist > 450) {
             this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
@@ -521,6 +539,7 @@ export class WorldScene extends Phaser.Scene {
     }
     
     onNodeClicked(node) {
+        if (this.placementSystem && this.placementSystem.isActive) return;
         this.interactionSystem.onNodeClicked(node);
     }
     
@@ -751,6 +770,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.stashModal && typeof this.stashModal.destroy === 'function') {
             this.stashModal.destroy();
         }
+        if (this.placementSystem && typeof this.placementSystem.destroy === 'function') this.placementSystem.destroy();
         // Clean up systems with destroy methods
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
         if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();
@@ -782,6 +802,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.stashModal && typeof this.stashModal.destroy === 'function') {
             this.stashModal.destroy();
         }
+        if (this.placementSystem && typeof this.placementSystem.destroy === 'function') this.placementSystem.destroy();
         // Clean up systems with destroy methods
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
         if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();
