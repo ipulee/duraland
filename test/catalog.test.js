@@ -42,14 +42,24 @@ describe('ItemCatalog', () => {
         const crafting = RecipeCatalog.getCraftingRecipes();
         const expectedIds = [
             'stone_axe',
-            'stone_spear',
             'bandage',
             'campfire',
+            'workbench',
+            'stone_spear',
             'leather_armor',
+            'chest',
         ];
         assert.strictEqual(crafting.length, expectedIds.length);
         const actualIds = crafting.map(r => r.id);
         assert.deepStrictEqual(actualIds, expectedIds);
+    });
+
+    test('RecipeCatalog getByStation includes new structure blueprints', () => {
+        const handRecipes = RecipeCatalog.getByStation(STATIONS.HAND);
+        const workbenchRecipes = RecipeCatalog.getByStation(STATIONS.WORKBENCH);
+
+        assert.ok(handRecipes.some(r => r.id === 'workbench'));
+        assert.ok(workbenchRecipes.some(r => r.id === 'chest'));
     });
 
     test('RecipeCatalog getRecipe for cook_meat', () => {
