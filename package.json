@@ -6,9 +6,11 @@
   "scripts": {
     "start": "python3 -c \"import http.server as s; H=s.SimpleHTTPRequestHandler; o=H.end_headers; H.end_headers=lambda self:(self.send_header('Cache-Control','no-store, must-revalidate'),o(self)); s.test(HandlerClass=H, port=8000)\"",
     "serve": "npx serve -l 8000 .",
-    "test": "node --test test/**/*.test.js"
+    "check": "find src -name '*.js' -exec node --check {} +",
+    "test": "npm run check && node --test test/*.test.js"
+    
   },
   "keywords": ["phaser3", "survival", "game"],
-  "author": "",
+  "author": "Ipulee",
   "license": "MIT"
 }

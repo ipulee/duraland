@@ -124,6 +124,9 @@ export class PlacementSystem {
         });
 
         this._onMapTap = (pointer) => {
+            // Deadzone UI: abaikan ketukan pada tombol bawah (PASANG/BATAL) atau banner atas
+            const sh = this.scene.scale.height || 540;
+            if (pointer.y > sh - 90 || pointer.y < 60) return;
             if (!this.isActive || !this.previewSprite) return;
             const w = this.scene.worldWidth || 2000;
             const h = this.scene.worldHeight || 2000;

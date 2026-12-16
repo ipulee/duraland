@@ -172,14 +172,18 @@ export class ConstructionModal {
             cx + 120, top + h - 40, 200, 42,
             'BATAL BLUEPRINT', 0xef4444,
             () => {
-                const result = site.refundToInventory(scene.inventory);
-                if (!result.ok) {
+                const res = site.refundToInventory(scene.inventory);
+                if (!res.ok) {
                     this.showMessage('Tas Penuh!', '#ef4444');
                     return;
                 }
+                const { x, y } = site;
                 this.closeModal();
                 site.destroy();
                 scene.saveGame?.();
+                scene.showFloatingText?.(
+                    x, y - 35, 'Blueprint Dibatalkan', '#f59e0b'
+                );
             }
         );
     }

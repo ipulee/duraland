@@ -52,6 +52,33 @@ export class SaveSystem {
             return false;
         }
     }
+
+    static saveBossCooldown(islandId, timestampMs) {
+        try {
+            const raw = localStorage.getItem('duraland_boss_cooldown_v1');
+            const data = raw ? JSON.parse(raw) : {};
+            const updated = { ...data, [islandId]: timestampMs };
+            localStorage.setItem('duraland_boss_cooldown_v1', JSON.stringify(updated));
+            return true;
+        } catch (e) {
+            console.error('SaveSystem: Failed to save boss cooldown', e);
+            return false;
+        }
+    }
+
+    static getBossCooldown(islandId) {
+        try {
+            const raw = localStorage.getItem('duraland_boss_cooldown_v1');
+            if (!raw) return 0;
+            const data = JSON.parse(raw);
+            const ts = data[islandId];
+            if (typeof ts !== 'number' || ts <= Date.now()) return 0;
+            return ts;
+        } catch (e) {
+            console.error('SaveSystem: Failed to get boss cooldown', e);
+            return 0;
+        }
+    }
 }
 
 export default SaveSystem;

@@ -105,8 +105,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.autoApproachTarget = null;
         this.autoApproachRange = this.interactionRange;
         this.autoApproachCallback = null;
-        this.autoApproachRange = this.interactionRange;
-        this.autoApproachCallback = null;
         
         // Multi-Click Gathering Queue
         this.gatherQueue = [];        // Array of { node, resourceItem, onComplete }
@@ -361,6 +359,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.autoApproachTarget = null;
         this.autoApproachCallback = null;
         this.autoApproachRange = this.interactionRange;
+        this.autoApproachStartTime = 0;
+        this.lastApproachDist = Infinity;
+        this.stuckApproachSince = 0;
         this.gatherQueue = [];
         this.activeGather = null;
         this.cleanupGatherUI();
@@ -400,6 +401,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.autoApproachTarget = target;
         this.autoApproachRange = range;
         this.autoApproachCallback = onArrive;
+        this.autoApproachStartTime = this.scene.time ? this.scene.time.now : Date.now();
+        this.lastApproachDist = Infinity;
+        this.stuckApproachSince = 0;
     }
 
     // Add a gather task to the queue
@@ -414,6 +418,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         if (dist > this.interactionRange) {
             // Jauh: set auto-approach target, JANGAN panggil processNextGather() dulu
             this.autoApproachTarget = node;
+            this.autoApproachStartTime = this.scene.time ? this.scene.time.now : Date.now();
+            this.lastApproachDist = Infinity;
+            this.stuckApproachSince = 0;
             this.renderQueueIcons(); // ikon antrian langsung muncul saat berjalan
         } else {
             // Dekat: langsung proses
@@ -565,6 +572,31 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         }
         
         const dist = Phaser.Math.Distance.Between(this.x, this.y, this.autoApproachTarget.x, this.autoApproachTarget.y);
+        const now = this.scene.time ? this.scene.time.now : Date.now();
+        
+        // Timeout 5 detik belum sampai: jalur kemungkinan terhalang
+        if (now - this.autoApproachStartTime > 5000) {
+            this.cancelGathering();
+            if (this.scene.showFloatingText) {
+                this.scene.showFloatingText(this.x, this.y - 25, 'Jalan terhalang!', '#f39c12');
+            }
+            return;
+        }
+        
+        // Deteksi macet: jarak tidak berkurang selama 1 detik penuh
+        if (this.lastApproachDist !== Infinity && Math.abs(dist - this.lastApproachDist) < 1.5) {
+            if (this.stuckApproachSince === 0) this.stuckApproachSince = now;
+            if (now - this.stuckApproachSince > 1000) {
+                this.cancelGathering();
+                if (this.scene.showFloatingText) {
+                    this.scene.showFloatingText(this.x, this.y - 25, 'Jalan terhalang!', '#f39c12');
+                }
+                return;
+            }
+        } else {
+            this.stuckApproachSince = 0;
+        }
+        this.lastApproachDist = dist;
         
         const targetRange = this.autoApproachRange || this.interactionRange;
         if (dist <= targetRange) {
@@ -601,6 +633,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
     
     cancelGathering() {
+        this.autoApproachStartTime = 0;
+        this.lastApproachDist = Infinity;
+        this.stuckApproachSince = 0;
         this.autoApproachCallback = null;
         this.autoApproachRange = this.interactionRange;
         if (!this.isGathering && this.gatherQueue.length === 0 && !this.autoApproachTarget) return;

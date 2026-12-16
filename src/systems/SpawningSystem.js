@@ -1,6 +1,7 @@
 import { ResourceNode } from '../entities/ResourceNode.js';
 import Dinosaur from '../entities/Dinosaur.js';
 import { IslandSystem } from './IslandSystem.js';
+import { SaveSystem } from './SaveSystem.js';
 
 export class SpawningSystem {
     constructor(scene) {
@@ -26,7 +27,11 @@ export class SpawningSystem {
         }
 
         if (cfg.id === 'volcanic') {
-            this.spawnAlphaBoss();
+            const savedCooldown = SaveSystem.getBossCooldown(cfg.id);
+            this.alphaRespawnTime = savedCooldown;
+            if (Date.now() >= this.alphaRespawnTime) {
+                this.spawnAlphaBoss();
+            }
         }
     }
 
@@ -52,8 +57,7 @@ export class SpawningSystem {
         }
 
         if (cfg.id === 'volcanic') {
-            const now = this.scene.time ? this.scene.time.now : Date.now();
-            if ((!this.alphaBoss || !this.alphaBoss.active || this.alphaBoss.isDead) && now >= this.alphaRespawnTime) {
+            if ((!this.alphaBoss || !this.alphaBoss.active || this.alphaBoss.isDead) && Date.now() >= this.alphaRespawnTime) {
                 this.spawnAlphaBoss();
             }
         }
@@ -71,8 +75,10 @@ export class SpawningSystem {
     }
 
     onBossDefeated() {
-        const now = this.scene.time ? this.scene.time.now : Date.now();
-        this.alphaRespawnTime = now + 300000;
+        const cfg = this.scene.islandConfig || { id: 'volcanic' };
+        const cooldownUntil = Date.now() + 300000;
+        this.alphaRespawnTime = cooldownUntil;
+        SaveSystem.saveBossCooldown(cfg.id, cooldownUntil);
         this.alphaBoss = null;
     }
 
