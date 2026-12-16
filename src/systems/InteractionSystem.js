@@ -99,6 +99,12 @@ export class InteractionSystem {
                 this.scene.showFloatingText(player.x, player.y - 25, 'Stok sudah habis diantrikan!', '#e67e22');
                 return;
             }
+            if (targetNode.type === 'campfire' && item.id === 'move') {
+                this.scene.radialMenu.hide();
+                this.resetCameraToPlayer();
+                this.scene.moveStructure?.(targetNode, 'campfire');
+                return;
+            }
             if (targetNode.type !== 'campfire' && this.scene.inventory && this.scene.inventory.isFull()) {
                 this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                 return;
