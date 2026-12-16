@@ -21,7 +21,8 @@ export class SaveSystem {
                 slots: data.slots,
                 campfiresByIsland: data.campfiresByIsland || {},
                 workbenchesByIsland: data.workbenchesByIsland || {},
-                chestsByIsland: data.chestsByIsland || {}
+                chestsByIsland: data.chestsByIsland || {},
+                blueprintsByIsland: data.blueprintsByIsland || {}
             };
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify(saveData));
             return true;

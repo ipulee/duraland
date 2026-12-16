@@ -28,6 +28,8 @@ import { StashContainer } from '../entities/StashContainer.js';
 import { StashSystem } from '../systems/StashSystem.js';
 import { StashModal } from '../ui/StashModal.js';
 import { Workbench } from '../entities/Workbench.js';
+import { ConstructionSite } from '../entities/ConstructionSite.js';
+import { ConstructionModal } from '../ui/ConstructionModal.js';
 import { STATIONS } from '../data/RecipeCatalog.js';
 
 export class WorldScene extends Phaser.Scene {
@@ -102,7 +104,9 @@ export class WorldScene extends Phaser.Scene {
             this.resourceNodes = this.physics.add.staticGroup();
             this.structuresGroup = this.physics.add.staticGroup();
             this.stashGroup = this.physics.add.staticGroup();
+            this.blueprintGroup = this.physics.add.staticGroup();
             this.stashModal = new StashModal(this);
+            this.constructionModal = new ConstructionModal(this);
             const saved = SaveSystem.load();
 
             // 2. Initialize inventory system
@@ -163,6 +167,11 @@ export class WorldScene extends Phaser.Scene {
                 const islandChests = (saved.chestsByIsland && saved.chestsByIsland[this.currentIslandId]) || [];
                 for (const ch of islandChests) {
                     this.createStash(ch.x, ch.y, 'chest', { slots: ch.slots });
+                }
+
+                const islandBlueprints = (saved.blueprintsByIsland && saved.blueprintsByIsland[this.currentIslandId]) || [];
+                for (const bp of islandBlueprints) {
+                    this.createBlueprint(bp.structureId, bp.x, bp.y, { progress: bp.progress });
                 }
             }
             
@@ -307,6 +316,7 @@ export class WorldScene extends Phaser.Scene {
         const campfiresData = [];
         const workbenchesData = [];
         const chestsData = [];
+        const blueprintsData = [];
         if (this.structuresGroup) {
             this.structuresGroup.getChildren().forEach(s => {
                 if (s.active && !s.isDepleted && s.type === 'campfire') {
@@ -325,6 +335,14 @@ export class WorldScene extends Phaser.Scene {
             });
         }
 
+        if (this.blueprintGroup) {
+            this.blueprintGroup.getChildren().forEach(bp => {
+                if (bp.active && bp.type === 'blueprint') {
+                    blueprintsData.push({ x: bp.x, y: bp.y, structureId: bp.structureId, progress: bp.progress || {} });
+                }
+            });
+        }
+
         const prevSave = SaveSystem.load();
         const campfiresByIsland = (prevSave && prevSave.campfiresByIsland) ? { ...prevSave.campfiresByIsland } : {};
         campfiresByIsland[this.currentIslandId] = campfiresData;
@@ -332,6 +350,8 @@ export class WorldScene extends Phaser.Scene {
         workbenchesByIsland[this.currentIslandId] = workbenchesData;
         const chestsByIsland = (prevSave && prevSave.chestsByIsland) ? { ...prevSave.chestsByIsland } : {};
         chestsByIsland[this.currentIslandId] = chestsData;
+        const blueprintsByIsland = (prevSave && prevSave.blueprintsByIsland) ? { ...prevSave.blueprintsByIsland } : {};
+        blueprintsByIsland[this.currentIslandId] = blueprintsData;
 
         const timeData = this.timeCycle ? this.timeCycle.getSaveData() : { dayCount: 1, dayTimerMs: 0 };
         SaveSystem.save({
@@ -352,7 +372,8 @@ export class WorldScene extends Phaser.Scene {
             currentIslandId: overrideIslandId || this.currentIslandId,
             campfiresByIsland,
             workbenchesByIsland,
-            chestsByIsland
+            chestsByIsland,
+            blueprintsByIsland
         });
     }
 
@@ -397,6 +418,36 @@ export class WorldScene extends Phaser.Scene {
             }
             this.islandTravelUI.openModal();
         });
+    }
+
+    getBlueprintCount() {
+        return this.blueprintGroup ? this.blueprintGroup.getChildren().filter(b => b.active).length : 0;
+    }
+
+    createBlueprint(structureId, x, y, options = {}) {
+        const site = new ConstructionSite(this, x, y, structureId, options);
+        if (this.blueprintGroup) {
+            this.blueprintGroup.add(site);
+        }
+        return site;
+    }
+
+    onBlueprintClicked(site) {
+        if (!site || !site.active || (this.player && this.player.isDead)) return;
+        if (this.placementSystem && this.placementSystem.isActive) return;
+        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, site.x, site.y);
+        if (dist > 450) {
+            this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
+            return;
+        }
+        this.radialMenu?.hide();
+        if (dist > 80) {
+            this.player.approachTarget(site, 80, () => {
+                if (site.active && !this.player.isDead && this.constructionModal) this.constructionModal.openModal(site);
+            });
+            return;
+        }
+        this.constructionModal?.openModal(site);
     }
 
     createWorkbench(x, y) {
@@ -767,9 +818,11 @@ export class WorldScene extends Phaser.Scene {
         if (this.stashGroup && this.stashGroup.children) {
             this.stashGroup.clear(true, true);
         }
+        this.blueprintGroup?.clear(true, true);
         if (this.stashModal && typeof this.stashModal.destroy === 'function') {
             this.stashModal.destroy();
         }
+        this.constructionModal?.destroy();
         if (this.placementSystem && typeof this.placementSystem.destroy === 'function') this.placementSystem.destroy();
         // Clean up systems with destroy methods
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
@@ -802,6 +855,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.stashModal && typeof this.stashModal.destroy === 'function') {
             this.stashModal.destroy();
         }
+        this.constructionModal?.destroy();
         if (this.placementSystem && typeof this.placementSystem.destroy === 'function') this.placementSystem.destroy();
         // Clean up systems with destroy methods
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
