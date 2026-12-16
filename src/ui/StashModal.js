@@ -1,4 +1,5 @@
 import { ItemCatalog } from '../data/ItemCatalog.js';
+import { TierCatalog } from '../data/TierCatalog.js';
 
 export class StashModal {
     constructor(scene) {
@@ -8,6 +9,7 @@ export class StashModal {
         this.modalElements = [];
         this.timerEvent = null;
         this.timerText = null;
+        this.invPage = 0;
     }
 
     openModal(stashContainer) {
@@ -21,7 +23,10 @@ export class StashModal {
             this.scene.islandTravelUI.closeModal();
         }
 
+        // Refresh stash yang sama mempertahankan halaman; stash baru selalu mulai dari halaman 0.
+        const nextInvPage = this.isOpen && this.currentStash === stashContainer ? this.invPage : 0;
         this.closeModal();
+        this.invPage = nextInvPage;
         this.isOpen = true;
         this.currentStash = stashContainer;
 
@@ -30,7 +35,7 @@ export class StashModal {
 
         const blocker = this.scene.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.6)
             .setInteractive()
-            .setDepth(3100)
+            .setDepth(3500)
             .setScrollFactor(0);
         blocker.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
         this.modalElements.push(blocker);
@@ -40,29 +45,29 @@ export class StashModal {
         const cardX = (width - cardW) / 2;
         const cardY = (height - cardH) / 2;
 
-        const bg = this.scene.add.rectangle(cardX + cardW / 2, cardY + cardH / 2, cardW, cardH, 0x1e272c, 0.95)
-            .setStrokeStyle(2, 0x485460)
+        const bg = this.scene.add.rectangle(cardX + cardW / 2, cardY + cardH / 2, cardW, cardH, 0x0f172a, 0.95)
+            .setStrokeStyle(2, 0x334155)
             .setInteractive()
-            .setDepth(3101)
+            .setDepth(3501)
             .setScrollFactor(0);
         bg.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
         this.modalElements.push(bg);
 
         const titleText = stashContainer.stashType === 'chest' ? 'PETI SIMPANAN' : 'KARUNG JATUH';
         const title = this.scene.add.text(cardX + 24, cardY + 20, titleText, {
-            fontFamily: 'monospace',
+            fontFamily: 'system-ui, sans-serif',
             fontSize: '20px',
             fontStyle: 'bold',
             color: '#f5f6fa'
-        }).setDepth(3102).setScrollFactor(0);
+        }).setDepth(3502).setScrollFactor(0);
         this.modalElements.push(title);
 
         if (stashContainer.stashType === 'drop_bag') {
             this.timerText = this.scene.add.text(cardX + 220, cardY + 22, '', {
-                fontFamily: 'monospace',
+                fontFamily: 'system-ui, sans-serif',
                 fontSize: '14px',
                 color: '#f1c40f'
-            }).setDepth(3102).setScrollFactor(0);
+            }).setDepth(3502).setScrollFactor(0);
             this.modalElements.push(this.timerText);
             this.updateTimerText();
 
@@ -78,76 +83,96 @@ export class StashModal {
             });
         }
 
-        const closeBtn = this.scene.add.rectangle(cardX + cardW - 26, cardY + 24, 36, 32, 0xc0392b, 0.9).setScrollFactor(0).setDepth(3102).setInteractive({ useHandCursor: true });
-        const closeTxt = this.scene.add.text(cardX + cardW - 26, cardY + 24, '✕', { fontSize: '20px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5).setScrollFactor(0).setDepth(3103);
-        closeBtn.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); this.closeModal(); });
-        this.modalElements.push(closeBtn, closeTxt);
+        const createButton = (x, y, w, h, label, color, onTap, fontSize = '13px') => {
+            const button = this.scene.add.rectangle(x, y, w, h, color, 1)
+                .setScrollFactor(0)
+                .setDepth(3502)
+                .setInteractive({ useHandCursor: true });
+            const text = this.scene.add.text(x, y, label, {
+                fontFamily: 'system-ui, sans-serif',
+                fontSize,
+                fontStyle: 'bold',
+                color: '#ffffff'
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
+            button.on('pointerdown', (p, lx, ly, e) => {
+                if (e) e.stopPropagation();
+                onTap();
+            });
+            this.modalElements.push(button, text);
+        };
 
-        const renderSlotGrid = (inventory, startX, startY, onSlotTap, titleLabel) => {
-            const label = this.scene.add.text(startX, startY - 24, titleLabel, {
-                fontFamily: 'monospace',
-                fontSize: '14px',
-                color: '#dcdde1'
-            }).setDepth(3102).setScrollFactor(0);
-            this.modalElements.push(label);
+        createButton(cardX + cardW - 26, cardY + 24, 36, 32, '✕', 0xc0392b, () => this.closeModal(), '20px');
+
+        const renderSlotGrid = (inventory, startX, startY, onSlotTap, titleLabel, startIdx = 0) => {
+            if (titleLabel) {
+                const label = this.scene.add.text(startX, startY - 24, titleLabel, {
+                    fontFamily: 'system-ui, sans-serif',
+                    fontSize: '14px',
+                    color: '#dcdde1'
+                }).setDepth(3502).setScrollFactor(0);
+                this.modalElements.push(label);
+            }
 
             const cols = 5;
             const slotSize = 58;
             const gap = 8;
 
-            for (let i = 0; i < inventory.slots.length; i++) {
+            for (let i = 0; i < 10; i++) {
+                const realIdx = startIdx + i;
+                if (realIdx >= inventory.slots.length) break;
                 const r = Math.floor(i / cols);
                 const c = i % cols;
                 const sx = startX + c * (slotSize + gap);
                 const sy = startY + r * (slotSize + gap);
 
-                const slotBg = this.scene.add.rectangle(sx + slotSize / 2, sy + slotSize / 2, slotSize, slotSize, 0x2f3640, 1)
-                    .setStrokeStyle(1, 0x718093)
+                const slotBg = this.scene.add.rectangle(sx + slotSize / 2, sy + slotSize / 2, slotSize, slotSize, 0x1e293b, 1)
+                    .setStrokeStyle(1, 0x334155)
                     .setInteractive({ useHandCursor: true })
-                    .setDepth(3102)
+                    .setDepth(3502)
                     .setScrollFactor(0);
                 this.modalElements.push(slotBg);
 
-                const slot = inventory.slots[i];
+                const slot = inventory.slots[realIdx];
                 if (slot) {
+                    slotBg.setStrokeStyle(2, TierCatalog.getColor(slot.quality || 1));
                     const iconKey = ItemCatalog.getIconKey(slot.id);
                     if (this.scene.textures.exists(iconKey)) {
                         const icon = this.scene.add.image(sx + slotSize / 2, sy + slotSize / 2, iconKey)
                             .setDisplaySize(slotSize * 0.65, slotSize * 0.65)
-                            .setDepth(3103)
+                            .setDepth(3503)
                             .setScrollFactor(0);
                         this.modalElements.push(icon);
                     }
 
-                    if (slot.quality && slot.quality > 1) {
-                        const qBadge = this.scene.add.text(sx + 4, sy + 4, `Q${slot.quality}`, {
-                            fontFamily: 'monospace',
-                            fontSize: '10px',
-                            color: '#f1c40f'
-                        }).setDepth(3104).setScrollFactor(0);
-                        this.modalElements.push(qBadge);
-                    }
-
                     if (slot.count > 1) {
                         const countText = this.scene.add.text(sx + slotSize - 6, sy + slotSize - 6, `${slot.count}`, {
-                            fontFamily: 'monospace',
+                            fontFamily: 'system-ui, sans-serif',
                             fontSize: '11px',
                             fontStyle: 'bold',
                             color: '#ffffff'
-                        }).setOrigin(1, 1).setDepth(3104).setScrollFactor(0);
+                        }).setOrigin(1, 1).setDepth(3504).setScrollFactor(0);
                         this.modalElements.push(countText);
                     }
                 }
 
-                const indexCopy = i;
-                slotBg.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); onSlotTap(indexCopy); });
+                slotBg.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); onSlotTap(realIdx); });
             }
         };
 
         const gridW = 5 * 58 + 4 * 8;
         const leftX = cardX + 32;
         const rightX = cardX + cardW - gridW - 32;
-        const gridY = cardY + 90;
+        const gridY = cardY + 95;
+        const saveChest = () => {
+            if (stashContainer.stashType === 'chest') this.scene.saveGame?.();
+        };
+        const refreshAfterTransfer = () => {
+            if (stashContainer.destroyIfEmpty()) {
+                this.closeModal();
+            } else {
+                this.openModal(stashContainer);
+            }
+        };
 
         renderSlotGrid(
             stashContainer.storage,
@@ -156,11 +181,8 @@ export class StashModal {
             (idx) => {
                 const res = this.scene.stashSystem.transferSlot(stashContainer.storage, idx, this.scene.inventory);
                 if (res && res.moved > 0) {
-                    if (stashContainer.destroyIfEmpty()) {
-                        this.closeModal();
-                    } else {
-                        this.openModal(stashContainer);
-                    }
+                    saveChest();
+                    refreshAfterTransfer();
                 } else {
                     this.showNotification('Tas Penuh!');
                 }
@@ -168,55 +190,86 @@ export class StashModal {
             stashContainer.stashType === 'chest' ? 'Isi Peti' : 'Isi Karung'
         );
 
-        const takeAllBtn = this.scene.add.rectangle(leftX + gridW / 2, gridY + 2 * 66 + 10, gridW, 36, 0x27ae60, 1)
-            .setInteractive({ useHandCursor: true })
-            .setDepth(3102)
-            .setScrollFactor(0);
-        this.modalElements.push(takeAllBtn);
-
-        const takeAllText = this.scene.add.text(leftX + gridW / 2, gridY + 2 * 66 + 10, 'AMBIL SEMUA', {
-            fontFamily: 'monospace',
-            fontSize: '13px',
-            fontStyle: 'bold',
-            color: '#ffffff'
-        }).setOrigin(0.5).setDepth(3103).setScrollFactor(0);
-        this.modalElements.push(takeAllText);
-
-        takeAllBtn.on('pointerdown', (p, lx, ly, e) => {
-            if (e) e.stopPropagation();
+        const takeAll = () => {
             const moved = this.scene.stashSystem.transferAll(stashContainer.storage, this.scene.inventory);
             if (moved > 0) {
-                if (stashContainer.destroyIfEmpty()) {
-                    this.closeModal();
-                } else {
-                    this.openModal(stashContainer);
-                }
+                saveChest();
+                refreshAfterTransfer();
             } else {
                 this.showNotification('Tas Penuh!');
             }
-        });
+        };
+        const buttonY = gridY + 2 * 66 + 24;
+
+        if (stashContainer.stashType === 'drop_bag') {
+            createButton(leftX + gridW / 2, buttonY, gridW, 36, 'AMBIL SEMUA', 0x10b981, takeAll);
+        } else if (stashContainer.stashType === 'chest') {
+            createButton(leftX + 78, buttonY, 156, 36, 'AMBIL SEMUA', 0x10b981, takeAll);
+            createButton(leftX + 244, buttonY, 156, 36, 'BONGKAR', 0xd97706, () => {
+                if (!stashContainer.isEmpty()) {
+                    this.showNotification('Kosongkan peti dulu!');
+                    return;
+                }
+                const inventory = this.scene.inventory;
+                const canFit = this.scene.stashSystem.getAvailableCapacity(inventory, 'stone', 1) >= 1
+                    && this.scene.stashSystem.getAvailableCapacity(inventory, 'log', 1) >= 1;
+                if (!canFit) {
+                    this.showNotification('Tas Penuh!');
+                    return;
+                }
+                inventory.addItem('stone', ItemCatalog.getName('stone'), 1, 1);
+                inventory.addItem('log', ItemCatalog.getName('log'), 1, 1);
+                this.closeModal();
+                stashContainer.destroy();
+                this.scene.saveGame?.();
+            });
+        }
+
+        const startIdx = this.invPage * 10;
+        const tabY = cardY + 66;
+        createButton(rightX + 74, tabY, 148, 28, 'KANTONG 1', this.invPage === 0 ? 0x334155 : 0x1e293b, () => {
+            this.invPage = 0;
+            this.openModal(stashContainer);
+        }, '12px');
+        createButton(rightX + 248, tabY, 148, 28, 'KANTONG 2', this.invPage === 1 ? 0x334155 : 0x1e293b, () => {
+            this.invPage = 1;
+            this.openModal(stashContainer);
+        }, '12px');
 
         renderSlotGrid(
             this.scene.inventory,
             rightX,
             gridY,
-            (idx) => {
-                const res = this.scene.stashSystem.transferSlot(this.scene.inventory, idx, stashContainer.storage);
+            (realIdx) => {
+                const res = this.scene.stashSystem.transferSlot(this.scene.inventory, realIdx, stashContainer.storage);
                 if (res && res.moved > 0) {
                     if (stashContainer.stashType === 'drop_bag') {
                         stashContainer.resetExpiry(60000);
                     }
+                    saveChest();
                     this.openModal(stashContainer);
                 } else {
                     const bagName = stashContainer.stashType === 'chest' ? 'Peti Penuh!' : 'Karung Penuh!';
                     this.showNotification(bagName);
                 }
             },
-            'Inventaris Anda'
+            null,
+            startIdx
         );
 
         if (this.scene.joystick) {
             this.scene.joystick.setEnabled(false);
+        }
+        this.setTopRightHudVisible(false);
+    }
+
+    setTopRightHudVisible(visible) {
+        const keys = ['bagButton', 'bagButtonText', 'toggleButton', 'toggleButtonText'];
+        for (const key of keys) {
+            const element = this.scene[key];
+            if (element && typeof element.setVisible === 'function') {
+                element.setVisible(visible);
+            }
         }
     }
 
@@ -236,12 +289,12 @@ export class StashModal {
         const width = this.scene.scale.width;
         const height = this.scene.scale.height;
         const notif = this.scene.add.text(width / 2, height - 120, msg, {
-            fontFamily: 'monospace',
+            fontFamily: 'system-ui, sans-serif',
             fontSize: '14px',
             backgroundColor: '#000000',
             color: '#ff4757',
             padding: { x: 10, y: 6 }
-        }).setOrigin(0.5).setDepth(3200).setScrollFactor(0);
+        }).setOrigin(0.5).setDepth(3504).setScrollFactor(0);
 
         this.scene.tweens.add({
             targets: notif,
@@ -256,6 +309,7 @@ export class StashModal {
     closeModal() {
         this.isOpen = false;
         this.currentStash = null;
+        this.invPage = 0;
         if (this.timerEvent) {
             this.timerEvent.remove();
             this.timerEvent = null;
@@ -267,6 +321,7 @@ export class StashModal {
         if (this.scene && this.scene.joystick) {
             this.scene.joystick.setEnabled(true);
         }
+        this.setTopRightHudVisible(true);
     }
 
     destroy() {

@@ -43,7 +43,10 @@ export class StashContainer extends Phaser.Physics.Arcade.Sprite {
 
         this.stashType = stashType;
         this.ttlMs = options.ttlMs || 60000;
-        this.storage = new Inventory(options.maxSlots || (stashType === 'chest' ? 12 : 10));
+        this.storage = new Inventory(options.maxSlots || 10);
+        if (Array.isArray(options.slots)) {
+            this.storage.loadSlots(options.slots);
+        }
         this.expiresAt = null;
         this.expireTimer = null;
 
