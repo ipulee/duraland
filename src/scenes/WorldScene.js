@@ -26,6 +26,8 @@ import { IslandTravelUI } from '../ui/IslandTravelUI.js';
 import { StashContainer } from '../entities/StashContainer.js';
 import { StashSystem } from '../systems/StashSystem.js';
 import { StashModal } from '../ui/StashModal.js';
+import { Workbench } from '../entities/Workbench.js';
+import { STATIONS } from '../data/RecipeCatalog.js';
 
 export class WorldScene extends Phaser.Scene {
     constructor() {
@@ -150,6 +152,16 @@ export class WorldScene extends Phaser.Scene {
                 for (const cf of islandFires) {
                     this.createCampfire(cf.x, cf.y);
                 }
+
+                const islandWorkbenches = (saved.workbenchesByIsland && saved.workbenchesByIsland[this.currentIslandId]) || [];
+                for (const wb of islandWorkbenches) {
+                    this.createWorkbench(wb.x, wb.y);
+                }
+
+                const islandChests = (saved.chestsByIsland && saved.chestsByIsland[this.currentIslandId]) || [];
+                for (const ch of islandChests) {
+                    this.createStash(ch.x, ch.y, 'chest', { slots: ch.slots });
+                }
             }
             
             if (this.hud && typeof this.hud.render === 'function') this.hud.render();
@@ -182,6 +194,8 @@ export class WorldScene extends Phaser.Scene {
             this.physics.add.collider(this.player, this.dinoGroup);
             this.physics.add.collider(this.dinoGroup, this.resourceNodes);
             this.physics.add.collider(this.dinoGroup, this.structuresGroup);
+            this.physics.add.collider(this.player, this.stashGroup, null, (p, s) => s.stashType === 'chest', this);
+            this.physics.add.collider(this.dinoGroup, this.stashGroup, null, (d, s) => s.stashType === 'chest', this);
             this.physics.add.overlap(this.player, this.lootGroup, this.handleLootPickup, null, this);
             this.spawningSystem.spawnInitialWorld();
             
@@ -289,10 +303,22 @@ export class WorldScene extends Phaser.Scene {
     
     saveGame(overrideIslandId = null) {
         const campfiresData = [];
+        const workbenchesData = [];
+        const chestsData = [];
         if (this.structuresGroup) {
             this.structuresGroup.getChildren().forEach(s => {
                 if (s.active && !s.isDepleted && s.type === 'campfire') {
                     campfiresData.push({ x: s.x, y: s.y });
+                }
+                if (s.active && !s.isDepleted && s.type === 'workbench') {
+                    workbenchesData.push({ x: s.x, y: s.y });
+                }
+            });
+        }
+        if (this.stashGroup) {
+            this.stashGroup.getChildren().forEach(s => {
+                if (s.active && s.stashType === 'chest') {
+                    chestsData.push({ x: s.x, y: s.y, slots: s.storage ? s.storage.slots : [] });
                 }
             });
         }
@@ -300,6 +326,10 @@ export class WorldScene extends Phaser.Scene {
         const prevSave = SaveSystem.load();
         const campfiresByIsland = (prevSave && prevSave.campfiresByIsland) ? { ...prevSave.campfiresByIsland } : {};
         campfiresByIsland[this.currentIslandId] = campfiresData;
+        const workbenchesByIsland = (prevSave && prevSave.workbenchesByIsland) ? { ...prevSave.workbenchesByIsland } : {};
+        workbenchesByIsland[this.currentIslandId] = workbenchesData;
+        const chestsByIsland = (prevSave && prevSave.chestsByIsland) ? { ...prevSave.chestsByIsland } : {};
+        chestsByIsland[this.currentIslandId] = chestsData;
 
         const timeData = this.timeCycle ? this.timeCycle.getSaveData() : { dayCount: 1, dayTimerMs: 0 };
         SaveSystem.save({
@@ -318,7 +348,9 @@ export class WorldScene extends Phaser.Scene {
             dayCount: timeData.dayCount,
             dayTimerMs: timeData.dayTimerMs,
             currentIslandId: overrideIslandId || this.currentIslandId,
-            campfiresByIsland
+            campfiresByIsland,
+            workbenchesByIsland,
+            chestsByIsland
         });
     }
 
@@ -355,6 +387,45 @@ export class WorldScene extends Phaser.Scene {
             }
             this.islandTravelUI.openModal();
         });
+    }
+
+    createWorkbench(x, y) {
+        const workbench = new Workbench(this, x, y);
+        if (this.structuresGroup) {
+            this.structuresGroup.add(workbench);
+        }
+        return workbench;
+    }
+
+    onWorkbenchClicked(wb) {
+        if (!wb || !wb.active || (this.player && this.player.isDead)) return;
+        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, wb.x, wb.y);
+        if (dist > 260) {
+            this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
+            return;
+        }
+        this.radialMenu?.hide();
+        this.craftingUI?.openModal(STATIONS.WORKBENCH);
+    }
+
+    spawnStructureNearPlayer(structureId) {
+        if (structureId === 'campfire') {
+            this.spawnCampfireNearPlayer();
+            return;
+        }
+
+        const x = Phaser.Math.Clamp(this.player.x + 56, 40, this.worldWidth - 40);
+        const y = Phaser.Math.Clamp(this.player.y, 40, this.worldHeight - 40);
+
+        if (structureId === 'workbench') {
+            this.createWorkbench(x, y);
+        }
+        if (structureId === 'chest') {
+            this.createStash(x, y, 'chest');
+        }
+
+        this.saveGame();
+        this.craftingUI?.closeModal();
     }
 
     createStash(x, y, stashType = 'drop_bag', options = {}) {

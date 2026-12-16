@@ -279,6 +279,38 @@ export class BootScene extends Phaser.Scene {
             g.fillStyle(0xd35400, 1); g.fillRoundedRect(2, 2, 20, 20, 4);
             g.fillStyle(0xba4a00, 1); g.fillRect(6, 6, 12, 4);
         });
+
+        createTex('workbench_25d', 48, 44, (g) => {
+            g.fillStyle(0x0a0a0a, 0.4);
+            g.fillEllipse(24, 38, 40, 8);
+
+            g.fillStyle(0x5d3a1a, 1);
+            g.fillRect(10, 18, 4, 16);
+            g.fillRect(34, 18, 4, 16);
+            g.fillRect(6, 20, 5, 17);
+            g.fillRect(37, 20, 5, 17);
+
+            g.fillStyle(0x8d5524, 1);
+            g.fillRect(3, 10, 42, 12);
+            g.fillStyle(0xa67c52, 1);
+            g.fillRect(3, 10, 42, 3);
+            g.fillRect(7, 15, 34, 2);
+
+            g.fillStyle(0x7f8c8d, 1);
+            g.fillRect(9, 5, 14, 2);
+            g.fillRect(19, 3, 3, 7);
+            g.fillStyle(0x38bdf8, 1);
+            g.fillRect(28, 4, 12, 7);
+        });
+
+        createTex('chest_25d', 44, 40, (g) => {
+            g.fillStyle(0x0a0a0a, 0.4);
+            g.fillEllipse(22, 36, 32, 8);
+            g.fillStyle(0x8e44ad, 1);
+            g.fillRoundedRect(4, 10, 36, 22, 4);
+            g.fillStyle(0xd4ac0d, 1);
+            g.fillRect(18, 20, 8, 6);
+        });
     }
 }
 export default BootScene;
