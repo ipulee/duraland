@@ -1,6 +1,7 @@
 import { CraftingSystem } from '../systems/CraftingSystem.js';
 import { ItemCatalog } from '../data/ItemCatalog.js';
 import { TierCatalog } from '../data/TierCatalog.js';
+import { STATIONS } from '../data/RecipeCatalog.js';
 
 export class CraftingUI {
     constructor(scene, inventory, player) {
@@ -10,6 +11,7 @@ export class CraftingUI {
         this.isOpen = false;
         this.modalElements = [];
         this.selectedRecipeId = CraftingSystem.RECIPES[0].id;
+        this.stationMode = STATIONS.HAND;
         this.allocations = {};
 
         this.createToggleButton();
@@ -55,10 +57,11 @@ export class CraftingUI {
     }
 
     renderIcon(x, y, itemId, scale = 1.4) {
-        const key = ItemCatalog.getIconKey(itemId);
+        const key = ItemCatalog.getIconKey(itemId) || (itemId === 'workbench' ? 'workbench_25d' : (itemId === 'chest' ? 'chest_25d' : ''));
+        const isStructure = ['campfire', 'workbench', 'chest'].includes(itemId);
         if (key && this.scene.textures.exists(key)) {
             const img = this.scene.add.image(x, y, key)
-                .setScale(itemId === 'campfire' ? 0.75 : scale)
+                .setScale(isStructure ? 0.62 : scale)
                 .setScrollFactor(0).setDepth(3503);
             this.modalElements.push(img);
         } else {
@@ -77,9 +80,16 @@ export class CraftingUI {
         return total;
     }
 
-    openModal() {
+    openModal(stationMode = null) {
+        if (stationMode) this.stationMode = stationMode;
         if (this.scene.inventoryModal && this.scene.inventoryModal.isOpen) {
             this.scene.inventoryModal.closeModal();
+        }
+        if (this.scene.stashModal && this.scene.stashModal.isOpen) {
+            this.scene.stashModal.closeModal();
+        }
+        if (this.scene.islandTravelUI && this.scene.islandTravelUI.isOpen) {
+            this.scene.islandTravelUI.closeModal();
         }
         if (this.toggleButton) this.toggleButton.setVisible(false);
         if (this.toggleButtonText) this.toggleButtonText.setVisible(false);
@@ -107,7 +117,8 @@ export class CraftingUI {
 
         const headerBg = scene.add.rectangle(cx, cy - h / 2 + 22, w - 4, 42, 0x1e293b, 1)
             .setScrollFactor(0).setDepth(3502);
-        const title = scene.add.text(cx - w / 2 + 20, cy - h / 2 + 22, '🔨 MEJA PERAJIN', {
+        const title = scene.add.text(cx - w / 2 + 20, cy - h / 2 + 22,
+            this.stationMode === STATIONS.WORKBENCH ? '⚒️ MEJA KERJA' : '🔨 KERAJINAN TANGAN', {
             fontSize: '20px', fontFamily: 'system-ui, sans-serif', fontStyle: 'bold', fill: '#f8fafc'
         }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
 
@@ -127,26 +138,30 @@ export class CraftingUI {
         // KOLOM KIRI: Daftar Resep
         const leftCx = cx - 235;
         const { RECIPES } = CraftingSystem;
-        const startY = cy - 125;
+        const startY = cy - 150;
+        const stepY = 54;
 
         RECIPES.forEach((recipe, i) => {
-            const ry = startY + i * 72;
+            const ry = startY + i * stepY;
             const isSelected = recipe.id === this.selectedRecipeId;
             const canAfford = CraftingSystem.canCraft(recipe.id, this.inventory);
+            const requiresWorkbench = recipe.station === STATIONS.WORKBENCH && this.stationMode !== STATIONS.WORKBENCH;
 
-            const rowBg = scene.add.rectangle(leftCx, ry, 250, 62, isSelected ? 0x222f3e : 0x161d29, 0.95)
+            const rowBg = scene.add.rectangle(leftCx, ry, 250, 48, isSelected ? 0x222f3e : 0x161d29, 0.95)
                 .setStrokeStyle(isSelected ? 2.5 : 1.5, isSelected ? 0xf1c40f : (canAfford ? 0x2ecc71 : 0x5d6d7e))
                 .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
             this.modalElements.push(rowBg);
 
-            this.renderIcon(leftCx - 92, ry, recipe.id, 1.35);
+            this.renderIcon(leftCx - 92, ry, recipe.id, 1.15);
 
-            const rName = scene.add.text(leftCx - 62, ry - 10, recipe.name, {
+            const rName = scene.add.text(leftCx - 62, ry - 8, recipe.name, {
                 fontSize: '15px', fontStyle: 'bold', fill: '#ffffff'
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
 
-            const rDesc = scene.add.text(leftCx - 62, ry + 11, recipe.desc, {
-                fontSize: '12px', fill: canAfford ? '#2ecc71' : '#95a5a6'
+            const descText = requiresWorkbench ? '🔒 Butuh Meja Kerja' : recipe.desc;
+            const descColor = requiresWorkbench ? '#f59e0b' : (canAfford ? '#2ecc71' : '#95a5a6');
+            const rDesc = scene.add.text(leftCx - 62, ry + 10, descText, {
+                fontSize: '12px', fill: descColor
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(rName, rDesc);
 
@@ -199,13 +214,19 @@ export class CraftingUI {
 
         // Preview Kualitas & Tombol Aksi
         const isReady = CraftingSystem.validateSelection(activeRecipe.id, this.inventory, this.allocations);
+        const needsWorkbench = activeRecipe.station === STATIONS.WORKBENCH && this.stationMode !== STATIONS.WORKBENCH;
+        const canCraftAction = isReady && !needsWorkbench;
         const hasAny = Object.values(this.allocations).some(v => v > 0);
         const previewQ = hasAny ? CraftingSystem.calculatePreviewQuality(this.inventory, this.allocations) : 0;
         const tierData = TierCatalog.getTier(previewQ);
+        const qualityText = needsWorkbench
+            ? 'Butuh Meja Kerja untuk meracik ini!'
+            : (hasAny ? `Hasil: ${tierData.name} (${tierData.badge})` : 'Pilih bahan di bawah');
+        const qualityColor = needsWorkbench ? '#f59e0b' : (hasAny ? tierData.hex : '#95a5a6');
 
         const qText = scene.add.text(rightCx - 210, cy - 12,
-            hasAny ? `Hasil: ${tierData.name} (${tierData.badge})` : 'Pilih bahan di bawah',
-            { fontSize: '14px', fontStyle: 'bold', fill: hasAny ? tierData.hex : '#95a5a6' }
+            qualityText,
+            { fontSize: '14px', fontStyle: 'bold', fill: qualityColor }
         ).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
 
         const resetBtn = scene.add.rectangle(rightCx + 62, cy - 12, 86, 38, 0x7f8c8d)
@@ -219,13 +240,13 @@ export class CraftingUI {
             this.openModal();
         });
 
-        const craftBtn = scene.add.rectangle(rightCx + 168, cy - 12, 108, 38, isReady ? 0x27ae60 : 0x3b4d63)
+        const craftBtn = scene.add.rectangle(rightCx + 168, cy - 12, 108, 38, canCraftAction ? 0x27ae60 : 0x3b4d63)
             .setScrollFactor(0).setDepth(3503);
         const craftTxt = scene.add.text(rightCx + 168, cy - 12, 'CRAFT', {
-            fontSize: '14px', fontStyle: 'bold', fill: isReady ? '#ffffff' : '#95a5a6'
+            fontSize: '14px', fontStyle: 'bold', fill: canCraftAction ? '#ffffff' : '#95a5a6'
         }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
 
-        if (isReady) {
+        if (canCraftAction) {
             craftBtn.setInteractive({ useHandCursor: true });
             craftBtn.on('pointerdown', (p, lx, ly, e) => {
                 if (e) e.stopPropagation();
@@ -316,6 +337,7 @@ export class CraftingUI {
 
     closeModal() {
         this.isOpen = false;
+        this.stationMode = STATIONS.HAND;
         this.allocations = {};
         this.modalElements.forEach(el => el && el.destroy());
         this.modalElements = [];
@@ -330,7 +352,11 @@ export class CraftingUI {
     }
 
     toggleModal() {
-        this.isOpen ? this.closeModal() : this.openModal();
+        if (!this.isOpen) {
+            this.openModal(STATIONS.HAND);
+        } else {
+            this.closeModal();
+        }
     }
 
     destroy() {
