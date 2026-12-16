@@ -45,6 +45,26 @@ export class StashSystem {
         return totalMoved;
     }
 
+    quickStack(fromInv, toInv) {
+        const existingIds = new Set();
+        for (const slot of toInv.slots) {
+            if (slot) {
+                existingIds.add(slot.id);
+            }
+        }
+
+        if (existingIds.size === 0) return 0;
+
+        let totalMoved = 0;
+        for (let i = 0; i < fromInv.slots.length; i++) {
+            if (fromInv.slots[i] && existingIds.has(fromInv.slots[i].id)) {
+                const res = this.transferSlot(fromInv, i, toInv);
+                totalMoved += res.moved;
+            }
+        }
+        return totalMoved;
+    }
+
     findNearbyDropBag(x, y, itemId, quality = 1, maxDist = 90) {
         if (!this.scene || !this.scene.stashGroup || typeof this.scene.stashGroup.getChildren !== 'function') {
             return null;

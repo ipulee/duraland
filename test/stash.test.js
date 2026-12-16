@@ -150,3 +150,42 @@ test('dropItemToGround membuat karung baru saat meluber dan mereset timer kedua 
     assert.deepEqual(first.resetExpiryCalls, [60000]);
     assert.deepEqual(second.resetExpiryCalls, [60000]);
 });
+
+test('quickStack hanya memindahkan item dengan id yang sudah ada di peti', () => {
+    const system = new StashSystem(null);
+    const bag = new Inventory(3);
+    const chest = new Inventory(2);
+
+    assert.equal(bag.addItem('branch', 'Ranting', 20), true);
+    assert.equal(bag.addItem('stone', 'Batu', 10), true);
+    assert.equal(bag.addItem('leaf', 'Daun', 5), true);
+    assert.equal(chest.addItem('branch', 'Ranting', 45), true);
+    assert.equal(chest.addItem('stone', 'Batu', 10), true);
+
+    const totalMoved = system.quickStack(bag, chest);
+
+    assert.equal(totalMoved, 15);
+    assert.equal(bag.getItemCount('branch'), 15);
+    assert.equal(bag.getItemCount('stone'), 0);
+    assert.equal(bag.getItemCount('leaf'), 5);
+    assert.equal(chest.getItemCount('branch'), 50);
+    assert.equal(chest.getItemCount('stone'), 20);
+    assert.equal(chest.getItemCount('leaf'), 0);
+});
+
+test('quickStack mengembalikan 0 dan tidak mengubah tas jika peti kosong', () => {
+    const system = new StashSystem(null);
+    const bag = new Inventory(2);
+    const chest = new Inventory(2);
+
+    assert.equal(bag.addItem('branch', 'Ranting', 20), true);
+    assert.equal(bag.addItem('stone', 'Batu', 10), true);
+    const bagBefore = bag.slots.map(slot => slot ? { ...slot } : null);
+    const chestBefore = [...chest.slots];
+
+    const totalMoved = system.quickStack(bag, chest);
+
+    assert.equal(totalMoved, 0);
+    assert.deepEqual(bag.slots, bagBefore);
+    assert.deepEqual(chest.slots, chestBefore);
+});
