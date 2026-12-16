@@ -378,11 +378,18 @@ export class WorldScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(500);
 
         dock.on('pointerdown', (p, lx, ly, e) => {
+            if (p.x < 180 && p.y > this.scale.height - 180) return;
             if (e) e.stopPropagation();
             if (this.player.isDead) return;
             const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, dockX, dockY);
-            if (dist > 260) {
-                this.showFloatingText(this.player.x, this.player.y - 25, 'Mendekatlah ke Dermaga!', '#3498db');
+            if (dist > 450) {
+                this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
+                return;
+            }
+            if (dist > 90) {
+                this.player.approachTarget(dock, 90, () => {
+                    if (!this.player.isDead) this.islandTravelUI.openModal();
+                });
                 return;
             }
             this.islandTravelUI.openModal();
@@ -400,11 +407,17 @@ export class WorldScene extends Phaser.Scene {
     onWorkbenchClicked(wb) {
         if (!wb || !wb.active || (this.player && this.player.isDead)) return;
         const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, wb.x, wb.y);
-        if (dist > 260) {
+        if (dist > 450) {
             this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
             return;
         }
         this.radialMenu?.hide();
+        if (dist > 80) {
+            this.player.approachTarget(wb, 80, () => {
+                if (wb.active && !this.player.isDead && this.craftingUI) this.craftingUI.openModal(STATIONS.WORKBENCH);
+            });
+            return;
+        }
         this.craftingUI?.openModal(STATIONS.WORKBENCH);
     }
 
@@ -439,16 +452,18 @@ export class WorldScene extends Phaser.Scene {
     onStashClicked(stash) {
         if (!stash || !stash.active || (this.player && this.player.isDead)) return;
         const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, stash.x, stash.y);
-        if (dist > 260) {
+        if (dist > 450) {
             this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
             return;
         }
-        if (this.radialMenu) {
-            this.radialMenu.hide();
+        this.radialMenu?.hide();
+        if (dist > 80) {
+            this.player.approachTarget(stash, 80, () => {
+                if (stash.active && !this.player.isDead && this.stashModal) this.stashModal.openModal(stash);
+            });
+            return;
         }
-        if (this.stashModal) {
-            this.stashModal.openModal(stash);
-        }
+        this.stashModal?.openModal(stash);
     }
 
     travelToIsland(targetIslandId) {

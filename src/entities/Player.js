@@ -103,6 +103,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         
         // Auto-approach state
         this.autoApproachTarget = null;
+        this.autoApproachRange = this.interactionRange;
+        this.autoApproachCallback = null;
+        this.autoApproachRange = this.interactionRange;
+        this.autoApproachCallback = null;
         
         // Multi-Click Gathering Queue
         this.gatherQueue = [];        // Array of { node, resourceItem, onComplete }
@@ -355,6 +359,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this._isCold = false;
         this.isGathering = false;
         this.autoApproachTarget = null;
+        this.autoApproachCallback = null;
+        this.autoApproachRange = this.interactionRange;
         this.gatherQueue = [];
         this.activeGather = null;
         this.cleanupGatherUI();
@@ -383,8 +389,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         return count;
     }
     
+    approachTarget(target, range = 80, onArrive = null) {
+        if (this.isDead || !target) return;
+
+        this.isGathering = false;
+        this.gatherQueue = [];
+        this.activeGather = null;
+        this.cleanupGatherUI();
+
+        this.autoApproachTarget = target;
+        this.autoApproachRange = range;
+        this.autoApproachCallback = onArrive;
+    }
+
     // Add a gather task to the queue
     enqueueGather(node, resourceItem, onComplete) {
+        this.autoApproachRange = this.interactionRange;
+        this.autoApproachCallback = null;
         this.gatherQueue.push({ node, resourceItem, onComplete });
         
         // Hitung jarak ke node
@@ -545,12 +566,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         
         const dist = Phaser.Math.Distance.Between(this.x, this.y, this.autoApproachTarget.x, this.autoApproachTarget.y);
         
-        if (dist <= this.interactionRange) {
+        const targetRange = this.autoApproachRange || this.interactionRange;
+        if (dist <= targetRange) {
             // Sudah sampai!
             this.setVelocity(0, 0);
+            const arriveCb = this.autoApproachCallback;
             this.autoApproachTarget = null;
+            this.autoApproachCallback = null;
+            this.autoApproachRange = this.interactionRange;
             if (!this.isGathering && this.gatherQueue.length > 0) {
                 this.processNextGather();
+            } else if (typeof arriveCb === 'function') {
+                arriveCb();
             }
         } else {
             // Gerakkan player mendekati node
@@ -574,6 +601,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
     
     cancelGathering() {
+        this.autoApproachCallback = null;
+        this.autoApproachRange = this.interactionRange;
         if (!this.isGathering && this.gatherQueue.length === 0 && !this.autoApproachTarget) return;
         
         this.isGathering = false;
