@@ -469,11 +469,11 @@ export class WorldScene extends Phaser.Scene {
         this.radialMenu?.hide();
         if (dist > 80) {
             this.player.approachTarget(wb, 80, () => {
-                if (wb.active && !this.player.isDead && this.craftingUI) this.craftingUI.openModal(STATIONS.WORKBENCH);
+                if (wb.active && !this.player.isDead && this.craftingUI) this.craftingUI.openModal(STATIONS.WORKBENCH, wb);
             });
             return;
         }
-        this.craftingUI?.openModal(STATIONS.WORKBENCH);
+        this.craftingUI?.openModal(STATIONS.WORKBENCH, wb);
     }
 
     spawnStructureNearPlayer(structureId) {
@@ -507,6 +507,23 @@ export class WorldScene extends Phaser.Scene {
             this.createStash(x, y, 'chest');
         }
         this.saveGame();
+    }
+
+    moveStructure(entity, structureId) {
+        if (!entity || !entity.active || !this.placementSystem) return;
+        this.placementSystem.startPlacement(structureId, (px, py) => {
+            if (!entity.active) return;
+            entity.setPosition(px, py);
+            entity.setDepth(10 + py * 0.1);
+            if (entity.body && typeof entity.body.updateFromGameObject === 'function') {
+                entity.body.updateFromGameObject();
+            }
+            if (entity.glowSprite && entity.glowSprite.active) {
+                entity.glowSprite.setPosition(px, py - 10);
+            }
+            this.saveGame();
+            this.showFloatingText(px, py - 30, 'Bangunan Dipindah!', '#38bdf8');
+        }, null, entity);
     }
 
     createStash(x, y, stashType = 'drop_bag', options = {}) {
