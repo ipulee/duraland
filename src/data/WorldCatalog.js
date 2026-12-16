@@ -10,7 +10,7 @@ export class WorldCatalog {
             dinoPool: ['raptor'],
             maxDinos: 4,
             resourceCount: 14,
-            dayDuration: 60000,
+            dayDuration: 600000,
             desc: 'Pulau aman beriklim panas. Hanya terdapat Raptor.'
         },
         arid: {
@@ -23,7 +23,7 @@ export class WorldCatalog {
             dinoPool: ['raptor', 'trike'],
             maxDinos: 5,
             resourceCount: 14,
-            dayDuration: 50000,
+            dayDuration: 540000,
             desc: 'Siang lebih cepat. Mulai muncul Triceratops.'
         },
         volcanic: {
@@ -36,7 +36,7 @@ export class WorldCatalog {
             dinoPool: ['raptor', 'trike', 'trike'],
             maxDinos: 6,
             resourceCount: 16,
-            dayDuration: 45000,
+            dayDuration: 480000,
             desc: 'Sangat berbahaya! Sumber material kualitas tertinggi.'
         }
     };

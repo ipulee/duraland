@@ -41,6 +41,9 @@ const config = {
         width: 960,
         height: 540,
     },
+    input: {
+        activePointers: 3
+    },
     physics: {
         default: 'arcade',
         arcade: {
