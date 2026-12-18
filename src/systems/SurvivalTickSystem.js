@@ -4,6 +4,9 @@ export class SurvivalTickSystem {
         this.lastHungerTick = 0;
         this.lastCampfireHealTick = 0;
         this.lastAutoSave = 0;
+        this.coldExposureSec = 0;
+        this.lastColdTick = 0;
+        this.lastFrostbiteDmgTick = 0;
     }
 
     update(timeOrPlayer, maybeDelta) {
@@ -12,7 +15,8 @@ export class SurvivalTickSystem {
         let player;
         if (timeOrPlayer && typeof timeOrPlayer === 'object' && ('x' in timeOrPlayer || 'isCold' in timeOrPlayer)) {
             player = timeOrPlayer;
-            time = Date.now();
+            // update(player, time) dari unit test: pakai time eksplisit; update(player): pakai wall clock
+            time = typeof maybeDelta === 'number' ? maybeDelta : Date.now();
         } else {
             player = this.scene && this.scene.player;
         }
@@ -36,31 +40,75 @@ export class SurvivalTickSystem {
             isNight = isNight || this.scene.isNight();
         }
 
-        if (isNight) {
-            let hasArmor = Boolean(player.equippedArmor || (player.equipment && player.equipment.armor));
-            let nearCampfire = false;
-            const campfiresRef = (this.scene && this.scene.campfires) || (this.scene && this.scene.structuresGroup);
-            if (Array.isArray(campfiresRef)) {
-                for (let i = 0; i < campfiresRef.length; i++) {
-                    const cf = campfiresRef[i];
-                    if (cf && Math.hypot(player.x - cf.x, player.y - cf.y) <= 100) {
-                        nearCampfire = true;
-                        break;
-                    }
-                }
-            } else if (campfiresRef && typeof campfiresRef.getChildren === 'function') {
-                const campfires = campfiresRef.getChildren();
-                for (let i = 0; i < campfires.length; i++) {
-                    const cf = campfires[i];
-                    if (cf && cf.active && !cf.isDepleted && Math.hypot(player.x - cf.x, player.y - cf.y) <= 100) {
-                        nearCampfire = true;
-                        break;
-                    }
+        // Deteksi proteksi: armor atau dekat api unggun (<= 100px)
+        let hasArmor = Boolean(player.equippedArmor || (player.equipment && player.equipment.armor));
+        let nearCampfire = false;
+        const campfiresRef = (this.scene && this.scene.campfires) || (this.scene && this.scene.structuresGroup);
+        if (Array.isArray(campfiresRef)) {
+            for (let i = 0; i < campfiresRef.length; i++) {
+                const cf = campfiresRef[i];
+                if (cf && Math.hypot(player.x - cf.x, player.y - cf.y) <= 100) {
+                    nearCampfire = true;
+                    break;
                 }
             }
-            player.isCold = !hasArmor && !nearCampfire;
-        } else {
-            player.isCold = false;
+        } else if (campfiresRef && typeof campfiresRef.getChildren === 'function') {
+            const campfires = campfiresRef.getChildren();
+            for (let i = 0; i < campfires.length; i++) {
+                const cf = campfires[i];
+                if (cf && cf.active && !cf.isDepleted && Math.hypot(player.x - cf.x, player.y - cf.y) <= 100) {
+                    nearCampfire = true;
+                    break;
+                }
+            }
+        }
+
+        // Fase kedinginan progresif (throttle perhitungan tiap 1000ms)
+        if (this.lastColdTick === 0 || time - this.lastColdTick >= 1000) {
+            const dtSec = this.lastColdTick ? Math.min(5, (time - this.lastColdTick) / 1000) : 0;
+            this.lastColdTick = time;
+
+            if (nearCampfire || !isNight) {
+                // Thaw (dekat api / siang hari): setara turun 1 fase (30s paparan) tiap 4 detik
+                this.coldExposureSec = Math.max(0, this.coldExposureSec - 7.5 * dtSec);
+            } else {
+                // Malam tanpa api: akumulasi paparan dingin (armor hanya melipatgandakan toleransi)
+                this.coldExposureSec += dtSec;
+            }
+
+            // leather_armor menggandakan ambang durasi tiap fase (2x)
+            const armorRef = player.equippedArmor || (player.equipment && player.equipment.armor) || null;
+            const armorId = typeof armorRef === 'string' ? armorRef : (armorRef && armorRef.id);
+            const armorMultiplier = armorId === 'leather_armor' ? 2 : 1;
+            const exposure = this.coldExposureSec;
+            const phase = exposure > 80 * armorMultiplier ? 3
+                : exposure >= 50 * armorMultiplier ? 2
+                : exposure >= 20 * armorMultiplier ? 1
+                : 0;
+
+            if (typeof player.setColdPhase === 'function') {
+                player.setColdPhase(phase);
+            } else {
+                // Fallback untuk mock unit test tanpa setColdPhase
+                player.coldPhase = phase;
+                player._isCold = phase > 0;
+            }
+            // Flag kompatibilitas legacy: dingin jika sudah masuk fase atau malam tanpa proteksi
+            player.isCold = phase > 0 || (isNight && !hasArmor && !nearCampfire);
+
+            // Frostbite: drain 1 HP per detik
+            if (phase === 3 && time - this.lastFrostbiteDmgTick >= 1000) {
+                this.lastFrostbiteDmgTick = time;
+                if (typeof player.takeDamage === 'function') {
+                    player.takeDamage(1);
+                }
+                if (this.scene && typeof this.scene.showFloatingText === 'function') {
+                    this.scene.showFloatingText(player.x, player.y - 30, 'Frostbite! -1 HP', '#38bdf8');
+                }
+                if (this.scene && this.scene.healthBar) {
+                    this.scene.healthBar.setValue(player.hp, player.maxHp, player.hunger, player.maxHunger);
+                }
+            }
         }
 
         // HUNGER DRAIN - every 4 seconds

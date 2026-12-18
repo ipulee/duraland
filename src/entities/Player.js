@@ -74,7 +74,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.setOrigin(0.5, 0.88);
         
         this.speed = 200;
+        this.baseSpeed = 200;
         this.interactionRange = 60;
+        
+        // Fase kedinginan progresif (0: Normal, 1: Cold, 2: Freezing, 3: Frostbite)
+        this.coldPhase = 0;
         
         // Health system
         this.maxHp = 100;
@@ -125,7 +129,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
                 this.setVelocity(0, 0);
             }
         } else {
-            this.setVelocity(vector.x * speed, vector.y * speed);
+            // Fase kedinginan >= 2 (Freezing/Frostbite): gerak melambat 50%
+            const effectiveSpeed = this.coldPhase >= 2 ? (speed || this.speed) * 0.5 : speed;
+            this.setVelocity(vector.x * effectiveSpeed, vector.y * effectiveSpeed);
             // Flip character horizontally based on movement direction
             if (vector.x < -0.1) {
                 this.setFlipX(true);
@@ -283,6 +289,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.refreshGear();
     }
 
+    setColdPhase(phase) {
+        if (this.coldPhase === phase) return;
+        this.coldPhase = phase;
+        this.isCold = phase > 0;
+        this._isCold = phase > 0;
+        this.refreshGear();
+    }
+
     equip(gearId) {
         if (gearId === 'stone_spear' || gearId === 'stone_axe') {
             this.equippedWeapon = gearId;
@@ -353,6 +367,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.hp = this.maxHp;
         this.hunger = this.maxHunger;
         this.isDead = false;
+        this.coldPhase = 0;
         this.isCold = false;
         this._isCold = false;
         this.isGathering = false;
