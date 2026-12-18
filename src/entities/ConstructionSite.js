@@ -5,9 +5,13 @@ import { StashSystem } from '../systems/StashSystem.js';
 export class ConstructionSite extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, structureId, options = {}) {
         const recipe = RecipeCatalog.getRecipe(structureId);
-        const textureKey = structureId === 'campfire'
-            ? 'campfire_25d'
-            : structureId === 'chest' ? 'chest_25d' : 'workbench_25d';
+        const textureMap = {
+            campfire: 'campfire_25d',
+            chest: 'chest_25d',
+            workbench: 'workbench_25d',
+            shelter: 'shelter_25d'
+        };
+        const textureKey = textureMap[structureId] || 'workbench_25d';
 
         super(scene, x, y, textureKey);
         scene.add.existing(this);

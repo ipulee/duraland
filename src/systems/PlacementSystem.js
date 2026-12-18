@@ -24,9 +24,10 @@ export class PlacementSystem {
         const keys = {
             campfire: 'campfire_25d',
             workbench: 'workbench_25d',
-            chest: 'chest_25d'
+            chest: 'chest_25d',
+            shelter: 'shelter_25d'
         };
-        return keys[id];
+        return keys[id] || 'workbench_25d';
     }
 
     isValidPosition(x, y) {
