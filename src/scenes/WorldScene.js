@@ -14,23 +14,18 @@ import { InventoryModal } from '../ui/InventoryModal.js';
 import { GameOverUI } from '../ui/GameOverUI.js';
 import { RadialMenu } from '../ui/RadialMenu.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
-import { Campfire } from '../entities/Campfire.js';
 import { PoolManager } from '../systems/PoolManager.js';
 import { TimeCycleSystem } from '../systems/TimeCycleSystem.js';
 import { SpawningSystem } from '../systems/SpawningSystem.js';
 import { SurvivalTickSystem } from '../systems/SurvivalTickSystem.js';
 import { InteractionSystem } from '../systems/InteractionSystem.js';
-import { CampfireSystem } from '../systems/CampfireSystem.js';
 import { PlacementSystem } from '../systems/PlacementSystem.js';
+import { StructureSystem } from '../systems/StructureSystem.js';
 import { IslandSystem } from '../systems/IslandSystem.js';
 import { IslandTravelUI } from '../ui/IslandTravelUI.js';
-import { StashContainer } from '../entities/StashContainer.js';
 import { StashSystem } from '../systems/StashSystem.js';
 import { StashModal } from '../ui/StashModal.js';
-import { Workbench } from '../entities/Workbench.js';
-import { ConstructionSite } from '../entities/ConstructionSite.js';
 import { ConstructionModal } from '../ui/ConstructionModal.js';
-import { Shelter } from '../entities/Shelter.js';
 import { STATIONS } from '../data/RecipeCatalog.js';
 
 export class WorldScene extends Phaser.Scene {
@@ -99,7 +94,7 @@ export class WorldScene extends Phaser.Scene {
             this.spawningSystem = new SpawningSystem(this);
             this.survivalSystem = new SurvivalTickSystem(this);
             this.interactionSystem = new InteractionSystem(this);
-            this.campfireSystem = new CampfireSystem(this);
+            this.structureSystem = new StructureSystem(this);
             this.stashSystem = new StashSystem(this);
             this.placementSystem = new PlacementSystem(this);
             
@@ -164,32 +159,7 @@ export class WorldScene extends Phaser.Scene {
                 this.player.equippedArmorQuality = saved.equippedArmorQuality ?? 1;
                 this.player.refreshGear();
                 
-                // Restore campfires sesuai pulau aktif (dengan migrasi save lama ke tropical)
-                const islandFires = (saved.campfiresByIsland && saved.campfiresByIsland[this.currentIslandId])
-                    || (this.currentIslandId === 'tropical' && Array.isArray(saved.campfires) ? saved.campfires : []);
-                for (const cf of islandFires) {
-                    this.createCampfire(cf.x, cf.y);
-                }
-
-                const islandWorkbenches = (saved.workbenchesByIsland && saved.workbenchesByIsland[this.currentIslandId]) || [];
-                for (const wb of islandWorkbenches) {
-                    this.createWorkbench(wb.x, wb.y);
-                }
-
-                const islandChests = (saved.chestsByIsland && saved.chestsByIsland[this.currentIslandId]) || [];
-                for (const ch of islandChests) {
-                    this.createStash(ch.x, ch.y, 'chest', { slots: ch.slots });
-                }
-
-                const islandBlueprints = (saved.blueprintsByIsland && saved.blueprintsByIsland[this.currentIslandId]) || [];
-                for (const bp of islandBlueprints) {
-                    this.createBlueprint(bp.structureId, bp.x, bp.y, { progress: bp.progress });
-                }
-
-                const islandShelters = (saved.sheltersByIsland && saved.sheltersByIsland[this.currentIslandId]) || [];
-                for (const sh of islandShelters) {
-                    this.createShelter(sh.x, sh.y);
-                }
+                this.structureSystem.restoreForIsland(saved, this.currentIslandId);
             }
             
             if (this.hud && typeof this.hud.render === 'function') this.hud.render();
@@ -294,16 +264,6 @@ export class WorldScene extends Phaser.Scene {
                 // Restore enabled property
                 this.joystick.enabled = wasEnabled;
                 
-                if (this.actionButton) {
-                    this.actionButton.destroy();
-                }
-                this.actionButton = new ActionButton(this, {
-                    x: gameSize.width - 80,
-                    y: gameSize.height - 80,
-                    radius: 35,
-                    onPress: () => this.handleActionPress()
-                });
-                
                 // Reposition HUD
                 if (this.hud) {
                     this.hud.reposition(gameSize.width, gameSize.height);
@@ -337,58 +297,8 @@ export class WorldScene extends Phaser.Scene {
     }
     
     saveGame(overrideIslandId = null) {
-        const campfiresData = [];
-        const workbenchesData = [];
-        const chestsData = [];
-        const blueprintsData = [];
-        if (this.structuresGroup) {
-            this.structuresGroup.getChildren().forEach(s => {
-                if (s.active && !s.isDepleted && s.type === 'campfire') {
-                    campfiresData.push({ x: s.x, y: s.y });
-                }
-                if (s.active && !s.isDepleted && s.type === 'workbench') {
-                    workbenchesData.push({ x: s.x, y: s.y });
-                }
-            });
-        }
-        if (this.stashGroup) {
-            this.stashGroup.getChildren().forEach(s => {
-                if (s.active && s.stashType === 'chest') {
-                    chestsData.push({ x: s.x, y: s.y, slots: s.storage ? s.storage.slots : [] });
-                }
-            });
-        }
-
-        if (this.blueprintGroup) {
-            this.blueprintGroup.getChildren().forEach(bp => {
-                if (bp.active && bp.type === 'blueprint') {
-                    blueprintsData.push({ x: bp.x, y: bp.y, structureId: bp.structureId, progress: bp.progress || {} });
-                }
-            });
-        }
-
-        const sheltersData = [];
-        if (this.structuresGroup) {
-            this.structuresGroup.getChildren().forEach(s => {
-                if (s.active && !s.isDepleted && s.type === 'shelter') {
-                    sheltersData.push({ x: s.x, y: s.y });
-                }
-            });
-        }
-
-        const prevSave = SaveSystem.load();
-        const campfiresByIsland = (prevSave && prevSave.campfiresByIsland) ? { ...prevSave.campfiresByIsland } : {};
-        campfiresByIsland[this.currentIslandId] = campfiresData;
-        const workbenchesByIsland = (prevSave && prevSave.workbenchesByIsland) ? { ...prevSave.workbenchesByIsland } : {};
-        workbenchesByIsland[this.currentIslandId] = workbenchesData;
-        const chestsByIsland = (prevSave && prevSave.chestsByIsland) ? { ...prevSave.chestsByIsland } : {};
-        chestsByIsland[this.currentIslandId] = chestsData;
-        const blueprintsByIsland = (prevSave && prevSave.blueprintsByIsland) ? { ...prevSave.blueprintsByIsland } : {};
-        blueprintsByIsland[this.currentIslandId] = blueprintsData;
-
-        const sheltersByIsland = (prevSave && prevSave.sheltersByIsland) ? { ...prevSave.sheltersByIsland } : {};
-        sheltersByIsland[this.currentIslandId] = sheltersData;
-
+        const prevSave = SaveSystem.load() || {};
+        const islands = this.structureSystem.collectSaveData(prevSave, overrideIslandId || this.currentIslandId);
         const timeData = this.timeCycle ? this.timeCycle.getSaveData() : { dayCount: 1, dayTimerMs: 0 };
         SaveSystem.save({
             hp: this.player.hp,
@@ -406,224 +316,64 @@ export class WorldScene extends Phaser.Scene {
             dayCount: timeData.dayCount,
             dayTimerMs: timeData.dayTimerMs,
             currentIslandId: overrideIslandId || this.currentIslandId,
-            campfiresByIsland,
-            workbenchesByIsland,
-            chestsByIsland,
-            blueprintsByIsland,
-            sheltersByIsland
-        });
-    }
-
-    createDock() {
-        if (!this.textures.exists('dock_25d')) {
-            const g = this.make.graphics({ x: 0, y: 0, add: false });
-            g.fillStyle(0x000000, 0.35); g.fillEllipse(55, 56, 96, 16);
-            g.fillStyle(0x6e4726, 1); g.fillRoundedRect(10, 14, 90, 38, 4);
-            g.lineStyle(2, 0x4a2f18, 1);
-            for (let px = 22; px < 96; px += 14) {
-                g.beginPath(); g.moveTo(px, 14); g.lineTo(px, 52); g.strokePath();
-            }
-            g.generateTexture('dock_25d', 110, 64);
-            g.destroy();
-        }
-
-        const dockX = this.worldWidth / 2;
-        const dockY = 120;
-        const dock = this.physics.add.staticImage(dockX, dockY, 'dock_25d').setDepth(10 + dockY * 0.1);
-        dock.setInteractive({ useHandCursor: true });
-        this.physics.add.collider(this.player, dock);
-
-        this.add.text(dockX, dockY - 42, '⛵ DERMAGA', {
-            fontSize: '13px', fontStyle: 'bold', fill: '#3498db', stroke: '#000000', strokeThickness: 3
-        }).setOrigin(0.5).setDepth(500);
-
-        dock.on('pointerdown', (p, lx, ly, e) => {
-            if (p.x < 180 && p.y > this.scale.height - 180) return;
-            if (e) e.stopPropagation();
-            if (this.player.isDead) return;
-            if (this.placementSystem && this.placementSystem.isActive) return;
-            const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, dockX, dockY);
-            if (dist > 450) {
-                this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
-                return;
-            }
-            if (dist > 90) {
-                this.player.approachTarget(dock, 90, () => {
-                    if (!this.player.isDead) this.islandTravelUI.openModal();
-                });
-                return;
-            }
-            this.islandTravelUI.openModal();
+            islands
         });
     }
 
     getBlueprintCount() {
-        return this.blueprintGroup ? this.blueprintGroup.getChildren().filter(b => b.active).length : 0;
+        return this.structureSystem.getBlueprintCount();
     }
 
-    createBlueprint(structureId, x, y, options = {}) {
-        const site = new ConstructionSite(this, x, y, structureId, options);
-        if (this.blueprintGroup) {
-            this.blueprintGroup.add(site);
-        }
-        return site;
+    createBlueprint(id, x, y, opts) {
+        return this.structureSystem.createBlueprint(id, x, y, opts);
     }
 
     onBlueprintClicked(site) {
-        if (!site || !site.active || (this.player && this.player.isDead)) return;
-        if (this.placementSystem && this.placementSystem.isActive) return;
-        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, site.x, site.y);
-        if (dist > 450) {
-            this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
-            return;
-        }
-        this.radialMenu?.hide();
-        if (dist > 80) {
-            this.player.approachTarget(site, 80, () => {
-                if (site.active && !this.player.isDead && this.constructionModal) this.constructionModal.openModal(site);
-            });
-            return;
-        }
-        this.constructionModal?.openModal(site);
+        this.structureSystem.onBlueprintClicked(site);
     }
 
     createWorkbench(x, y) {
-        const workbench = new Workbench(this, x, y);
-        if (this.structuresGroup) {
-            this.structuresGroup.add(workbench);
-        }
-        return workbench;
+        return this.structureSystem.createWorkbench(x, y);
     }
 
     onWorkbenchClicked(wb) {
-        if (!wb || !wb.active || (this.player && this.player.isDead)) return;
-        if (this.placementSystem && this.placementSystem.isActive) return;
-        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, wb.x, wb.y);
-        if (dist > 450) {
-            this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
-            return;
-        }
-        this.radialMenu?.hide();
-        if (dist > 80) {
-            this.player.approachTarget(wb, 80, () => {
-                if (wb.active && !this.player.isDead && this.craftingUI) this.craftingUI.openModal(STATIONS.WORKBENCH, wb);
-            });
-            return;
-        }
-        this.craftingUI?.openModal(STATIONS.WORKBENCH, wb);
-    }
-
-    spawnStructureNearPlayer(structureId) {
-        if (structureId === 'campfire') {
-            this.spawnCampfireNearPlayer();
-            return;
-        }
-
-        const x = Phaser.Math.Clamp(this.player.x + 56, 40, this.worldWidth - 40);
-        const y = Phaser.Math.Clamp(this.player.y, 40, this.worldHeight - 40);
-
-        if (structureId === 'workbench') {
-            this.createWorkbench(x, y);
-        }
-        if (structureId === 'chest') {
-            this.createStash(x, y, 'chest');
-        }
-
-        this.saveGame();
-        this.craftingUI?.closeModal();
-    }
-
-    placeStructureAt(structureId, x, y) {
-        if (structureId === 'campfire') {
-            this.createCampfire(x, y);
-        }
-        if (structureId === 'workbench') {
-            this.createWorkbench(x, y);
-        }
-        if (structureId === 'chest') {
-            this.createStash(x, y, 'chest');
-        }
-        if (structureId === 'shelter') {
-            this.createShelter(x, y);
-        }
-        this.saveGame();
-    }
-
-    moveStructure(entity, structureId) {
-        if (!entity || !entity.active || !this.placementSystem) return;
-        this.placementSystem.startPlacement(structureId, (px, py) => {
-            if (!entity.active) return;
-            entity.setPosition(px, py);
-            entity.setDepth(10 + py * 0.1);
-            if (entity.body && typeof entity.body.updateFromGameObject === 'function') {
-                entity.body.updateFromGameObject();
-            }
-            if (entity.glowSprite && entity.glowSprite.active) {
-                entity.glowSprite.setPosition(px, py - 10);
-            }
-            this.saveGame();
-            this.showFloatingText(px, py - 30, 'Bangunan Dipindah!', '#38bdf8');
-        }, null, entity);
+        this.structureSystem.onWorkbenchClicked(wb);
     }
 
     createShelter(x, y) {
-        const shelter = new Shelter(this, x, y);
-        if (this.structuresGroup) {
-            this.structuresGroup.add(shelter);
-        }
-        return shelter;
+        return this.structureSystem.createShelter(x, y);
     }
 
-    createStash(x, y, stashType = 'drop_bag', options = {}) {
-        const stash = new StashContainer(this, x, y, stashType, options);
-        if (this.stashGroup) {
-            this.stashGroup.add(stash);
-        }
-        return stash;
+    onShelterClicked(sh) {
+        this.structureSystem.onShelterClicked(sh);
     }
 
-    onShelterClicked(shelter) {
-        if (!shelter || !shelter.active || (this.player && this.player.isDead)) return;
-        if (this.placementSystem && this.placementSystem.isActive) return;
-        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, shelter.x, shelter.y);
-        if (dist > 80) {
-            this.player.approachTarget(shelter, 80, () => this.onShelterClicked(shelter));
-            return;
-        }
-        if (!this.timeCycle.isNight()) {
-            this.showFloatingText(this.player.x, this.player.y - 30, 'Hanya bisa tidur saat malam!', '#f39c12');
-            return;
-        }
-        this.player.setVelocity(0, 0);
-        this.cameras.main.fade(500, 0, 0, 0, false, (cam, progress) => {
-            if (progress === 1) {
-                this.timeCycle.skipToMorning();
-                this.player.heal(100);
-                this.player.hunger = Math.max(0, this.player.hunger - 15);
-                this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-                this.saveGame();
-                this.cameras.main.fadeIn(500, 0, 0, 0);
-                this.showFloatingText(this.player.x, this.player.y - 30, '🌅 Selamat Pagi! HP Pulih Penuh', '#2ecc71');
-            }
-        });
+    createStash(x, y, type, opts) {
+        return this.structureSystem.createStash(x, y, type, opts);
     }
 
-    onStashClicked(stash) {
-        if (!stash || !stash.active || (this.player && this.player.isDead)) return;
-        if (this.placementSystem && this.placementSystem.isActive) return;
-        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, stash.x, stash.y);
-        if (dist > 450) {
-            this.showFloatingText(this.player.x, this.player.y - 25, 'Terlalu jauh!', '#f39c12');
-            return;
-        }
-        this.radialMenu?.hide();
-        if (dist > 80) {
-            this.player.approachTarget(stash, 80, () => {
-                if (stash.active && !this.player.isDead && this.stashModal) this.stashModal.openModal(stash);
-            });
-            return;
-        }
-        this.stashModal?.openModal(stash);
+    onStashClicked(st) {
+        this.structureSystem.onStashClicked(st);
+    }
+
+    createCampfire(x, y) {
+        return this.structureSystem.createCampfire(x, y);
+    }
+
+    spawnCampfireNearPlayer() {
+        this.structureSystem.spawnStructureNearPlayer('campfire');
+    }
+
+    spawnStructureNearPlayer(id) {
+        return this.structureSystem.spawnStructureNearPlayer(id);
+    }
+
+    placeStructureAt(id, x, y) {
+        return this.structureSystem.placeStructureAt(id, x, y);
+    }
+
+    moveStructure(entity, id) {
+        this.structureSystem.moveStructure(entity, id);
     }
 
     travelToIsland(targetIslandId) {
@@ -913,17 +663,9 @@ export class WorldScene extends Phaser.Scene {
 
     // Game Over & Respawn
     onPlayerDeath() {
-        let spawnX = 1000;
-        let spawnY = 1000;
-        if (this.structuresGroup) {
-            const shelter = this.structuresGroup.getChildren().find(s => s.type === 'shelter' && s.active && !s.isDepleted);
-            if (shelter) {
-                spawnX = shelter.x;
-                spawnY = shelter.y + 20;
-            }
-        }
+        const pt = this.structureSystem.getSpawnPoint();
         this.gameOverUI.show(() => {
-            this.player.respawn(spawnX, spawnY);
+            this.player.respawn(pt.x, pt.y);
             this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
             if (this.hud && typeof this.hud.render === 'function') this.hud.render();
             this.saveGame();
@@ -954,7 +696,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
         if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();
         if (this.interactionSystem && typeof this.interactionSystem.destroy === 'function') this.interactionSystem.destroy();
-        if (this.campfireSystem && typeof this.campfireSystem.destroy === 'function') this.campfireSystem.destroy();
+        if (this.structureSystem && typeof this.structureSystem.destroy === 'function') this.structureSystem.destroy();
         if (this.timeCycle && typeof this.timeCycle.destroy === 'function') this.timeCycle.destroy();
 
         // Lepas listener game-level & resize milik scene ini (tidak dibersihkan otomatis oleh scene graph)
@@ -978,7 +720,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
         if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();
         if (this.interactionSystem) this.interactionSystem.destroy();
-        if (this.campfireSystem) this.campfireSystem.destroy();
+        if (this.structureSystem && typeof this.structureSystem.destroy === 'function') this.structureSystem.destroy();
         if (this.timeCycle) this.timeCycle.destroy();
         if (this.hud) this.hud.destroy();
         if (this.healthBar) this.healthBar.destroy();
