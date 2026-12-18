@@ -56,6 +56,16 @@ export class TimeCycleSystem {
         return p >= 0.58;
     }
 
+    skipToMorning() {
+        this.dayCount += 1;
+        this.dayTimerMs = 0;
+        if (this.nightOverlay) this.nightOverlay.setAlpha(0);
+        if (this.scene.healthBar) this.scene.healthBar.setDayInfo(this.dayCount, false);
+        if (this.scene.structuresGroup) {
+            this.scene.structuresGroup.getChildren().forEach(s => s.setNightIntensity?.(0));
+        }
+    }
+
     destroy() {
         if (this.nightOverlay) this.nightOverlay.destroy();
     }

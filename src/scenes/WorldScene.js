@@ -30,6 +30,7 @@ import { StashModal } from '../ui/StashModal.js';
 import { Workbench } from '../entities/Workbench.js';
 import { ConstructionSite } from '../entities/ConstructionSite.js';
 import { ConstructionModal } from '../ui/ConstructionModal.js';
+import { Shelter } from '../entities/Shelter.js';
 import { STATIONS } from '../data/RecipeCatalog.js';
 
 export class WorldScene extends Phaser.Scene {
@@ -92,7 +93,7 @@ export class WorldScene extends Phaser.Scene {
             // Default zoom for proper UI fit
             this.cameras.main.setZoom(1.0);
             
-            // Structures group (campfires)
+            // Structures group (campfires, shelters)
 
             // Initialize Systems first (spawnInitialWorld dipanggil setelah physics groups siap)
             this.spawningSystem = new SpawningSystem(this);
@@ -183,6 +184,11 @@ export class WorldScene extends Phaser.Scene {
                 const islandBlueprints = (saved.blueprintsByIsland && saved.blueprintsByIsland[this.currentIslandId]) || [];
                 for (const bp of islandBlueprints) {
                     this.createBlueprint(bp.structureId, bp.x, bp.y, { progress: bp.progress });
+                }
+
+                const islandShelters = (saved.sheltersByIsland && saved.sheltersByIsland[this.currentIslandId]) || [];
+                for (const sh of islandShelters) {
+                    this.createShelter(sh.x, sh.y);
                 }
             }
             
@@ -361,6 +367,15 @@ export class WorldScene extends Phaser.Scene {
             });
         }
 
+        const sheltersData = [];
+        if (this.structuresGroup) {
+            this.structuresGroup.getChildren().forEach(s => {
+                if (s.active && !s.isDepleted && s.type === 'shelter') {
+                    sheltersData.push({ x: s.x, y: s.y });
+                }
+            });
+        }
+
         const prevSave = SaveSystem.load();
         const campfiresByIsland = (prevSave && prevSave.campfiresByIsland) ? { ...prevSave.campfiresByIsland } : {};
         campfiresByIsland[this.currentIslandId] = campfiresData;
@@ -370,6 +385,9 @@ export class WorldScene extends Phaser.Scene {
         chestsByIsland[this.currentIslandId] = chestsData;
         const blueprintsByIsland = (prevSave && prevSave.blueprintsByIsland) ? { ...prevSave.blueprintsByIsland } : {};
         blueprintsByIsland[this.currentIslandId] = blueprintsData;
+
+        const sheltersByIsland = (prevSave && prevSave.sheltersByIsland) ? { ...prevSave.sheltersByIsland } : {};
+        sheltersByIsland[this.currentIslandId] = sheltersData;
 
         const timeData = this.timeCycle ? this.timeCycle.getSaveData() : { dayCount: 1, dayTimerMs: 0 };
         SaveSystem.save({
@@ -391,7 +409,8 @@ export class WorldScene extends Phaser.Scene {
             campfiresByIsland,
             workbenchesByIsland,
             chestsByIsland,
-            blueprintsByIsland
+            blueprintsByIsland,
+            sheltersByIsland
         });
     }
 
@@ -524,6 +543,9 @@ export class WorldScene extends Phaser.Scene {
         if (structureId === 'chest') {
             this.createStash(x, y, 'chest');
         }
+        if (structureId === 'shelter') {
+            this.createShelter(x, y);
+        }
         this.saveGame();
     }
 
@@ -544,12 +566,46 @@ export class WorldScene extends Phaser.Scene {
         }, null, entity);
     }
 
+    createShelter(x, y) {
+        const shelter = new Shelter(this, x, y);
+        if (this.structuresGroup) {
+            this.structuresGroup.add(shelter);
+        }
+        return shelter;
+    }
+
     createStash(x, y, stashType = 'drop_bag', options = {}) {
         const stash = new StashContainer(this, x, y, stashType, options);
         if (this.stashGroup) {
             this.stashGroup.add(stash);
         }
         return stash;
+    }
+
+    onShelterClicked(shelter) {
+        if (!shelter || !shelter.active || (this.player && this.player.isDead)) return;
+        if (this.placementSystem && this.placementSystem.isActive) return;
+        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, shelter.x, shelter.y);
+        if (dist > 80) {
+            this.player.approachTarget(shelter, 80, () => this.onShelterClicked(shelter));
+            return;
+        }
+        if (!this.timeCycle.isNight()) {
+            this.showFloatingText(this.player.x, this.player.y - 30, 'Hanya bisa tidur saat malam!', '#f39c12');
+            return;
+        }
+        this.player.setVelocity(0, 0);
+        this.cameras.main.fade(500, 0, 0, 0, false, (cam, progress) => {
+            if (progress === 1) {
+                this.timeCycle.skipToMorning();
+                this.player.heal(100);
+                this.player.hunger = Math.max(0, this.player.hunger - 15);
+                this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
+                this.saveGame();
+                this.cameras.main.fadeIn(500, 0, 0, 0);
+                this.showFloatingText(this.player.x, this.player.y - 30, '🌅 Selamat Pagi! HP Pulih Penuh', '#2ecc71');
+            }
+        });
     }
 
     onStashClicked(stash) {
@@ -857,12 +913,19 @@ export class WorldScene extends Phaser.Scene {
 
     // Game Over & Respawn
     onPlayerDeath() {
+        let spawnX = 1000;
+        let spawnY = 1000;
+        if (this.structuresGroup) {
+            const shelter = this.structuresGroup.getChildren().find(s => s.type === 'shelter' && s.active && !s.isDepleted);
+            if (shelter) {
+                spawnX = shelter.x;
+                spawnY = shelter.y + 20;
+            }
+        }
         this.gameOverUI.show(() => {
-            // Respawn at center of map (1000, 1000)
-            this.player.respawn(1000, 1000);
+            this.player.respawn(spawnX, spawnY);
             this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
             if (this.hud && typeof this.hud.render === 'function') this.hud.render();
-            // Save fresh state after respawn (full HP/hunger)
             this.saveGame();
         });
     }
