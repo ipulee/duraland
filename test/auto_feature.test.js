@@ -101,3 +101,30 @@ test('SurvivalTickSystem drains 1 HP per second at frostbite phase', () => {
     assert.strictEqual(player.coldPhase, 3, '85s exposure should reach phase 3 (Frostbite)');
     assert.strictEqual(player.damageTaken, 1, 'Frostbite should drain 1 HP per second');
 });
+
+test('SurvivalTickSystem keeps player warm if holding torch at night', () => {
+    const player = { x: 0, y: 0, isCold: true, equipment: { armor: null }, equippedWeapon: 'torch' };
+    const timeCycleSystem = { isNight: () => true };
+    const campfires = [];
+
+    const system = new SurvivalTickSystem({ timeCycleSystem, campfires });
+    system.update(player);
+
+    assert.strictEqual(player.isCold, false, 'Player should not be cold when holding torch at night');
+});
+
+test('SurvivalTickSystem thaws cold exposure when holding torch at night', () => {
+    const world = makeWorld();
+    const player = { x: 0, y: 0, isCold: false, equipment: { armor: null }, equippedWeapon: 'torch' };
+    const system = new SurvivalTickSystem(world);
+
+    // First, accumulate cold exposure without torch (simulate 20s to reach phase 1)
+    player.equippedWeapon = null;
+    for (let t = 1000; t <= 21000; t += 5000) system.update(player, t);
+    assert.strictEqual(player.coldPhase, 1, '20s exposure should reach phase 1 (Cold)');
+
+    // Now equip torch and verify thawing
+    player.equippedWeapon = 'torch';
+    for (let t = 26000; t <= 31000; t += 5000) system.update(player, t);
+    assert.strictEqual(player.coldPhase, 0, 'Exposure should thaw back to phase 0 when holding torch');
+});

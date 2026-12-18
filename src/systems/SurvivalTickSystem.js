@@ -40,7 +40,7 @@ export class SurvivalTickSystem {
             isNight = isNight || this.scene.isNight();
         }
 
-        // Deteksi proteksi: armor atau dekat api unggun (<= 100px)
+        // Deteksi proteksi: armor, dekat api unggun (<= 100px), atau memegang obor
         let hasArmor = Boolean(player.equippedArmor || (player.equipment && player.equipment.armor));
         let nearCampfire = false;
         const campfiresRef = (this.scene && this.scene.campfires) || (this.scene && this.scene.structuresGroup);
@@ -62,17 +62,22 @@ export class SurvivalTickSystem {
                 }
             }
         }
+        // Check if player has torch equipped
+        const hasTorch = Boolean(player.equippedWeapon === 'torch');
 
         // Fase kedinginan progresif (throttle perhitungan tiap 1000ms)
         if (this.lastColdTick === 0 || time - this.lastColdTick >= 1000) {
             const dtSec = this.lastColdTick ? Math.min(5, (time - this.lastColdTick) / 1000) : 0;
             this.lastColdTick = time;
 
-            if (nearCampfire || !isNight) {
-                // Thaw (dekat api / siang hari): setara turun 1 fase (30s paparan) tiap 4 detik
+            // Heat sources (campfire, torch) prevent accumulation AND cause thawing
+            // Armor only doubles tolerance thresholds (does NOT prevent accumulation)
+            const hasHeatSource = nearCampfire || hasTorch;
+            if (hasHeatSource || !isNight) {
+                // Thaw (dekat api / siang hari / memegang obor): setara turun 1 fase (30s paparan) tiap 4 detik
                 this.coldExposureSec = Math.max(0, this.coldExposureSec - 7.5 * dtSec);
             } else {
-                // Malam tanpa api: akumulasi paparan dingin (armor hanya melipatgandakan toleransi)
+                // Malam tanpa heat source: akumulasi paparan dingin
                 this.coldExposureSec += dtSec;
             }
 
@@ -94,7 +99,8 @@ export class SurvivalTickSystem {
                 player._isCold = phase > 0;
             }
             // Flag kompatibilitas legacy: dingin jika sudah masuk fase atau malam tanpa proteksi
-            player.isCold = phase > 0 || (isNight && !hasArmor && !nearCampfire);
+            // Armor prevents isCold flag (UI), campfire/torch are heat sources (mechanical)
+            player.isCold = phase > 0 || (isNight && !hasArmor && !nearCampfire && !hasTorch);
 
             // Frostbite: drain 1 HP per detik
             if (phase === 3 && time - this.lastFrostbiteDmgTick >= 1000) {

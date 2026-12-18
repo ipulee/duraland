@@ -54,6 +54,35 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             g2.generateTexture('gear_spear', 32, 10);
             g2.destroy();
         }
+        // Torch glow texture for light aura
+        if (!scene.textures.exists('torch_glow')) {
+            const g3 = scene.make.graphics({ x: 0, y: 0, add: false });
+            // Radial gradient glow (approximated with circles)
+            g3.fillStyle(0xffaa00, 0.6);
+            g3.fillCircle(32, 32, 32);
+            g3.fillStyle(0xff8800, 0.4);
+            g3.fillCircle(32, 32, 24);
+            g3.fillStyle(0xffcc44, 0.3);
+            g3.fillCircle(32, 32, 16);
+            g3.generateTexture('torch_glow', 64, 64);
+            g3.destroy();
+        }
+        // Torch gear texture
+        if (!scene.textures.exists('gear_torch')) {
+            const g4 = scene.make.graphics({ x: 0, y: 0, add: false });
+            // Brown wooden handle
+            g4.fillStyle(0x8b4513, 1);
+            g4.fillRect(6, 10, 8, 14);
+            // Flame
+            g4.fillStyle(0xff6600, 1);
+            g4.fillTriangle(10, 10, 14, 2, 18, 10);
+            g4.fillStyle(0xffaa00, 1);
+            g4.fillTriangle(11, 10, 14, 4, 17, 10);
+            g4.fillStyle(0xffff00, 1);
+            g4.fillTriangle(12, 10, 14, 6, 16, 10);
+            g4.generateTexture('gear_torch', 24, 24);
+            g4.destroy();
+        }
 
         super(scene, x, y, textureKey);
         
@@ -61,6 +90,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.weaponSprite = scene.add.image(x, y - 22, 'gear_spear')
             .setDepth(this.depth + 0.5)
             .setVisible(false);
+        
+        // Torch light aura sprite
+        this.torchLight = scene.add.image(x, y - 20, 'torch_glow')
+            .setDepth(905)
+            .setAlpha(0);
+        // Flicker tween for torch flame
+        this.torchFlickerTween = scene.tweens.add({
+            targets: this.torchLight,
+            scale: { from: 0.96, to: 1.04 },
+            duration: 300,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+        });
+        this.torchFlickerTween.pause(); // Start paused, resume when torch equipped at night
+        
         this.isSwinging = false;
         
         scene.add.existing(this);
@@ -204,6 +249,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.isDead = true;
         this.setVelocity(0, 0);
         this.setTint(0x333333);
+        // Hide torch light on death
+        if (this.torchLight) {
+            this.torchLight.setAlpha(0);
+        }
+        if (this.torchFlickerTween) {
+            this.torchFlickerTween.pause();
+        }
         // Could add death animation here
         this.scene.events.emit('player-died');
     }
@@ -261,6 +313,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             this.attackDamage = 10 + wq * 3; // Tier 1 = 13, Tier 5 = 25
         } else if (this.equippedWeapon === 'stone_axe') {
             this.harvestPower = Number((1.1 + wq * 0.25).toFixed(2)); // Tier 1 = 1.35x, Tier 5 = 2.35x
+        } else if (this.equippedWeapon === 'torch') {
+            this.attackDamage = 6; // Torch can be used for emergency melee but low damage
         }
 
         // Terapkan tint ke player dan weaponSprite secara konsisten
@@ -269,6 +323,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             tintColor = 0xffaa00;
         } else if (this.equippedWeapon === 'stone_axe') {
             tintColor = 0x00ffaa;
+        } else if (this.equippedWeapon === 'torch') {
+            tintColor = 0xffbe76; // Warm torch tint
         } else if (this._isCold) {
             tintColor = 0x88ccff; // Efek kedinginan (biru)
         }
@@ -343,9 +399,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     updateWeaponVisual() {
         if (this.isDead) {
             this.weaponSprite.setVisible(false);
+            if (this.torchLight) this.torchLight.setAlpha(0);
             return;
         }
-        if (this.attackDamage > 5) {
+        if (this.equippedWeapon === 'torch') {
+            this.weaponSprite.setTexture('gear_torch');
+            this.weaponSprite.setVisible(!this.isDead);
+        } else if (this.attackDamage > 5) {
             this.weaponSprite.setTexture('gear_spear');
             this.weaponSprite.setVisible(true);
         } else if (this.harvestPower > 1) {
@@ -353,12 +413,47 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             this.weaponSprite.setVisible(true);
         } else {
             this.weaponSprite.setVisible(false);
-            return;
         }
         if (this.isSwinging) return;
         this.weaponSprite.setPosition(this.x + (this.flipX ? -14 : 14), this.y - 22);
         this.weaponSprite.setFlipX(this.flipX);
         this.weaponSprite.setDepth(this.depth + 0.5);
+        
+        // Sync torch light position and visibility
+        if (this.torchLight) {
+            this.torchLight.setPosition(this.x, this.y - 20);
+            const isNight = this.scene.timeCycle?.isNight?.() ?? false;
+            const hasTorchEquipped = this.equippedWeapon === 'torch';
+            if (hasTorchEquipped && isNight) {
+                this.torchLight.setAlpha(0.85);
+                if (this.torchFlickerTween && this.torchFlickerTween.paused) {
+                    this.torchFlickerTween.resume();
+                }
+            } else {
+                this.torchLight.setAlpha(0);
+                if (this.torchFlickerTween && !this.torchFlickerTween.paused) {
+                    this.torchFlickerTween.pause();
+                }
+            }
+        }
+    }
+
+    preDestroy() {
+        // Clean up torch light and tween
+        if (this.torchLight) {
+            this.torchLight.destroy();
+            this.torchLight = null;
+        }
+        if (this.torchFlickerTween) {
+            this.torchFlickerTween.stop();
+            this.torchFlickerTween = null;
+        }
+        // Clean up weapon sprite
+        if (this.weaponSprite) {
+            this.weaponSprite.destroy();
+            this.weaponSprite = null;
+        }
+        this.cleanupGatherUI();
     }
 
     respawn(x, y) {
@@ -664,6 +759,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.gatherQueue = [];
         this.activeGather = null;
         this.cleanupGatherUI();
+        
+        // Hide torch light when gathering cancelled
+        if (this.torchLight) {
+            this.torchLight.setAlpha(0);
+        }
+        if (this.torchFlickerTween) {
+            this.torchFlickerTween.pause();
+        }
         
         // Show cancelled text
         if (this.scene.showFloatingText) {
