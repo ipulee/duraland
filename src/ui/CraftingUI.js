@@ -15,6 +15,8 @@ export class CraftingUI {
         this.activeWorkbench = null;
         this.allocations = {};
         this.nearbyChests = [];
+        this.recipeScrollIndex = 0;
+        this.maxVisibleRecipes = 5;
 
         this.createToggleButton();
     }
@@ -246,19 +248,51 @@ export class CraftingUI {
             });
         }
 
-        // KOLOM KIRI: Daftar Resep
+        // KOLOM KIRI: Daftar Resep (Scrollable)
         const leftCx = cx - 235;
         const { RECIPES } = CraftingSystem;
-        const startY = cy - 150;
-        const stepY = 54;
+        const maxScroll = Math.max(0, RECIPES.length - this.maxVisibleRecipes);
+        this.recipeScrollIndex = Phaser.Math.Clamp(this.recipeScrollIndex, 0, maxScroll);
 
-        RECIPES.forEach((recipe, i) => {
+        const canScrollUp = this.recipeScrollIndex > 0;
+        const upBtn = scene.add.rectangle(leftCx, cy - 162, 250, 22, 0x334155, canScrollUp ? 0.95 : 0.3)
+            .setScrollFactor(0).setDepth(3502);
+        const upTxt = scene.add.text(leftCx, cy - 162, '▲', { fontSize: '12px', fill: '#ffffff' })
+            .setOrigin(0.5).setScrollFactor(0).setDepth(3503).setAlpha(canScrollUp ? 1 : 0.3);
+        if (canScrollUp) {
+            upBtn.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => {
+                if (e) e.stopPropagation();
+                this.recipeScrollIndex--;
+                this.openModal();
+            });
+        }
+        this.modalElements.push(upBtn, upTxt);
+
+        const canScrollDown = this.recipeScrollIndex < maxScroll;
+        const downBtn = scene.add.rectangle(leftCx, cy + 130, 250, 22, 0x334155, canScrollDown ? 0.95 : 0.3)
+            .setScrollFactor(0).setDepth(3502);
+        const downTxt = scene.add.text(leftCx, cy + 130, '▼', { fontSize: '12px', fill: '#ffffff' })
+            .setOrigin(0.5).setScrollFactor(0).setDepth(3503).setAlpha(canScrollDown ? 1 : 0.3);
+        if (canScrollDown) {
+            downBtn.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => {
+                if (e) e.stopPropagation();
+                this.recipeScrollIndex++;
+                this.openModal();
+            });
+        }
+        this.modalElements.push(downBtn, downTxt);
+
+        const visibleRecipes = RECIPES.slice(this.recipeScrollIndex, this.recipeScrollIndex + this.maxVisibleRecipes);
+        const startY = cy - 128;
+        const stepY = 52;
+
+        visibleRecipes.forEach((recipe, i) => {
             const ry = startY + i * stepY;
             const isSelected = recipe.id === this.selectedRecipeId;
             const canAfford = CraftingSystem.canCraft(recipe.id, this.inventory);
             const requiresWorkbench = recipe.station === STATIONS.WORKBENCH && this.stationMode !== STATIONS.WORKBENCH;
 
-            const rowBg = scene.add.rectangle(leftCx, ry, 250, 48, isSelected ? 0x222f3e : 0x161d29, 0.95)
+            const rowBg = scene.add.rectangle(leftCx, ry, 250, 46, isSelected ? 0x222f3e : 0x161d29, 0.95)
                 .setStrokeStyle(isSelected ? 2.5 : 1.5, isSelected ? 0xf1c40f : (canAfford ? 0x2ecc71 : 0x5d6d7e))
                 .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
             this.modalElements.push(rowBg);
@@ -287,6 +321,23 @@ export class CraftingUI {
                 }
             });
         });
+
+        if (this.wheelListener) {
+            scene.input.off('wheel', this.wheelListener);
+        }
+        this.wheelListener = (pointer, gameObjects, deltaX, deltaY) => {
+            if (!this.isOpen) return;
+            if (pointer.x < cx - 100) {
+                if (deltaY > 0 && this.recipeScrollIndex < maxScroll) {
+                    this.recipeScrollIndex++;
+                    this.openModal();
+                } else if (deltaY < 0 && this.recipeScrollIndex > 0) {
+                    this.recipeScrollIndex--;
+                    this.openModal();
+                }
+            }
+        };
+        scene.input.on('wheel', this.wheelListener);
 
         // KOLOM KANAN ATAS: Workbench Resep Terpilih
         const rightCx = cx + 135;
@@ -541,6 +592,10 @@ export class CraftingUI {
         this.activeWorkbench = null;
         this.allocations = {};
         this.nearbyChests = [];
+        if (this.wheelListener) {
+            this.scene.input.off('wheel', this.wheelListener);
+            this.wheelListener = null;
+        }
         this.modalElements.forEach(el => el && el.destroy());
         this.modalElements = [];
         if (this.toggleButton) this.toggleButton.setVisible(true);
