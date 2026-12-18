@@ -1,5 +1,6 @@
 import { RecipeCatalog } from '../data/RecipeCatalog.js';
 import { ItemCatalog } from '../data/ItemCatalog.js';
+import { StashSystem } from '../systems/StashSystem.js';
 
 export class ConstructionSite extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, structureId, options = {}) {
@@ -73,7 +74,7 @@ export class ConstructionSite extends Phaser.Physics.Arcade.Sprite {
         return this.recipe.cost.every(c => (this.progress[c.id] || 0) >= c.count);
     }
 
-    depositFromInventory(inventory, targetItemId = null) {
+    depositFromInventory(inventory, targetItemId = null, nearbyChests = []) {
         let depositedTotal = 0;
 
         for (const c of this.recipe.cost) {
@@ -95,6 +96,14 @@ export class ConstructionSite extends Phaser.Physics.Arcade.Sprite {
                 this.progress[c.id] = (this.progress[c.id] || 0) + take;
                 depositedTotal += take;
                 needed -= take;
+            }
+
+            if (needed > 0 && nearbyChests.length > 0) {
+                const pulled = new StashSystem(this.scene).pullItemFromChests(nearbyChests, c.id, needed);
+                if (pulled > 0) {
+                    this.progress[c.id] = (this.progress[c.id] || 0) + pulled;
+                    depositedTotal += pulled;
+                }
             }
         }
 

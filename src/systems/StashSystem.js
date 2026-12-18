@@ -123,6 +123,62 @@ export class StashSystem {
         }
         return bag;
     }
+
+    findNearbyChests(x, y, radius = 220) {
+        if (!this.scene || !this.scene.stashGroup || typeof this.scene.stashGroup.getChildren !== 'function') {
+            return [];
+        }
+        const stashes = this.scene.stashGroup.getChildren();
+        const found = [];
+
+        for (const stash of stashes) {
+            if (stash.active && stash.stashType === 'chest') {
+                const dist = Math.hypot(stash.x - x, stash.y - y);
+                if (dist <= radius) {
+                    found.push({ chest: stash, dist });
+                }
+            }
+        }
+
+        found.sort((a, b) => a.dist - b.dist);
+        return found.map(entry => entry.chest);
+    }
+
+    pullItemFromChests(chests, itemId, count) {
+        let pulledCount = 0;
+
+        for (const chest of chests) {
+            if (pulledCount >= count) break;
+            if (!chest || !chest.storage) continue;
+
+            const matchingSlots = chest.storage.slots
+                .map((slot, slotIdx) => ({ slot, slotIdx }))
+                .filter(entry => entry.slot && entry.slot.id === itemId)
+                .sort((a, b) => (a.slot.quality || 1) - (b.slot.quality || 1));
+
+            for (const { slot, slotIdx } of matchingSlots) {
+                if (pulledCount >= count) break;
+                const take = Math.min(count - pulledCount, slot.count);
+                if (take <= 0) continue;
+
+                chest.storage.removeFromSlot(slotIdx, take);
+                pulledCount += take;
+            }
+        }
+
+        return pulledCount;
+    }
+
+    getChestsItemCount(chests, itemId) {
+        let total = 0;
+
+        for (const chest of chests) {
+            if (!chest || !chest.storage) continue;
+            total += chest.storage.getItemCount(itemId);
+        }
+
+        return total;
+    }
 }
 
 export default StashSystem;

@@ -3,6 +3,36 @@ import assert from 'node:assert/strict';
 
 import { Inventory } from '../src/systems/Inventory.js';
 import { StashSystem } from '../src/systems/StashSystem.js';
+import { ItemCatalog } from '../src/data/ItemCatalog.js';
+import { RecipeCatalog } from '../src/data/RecipeCatalog.js';
+
+// Mock minimal Phaser agar ConstructionSite (extends Phaser.Physics.Arcade.Sprite) bisa diuji di Node.
+class MockSprite {
+    constructor(scene, x, y, texture) {
+        this.scene = scene;
+        this.x = x;
+        this.y = y;
+        this.texture = { key: texture };
+        this.body = {
+            setSize: () => this.body,
+            setOffset: () => this.body,
+            updateFromGameObject: () => this.body
+        };
+    }
+    setOrigin() { return this; }
+    setDepth() { return this; }
+    setAlpha() { return this; }
+    setTint() { return this; }
+    setScrollFactor() { return this; }
+    setInteractive() { return this; }
+    on() { return this; }
+    off() { return this; }
+    destroy() { }
+}
+
+globalThis.Phaser = { Physics: { Arcade: { Sprite: MockSprite } } };
+
+const { ConstructionSite } = await import('../src/entities/ConstructionSite.js');
 
 function createDropBag(x, y) {
     const resetExpiryCalls = [];
@@ -17,6 +47,16 @@ function createDropBag(x, y) {
         resetExpiry(ttlMs) {
             resetExpiryCalls.push(ttlMs);
         }
+    };
+}
+
+function createChest(x, y) {
+    return {
+        active: true,
+        stashType: 'chest',
+        x,
+        y,
+        storage: new Inventory(2)
     };
 }
 
@@ -188,4 +228,97 @@ test('quickStack mengembalikan 0 dan tidak mengubah tas jika peti kosong', () =>
     assert.equal(totalMoved, 0);
     assert.deepEqual(bag.slots, bagBefore);
     assert.deepEqual(chest.slots, chestBefore);
+});
+
+test('findNearbyChests hanya mendeteksi peti dalam radius 220px dan mengabaikan karung', () => {
+    const nearChest = createChest(100, 0);
+    const farChest = createChest(300, 0);
+    const bag = createDropBag(50, 0);
+
+    const { scene } = createScene([nearChest, farChest, bag]);
+    const system = new StashSystem(scene);
+
+    assert.deepEqual(system.findNearbyChests(0, 0), [nearChest]);
+});
+
+test('findNearbyChests mengurutkan peti dari jarak terdekat', () => {
+    const farChest = createChest(200, 0);
+    const nearChest = createChest(50, 0);
+
+    const { scene } = createScene([farChest, nearChest]);
+    const system = new StashSystem(scene);
+
+    assert.deepEqual(system.findNearbyChests(0, 0), [nearChest, farChest]);
+});
+
+test('pullItemFromChests menarik item dari beberapa peti terdekat secara berurutan', () => {
+    const system = new StashSystem(null);
+    const nearest = { storage: new Inventory(2) };
+    const farther = { storage: new Inventory(2) };
+
+    assert.equal(nearest.storage.addItem('branch', 'Ranting', 3), true);
+    assert.equal(farther.storage.addItem('branch', 'Ranting', 5), true);
+
+    const pulled = system.pullItemFromChests([nearest, farther], 'branch', 6);
+
+    assert.equal(pulled, 6);
+    assert.equal(nearest.storage.getItemCount('branch'), 0);
+    assert.equal(farther.storage.getItemCount('branch'), 2);
+});
+
+test('pullItemFromChests memprioritaskan kualitas terendah', () => {
+    const system = new StashSystem(null);
+    const chest = { storage: new Inventory(2) };
+
+    assert.equal(chest.storage.addItem('branch', 'Ranting', 5, 2), true);
+    assert.equal(chest.storage.addItem('branch', 'Ranting', 5, 1), true);
+
+    const pulled = system.pullItemFromChests([chest], 'branch', 3);
+
+    assert.equal(pulled, 3);
+    const lowQuality = chest.storage.slots.find(s => s && s.id === 'branch' && (s.quality || 1) === 1);
+    const highQuality = chest.storage.slots.find(s => s && s.id === 'branch' && (s.quality || 1) === 2);
+    assert.equal(lowQuality.count, 2);
+    assert.equal(highQuality.count, 5);
+});
+
+test('depositFromInventory menarik sisa kebutuhan dari peti terdekat setelah tas habis', () => {
+    const recipe = RecipeCatalog.getRecipe('campfire');
+    const cost = recipe.cost.find(c => c.count >= 2) || recipe.cost[0];
+    const itemName = ItemCatalog.getName(cost.id);
+
+    const bag = new Inventory(4);
+    const fromBag = Math.max(0, cost.count - 1);
+    if (fromBag > 0) {
+        assert.equal(bag.addItem(cost.id, itemName, fromBag), true);
+    }
+
+    const chestInv = new Inventory(4);
+    assert.equal(chestInv.addItem(cost.id, itemName, 10), true);
+    const chest = { active: true, stashType: 'chest', x: 0, y: 0, storage: chestInv };
+
+    const scene = {
+        add: {
+            existing() { },
+            text() {
+                return {
+                    setText() { return this; },
+                    setOrigin() { return this; },
+                    setDepth() { return this; },
+                    destroy() { }
+                };
+            }
+        },
+        physics: { add: { existing() { } } }
+    };
+
+    const site = new ConstructionSite(scene, 100, 100, 'campfire');
+    const initialProgress = site.progress[cost.id] || 0;
+
+    const deposited = site.depositFromInventory(bag, cost.id, [chest]);
+
+    assert.equal(deposited, fromBag + 1);
+    assert.equal(bag.getItemCount(cost.id), 0);
+    assert.equal(chestInv.getItemCount(cost.id), 9);
+    assert.equal(site.progress[cost.id], initialProgress + fromBag + 1);
 });
