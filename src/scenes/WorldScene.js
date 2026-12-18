@@ -53,6 +53,9 @@ export class WorldScene extends Phaser.Scene {
 
     create() {
         try {
+            // Reset flag traveling (scene di-restart oleh travelToIsland)
+            this.isTraveling = false;
+
             // 1. Setup map bounds & player
             this.worldWidth = 2000;
             this.worldHeight = 2000;
@@ -272,7 +275,8 @@ export class WorldScene extends Phaser.Scene {
             this.lastAutoSave = 0;
             
             // Handle resize to reposition joystick and action button
-            this.scale.on('resize', (gameSize) => {
+            // Handler disimpan agar bisa dilepas spesifik di shutdown (tanpa removeAllListeners)
+            this._onSceneResize = (gameSize) => {
                 const wasEnabled = this.joystick.enabled;
                 
                 // Reposition joystick graphics instead of destroying/recreating
@@ -312,7 +316,7 @@ export class WorldScene extends Phaser.Scene {
                     this.frostOverlay.setPosition(gameSize.width / 2, gameSize.height / 2);
                     this.frostOverlay.setScale(gameSize.width / 960, gameSize.height / 540);
                 }
-            });
+            };
             
             // Auto-save on inventory change
             this.inventory.on('inventory-updated', () => {
@@ -568,7 +572,18 @@ export class WorldScene extends Phaser.Scene {
 
     travelToIsland(targetIslandId) {
         if (!targetIslandId || targetIslandId === this.currentIslandId) return;
-        this.saveGame(targetIslandId);
+        if (this.isTraveling) return;
+        // Hentikan proses update game loop saat traveling
+        this.isTraveling = true;
+        // Simpan game terlebih dahulu untuk pulau saat ini
+        this.saveGame();
+        // Baru simpan state perpindahan pulau ke save data
+        const prev = SaveSystem.load();
+        SaveSystem.save({ ...(prev || {}), currentIslandId: targetIslandId });
+        // Tutup dan bersihkan modal travel
+        if (this.islandTravelUI) this.islandTravelUI.closeModal();
+        // Hentikan auto-approach player
+        if (this.player) this.player.cancelGathering();
         this.scene.restart({ islandId: targetIslandId, fromTravel: true });
     }
     
@@ -643,6 +658,7 @@ export class WorldScene extends Phaser.Scene {
     
     update(time, delta) {
         try {
+            if (this.isTraveling || !this.scene.isActive()) return;
             if (!this.sys || !this.sys.isActive() || !this.player || this.player.isDead) {
                 return;
             }
@@ -853,21 +869,51 @@ export class WorldScene extends Phaser.Scene {
 
     // Ecosystem Respawner
     shutdown() {
+        // 1. Bersihkan modal & UI terlebih dahulu sebelum menghancurkan physics group
+        if (this.islandTravelUI) {
+            if (typeof this.islandTravelUI.closeModal === 'function') this.islandTravelUI.closeModal();
+            if (typeof this.islandTravelUI.destroy === 'function') this.islandTravelUI.destroy();
+        }
+        if (this.constructionModal) {
+            if (typeof this.constructionModal.closeModal === 'function') this.constructionModal.closeModal();
+            this.constructionModal.destroy();
+        }
+        if (this.stashModal) {
+            if (typeof this.stashModal.closeModal === 'function') this.stashModal.closeModal();
+            if (typeof this.stashModal.destroy === 'function') this.stashModal.destroy();
+        }
+        if (this.craftingUI && typeof this.craftingUI.destroy === 'function') this.craftingUI.destroy();
+        else if (this.craftingUI && typeof this.craftingUI.closeModal === 'function') this.craftingUI.closeModal();
+        if (this.inventoryModal && typeof this.inventoryModal.destroy === 'function') this.inventoryModal.destroy();
+        if (this.gameOverUI && typeof this.gameOverUI.destroy === 'function') this.gameOverUI.destroy();
+        if (this.radialMenu && typeof this.radialMenu.destroy === 'function') this.radialMenu.destroy();
+        if (this.hud && typeof this.hud.destroy === 'function') this.hud.destroy();
+        if (this.healthBar && typeof this.healthBar.destroy === 'function') this.healthBar.destroy();
+        if (this.bossBar && typeof this.bossBar.destroy === 'function') this.bossBar.destroy();
+        if (this.joystick && typeof this.joystick.destroy === 'function') this.joystick.destroy();
+        if (this.actionButton && typeof this.actionButton.destroy === 'function') this.actionButton.destroy();
+
+        // 2. Hentikan tween aktif pada scene secara aman sebelum clear group
+        if (this.tweens) this.tweens.killAll();
+
+        // 3. Hancurkan frostOverlay jika ada
         if (this.frostOverlay) {
             this.frostOverlay.destroy();
             this.frostOverlay = null;
         }
+
+        // 4. Bersihkan physics groups
         if (this.lootGroup && this.lootGroup.children) {
             this.lootGroup.clear(true, true);
+        }
+        if (this.dinoGroup && this.dinoGroup.children) {
+            this.dinoGroup.clear(true, true);
         }
         if (this.stashGroup && this.stashGroup.children) {
             this.stashGroup.clear(true, true);
         }
         this.blueprintGroup?.clear(true, true);
-        if (this.stashModal && typeof this.stashModal.destroy === 'function') {
-            this.stashModal.destroy();
-        }
-        this.constructionModal?.destroy();
+
         if (this.placementSystem && typeof this.placementSystem.destroy === 'function') this.placementSystem.destroy();
         // Clean up systems with destroy methods
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
@@ -875,17 +921,6 @@ export class WorldScene extends Phaser.Scene {
         if (this.interactionSystem && typeof this.interactionSystem.destroy === 'function') this.interactionSystem.destroy();
         if (this.campfireSystem && typeof this.campfireSystem.destroy === 'function') this.campfireSystem.destroy();
         if (this.timeCycle && typeof this.timeCycle.destroy === 'function') this.timeCycle.destroy();
-        if (this.hud && typeof this.hud.destroy === 'function') this.hud.destroy();
-        if (this.healthBar && typeof this.healthBar.destroy === 'function') this.healthBar.destroy();
-        if (this.bossBar && typeof this.bossBar.destroy === 'function') this.bossBar.destroy();
-        if (this.craftingUI && typeof this.craftingUI.destroy === 'function') this.craftingUI.destroy();
-        else if (this.craftingUI && typeof this.craftingUI.closeModal === 'function') this.craftingUI.closeModal();
-        if (this.inventoryModal && typeof this.inventoryModal.destroy === 'function') this.inventoryModal.destroy();
-        if (this.islandTravelUI && typeof this.islandTravelUI.destroy === 'function') this.islandTravelUI.destroy();
-        if (this.gameOverUI && typeof this.gameOverUI.destroy === 'function') this.gameOverUI.destroy();
-        if (this.radialMenu && typeof this.radialMenu.destroy === 'function') this.radialMenu.destroy();
-        if (this.joystick && typeof this.joystick.destroy === 'function') this.joystick.destroy();
-        if (this.actionButton && typeof this.actionButton.destroy === 'function') this.actionButton.destroy();
 
         // Clean up game loop event listeners to prevent leaks
         if (this._onPreStep) this.game.events.off('prestep', this._onPreStep);
@@ -893,7 +928,8 @@ export class WorldScene extends Phaser.Scene {
         if (this._onPostRender) this.game.events.off('postrender', this._onPostRender);
         this.events.off('player-health-changed');
         this.events.off('dino-died');
-        this.scale.removeAllListeners('resize');
+        // Lepas hanya listener resize milik scene ini; komponen UI melepas listener-nya sendiri
+        if (this._onSceneResize) this.scale.off('resize', this._onSceneResize);
     }
     
     destroy() {

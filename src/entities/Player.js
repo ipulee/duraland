@@ -362,6 +362,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     respawn(x, y) {
+        // Guard: hindari TypeError saat scene dalam transit restart
+        if (!this.scene || !this.scene.time) return;
         this.setPosition(x, y);
         this.setVelocity(0, 0);
         this.hp = this.maxHp;
@@ -648,6 +650,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
     
     cancelGathering() {
+        // Guard: hindari TypeError saat scene dalam transit restart
+        if (!this.scene || !this.scene.time) return;
         this.autoApproachStartTime = 0;
         this.lastApproachDist = Infinity;
         this.stuckApproachSince = 0;
