@@ -200,7 +200,7 @@ export class InventoryModal {
             if (e) e.stopPropagation();
             if (!armorId) return;
             const q = this.player.equippedArmorQuality || 1;
-            if (this.inventory.addItem(armorId, 'Baju Kulit', 1, q)) {
+            if (this.inventory.addItem(armorId, ItemCatalog.getName(armorId), 1, q)) {
                 this.player.equippedArmor = null;
                 this.player.equippedArmorQuality = 1;
                 if (this.player.refreshGear) this.player.refreshGear();
@@ -332,8 +332,8 @@ export class InventoryModal {
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3502);
             this.modalElements.push(nameTxt, tierTxt, descTxt);
 
-            const isUsable = ['meat', 'cooked_meat', 'bandage'].includes(selectedItem.id);
-            const isEquipable = ['stone_axe', 'stone_spear', 'leather_armor', 'torch'].includes(selectedItem.id);
+            const isUsable = ItemCatalog.isConsumable(selectedItem.id);
+            const isEquipable = ItemCatalog.isEquipable(selectedItem.id);
             const btnY = inspY + 44;
 
             if (isUsable || isEquipable) {
@@ -380,27 +380,26 @@ export class InventoryModal {
         const slotIdx = this.selectedSlotIndex;
         if (slotIdx === null) return;
 
-        if (item.id === 'meat') {
-            if (this.inventory.removeFromSlot(slotIdx, 1)) {
-                this.player.eat(25);
-                this.scene.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-            }
-        } else if (item.id === 'cooked_meat') {
-            if (this.inventory.removeFromSlot(slotIdx, 1)) {
-                this.player.eat(50);
-                this.player.heal(20);
-                this.scene.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
-            }
-        } else if (item.id === 'bandage') {
-            if (this.player.hp >= this.player.maxHp) {
+        const itemDef = ItemCatalog.getItem(item.id);
+
+        if (itemDef?.consumable) {
+            if (itemDef.consumable.requireDamaged && this.player.hp >= this.player.maxHp) {
                 this.scene.showFloatingText(this.player.x, this.player.y - 25, 'HP Penuh!', '#f39c12');
                 return;
             }
-            if (this.inventory.removeFromSlot(slotIdx, 1)) {
-                this.player.heal(30);
-                this.scene.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
+            if ((!itemDef.consumable.heal || itemDef.consumable.hunger) &&
+                this.player.hunger >= this.player.maxHunger &&
+                (!itemDef.consumable.heal || this.player.hp >= this.player.maxHp)) {
+                this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Sudah Kenyang!', '#f39c12');
+                return;
             }
-        } else if (item.id === 'stone_axe' || item.id === 'stone_spear' || item.id === 'torch') {
+
+            if (this.inventory.removeFromSlot(slotIdx, 1)) {
+                if (itemDef.consumable.hunger) this.player.eat(itemDef.consumable.hunger);
+                if (itemDef.consumable.heal) this.player.heal(itemDef.consumable.heal);
+                this.scene.healthBar?.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
+            }
+        } else if (itemDef?.equipSlot === 'weapon') {
             const currentId = this.player.getEquippedId ? this.player.getEquippedId() : null;
             const curQ = this.player.equippedWeaponQuality || 1;
             const newQuality = item.quality || 1;
@@ -427,7 +426,7 @@ export class InventoryModal {
                     this.scene.showFloatingText?.(this.player.x, this.player.y - 25, '+ Pasang Obor', '#2ecc71');
                 }
             }
-        } else if (item.id === 'leather_armor') {
+        } else if (itemDef?.equipSlot === 'armor') {
             const curArmQ = this.player.equippedArmorQuality || 1;
             const newQuality = item.quality || 1;
 
@@ -437,7 +436,7 @@ export class InventoryModal {
             }
             if (this.inventory.removeFromSlot(slotIdx, 1)) {
                 if (this.player.equippedArmor) {
-                    this.inventory.addItem(this.player.equippedArmor, 'Baju Kulit', 1, curArmQ);
+                    this.inventory.addItem(this.player.equippedArmor, ItemCatalog.getName(this.player.equippedArmor), 1, curArmQ);
                 }
                 this.player.equippedArmorQuality = newQuality;
                 this.player.equip(item.id);
