@@ -354,6 +354,33 @@ export class BootScene extends Phaser.Scene {
             g.fillRect(18, 20, 8, 6);
         });
 
+        // 11. Shelter 2.5D (Tenda Sederhana)
+        createTex('shelter_25d', 64, 54, (g) => {
+            // Bayangan tanah elips di dasar
+            g.fillStyle(0x000000, 0.35);
+            g.fillEllipse(32, 50, 40, 10);
+
+            // Kerangka tiang kayu segitiga A-frame cokelat
+            g.fillStyle(0x5d3a1a, 1);
+            // Tiang kiri
+            g.fillTriangle(14, 48, 18, 18, 22, 48);
+            // Tiang kanan
+            g.fillTriangle(42, 48, 46, 18, 50, 48);
+            // Crossbar atas
+            g.fillRect(18, 16, 28, 4);
+
+            // Atap dedaunan/kulit hijau-kecokelatan (lapisan luar)
+            g.fillStyle(0x27ae60, 1);
+            g.fillTriangle(10, 46, 32, 12, 54, 46);
+            // Atap lapisan dalam (lebih gelap)
+            g.fillStyle(0x78562d, 1);
+            g.fillTriangle(14, 44, 32, 16, 50, 44);
+
+            // Pintu masuk tenda gelap di bagian depan
+            g.fillStyle(0x1a252f, 1);
+            g.fillRect(26, 30, 12, 18);
+        });
+
         // Frost Vignette sinematik (kabut es elips lembut, 960x540)
         createTex('frost_vignette', 960, 540, (g) => {
             const W = 960, H = 540, CX = W / 2, CY = H / 2;

@@ -66,6 +66,7 @@ describe('ItemCatalog', () => {
             'stone_spear',
             'leather_armor',
             'chest',
+            'shelter',
         ];
         assert.strictEqual(crafting.length, expectedIds.length);
         const actualIds = crafting.map(r => r.id);
@@ -105,6 +106,20 @@ describe('ItemCatalog', () => {
         const campfireRecipes = RecipeCatalog.getByStation(STATIONS.CAMPFIRE);
         assert.strictEqual(campfireRecipes.length, 1);
         assert.strictEqual(campfireRecipes[0].id, 'cook_meat');
+    });
+
+    test('RecipeCatalog shelter recipe exists in WORKBENCH station', () => {
+        const workbenchRecipes = RecipeCatalog.getByStation(STATIONS.WORKBENCH);
+        const shelterRecipe = workbenchRecipes.find(r => r.id === 'shelter');
+        assert.ok(shelterRecipe);
+        assert.strictEqual(shelterRecipe.name, 'Tenda Sederhana');
+        assert.strictEqual(shelterRecipe.station, STATIONS.WORKBENCH);
+        assert.strictEqual(shelterRecipe.type, 'structure');
+        assert.strictEqual(shelterRecipe.cost.length, 3);
+        assert.ok(shelterRecipe.cost.some(c => c.id === 'log' && c.count === 4));
+        assert.ok(shelterRecipe.cost.some(c => c.id === 'leaf' && c.count === 6));
+        assert.ok(shelterRecipe.cost.some(c => c.id === 'branch' && c.count === 4));
+        assert.strictEqual(shelterRecipe.desc, 'Tidur Lewati Malam & Respawn');
     });
 });
 

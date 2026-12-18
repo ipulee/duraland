@@ -93,6 +93,18 @@ export class RecipeCatalog {
             desc: 'Simpan 10 Slot Item',
         },
         {
+            id: 'shelter',
+            name: 'Tenda Sederhana',
+            station: STATIONS.WORKBENCH,
+            type: 'structure',
+            cost: [
+                { id: 'log', count: 4 },
+                { id: 'leaf', count: 6 },
+                { id: 'branch', count: 4 }
+            ],
+            desc: 'Tidur Lewati Malam & Respawn'
+        },
+        {
             id: 'cook_meat',
             name: 'Masak',
             station: STATIONS.CAMPFIRE,
