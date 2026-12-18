@@ -121,11 +121,11 @@ export class InventoryHUD {
     }
     
     handleGearButton(player) {
-        // Find tool slots in inventory (stone_spear or stone_axe)
+        // Find tool slots in inventory (stone_spear, stone_axe, or torch)
         const toolSlots = [];
         for (let i = 0; i < this.inventory.slots.length; i++) {
             const slot = this.inventory.slots[i];
-            if (slot && (slot.id === 'stone_spear' || slot.id === 'stone_axe')) {
+            if (slot && (slot.id === 'stone_spear' || slot.id === 'stone_axe' || slot.id === 'torch')) {
                 toolSlots.push({ index: i, slot });
             }
         }
@@ -265,7 +265,7 @@ export class InventoryHUD {
                 borderColor = 0x2ecc71;
             } else {
                 // Find first tool in inventory
-                const firstToolSlot = this.inventory.slots.find(s => s && (s.id === 'stone_spear' || s.id === 'stone_axe'));
+                const firstToolSlot = this.inventory.slots.find(s => s && (s.id === 'stone_spear' || s.id === 'stone_axe' || s.id === 'torch'));
                 if (firstToolSlot) {
                     iconKey = ItemCatalog.getIconKey(firstToolSlot.id);
                     badgeText = 'TAS';

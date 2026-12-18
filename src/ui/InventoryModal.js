@@ -164,7 +164,7 @@ export class InventoryModal {
         wpnBg.on('pointerdown', (p, lx, ly, e) => {
             if (e) e.stopPropagation();
             if (!equippedId) return;
-            const name = equippedId === 'stone_axe' ? 'Stone Axe' : 'Stone Spear';
+            const name = ItemCatalog.getName(equippedId);
             const q = this.player.equippedWeaponQuality || 1;
             if (this.inventory.addItem(equippedId, name, 1, q)) {
                 this.player.equippedWeaponQuality = 1;
@@ -333,7 +333,7 @@ export class InventoryModal {
             this.modalElements.push(nameTxt, tierTxt, descTxt);
 
             const isUsable = ['meat', 'cooked_meat', 'bandage'].includes(selectedItem.id);
-            const isEquipable = ['stone_axe', 'stone_spear', 'leather_armor'].includes(selectedItem.id);
+            const isEquipable = ['stone_axe', 'stone_spear', 'leather_armor', 'torch'].includes(selectedItem.id);
             const btnY = inspY + 44;
 
             if (isUsable || isEquipable) {
@@ -400,7 +400,7 @@ export class InventoryModal {
                 this.player.heal(30);
                 this.scene.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
             }
-        } else if (item.id === 'stone_axe' || item.id === 'stone_spear') {
+        } else if (item.id === 'stone_axe' || item.id === 'stone_spear' || item.id === 'torch') {
             const currentId = this.player.getEquippedId ? this.player.getEquippedId() : null;
             const curQ = this.player.equippedWeaponQuality || 1;
             const newQuality = item.quality || 1;
@@ -411,15 +411,21 @@ export class InventoryModal {
             }
             if (this.inventory.removeFromSlot(slotIdx, 1)) {
                 if (currentId !== null) {
-                    const oldName = currentId === 'stone_axe' ? 'Stone Axe' : 'Stone Spear';
+                    const oldName = ItemCatalog.getName(currentId);
                     this.inventory.addItem(currentId, oldName, 1, curQ);
                 }
                 this.player.equippedWeaponQuality = newQuality;
                 this.player.equip(item.id);
+                if (this.player.refreshGear) {
+                    this.player.refreshGear();
+                }
                 if (this.scene.healthBar) {
                     this.scene.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
                 }
                 if (this.scene.hud && typeof this.scene.hud.render === 'function') this.scene.hud.render();
+                if (item.id === 'torch') {
+                    this.scene.showFloatingText?.(this.player.x, this.player.y - 25, '+ Pasang Obor', '#2ecc71');
+                }
             }
         } else if (item.id === 'leather_armor') {
             const curArmQ = this.player.equippedArmorQuality || 1;
