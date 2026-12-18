@@ -78,61 +78,13 @@ export class CraftingUI {
     getAllocatedCountById(itemId) {
         let total = 0;
         for (const [key, used] of Object.entries(this.allocations)) {
-            if (key.startsWith('chest:')) {
-                // Parse chest allocation key: "chest:<chestId>:<slotIdx>"
-                const parts = key.split(':');
-                const chestId = parts[1];
-                const slotIdx = parseInt(parts[2], 10);
-                // Find the chest in nearbyChests
-                const chest = this.nearbyChests?.find(c => c.id === chestId);
-                if (chest && chest.storage && chest.storage.slots[slotIdx]) {
-                    const slot = chest.storage.slots[slotIdx];
-                    if (slot && slot.id === itemId && used > 0) total += used;
-                }
-            } else {
-                const slot = this.inventory.slots[Number(key)];
-                if (slot && slot.id === itemId && used > 0) total += used;
+            if (used <= 0) continue;
+            const resolved = CraftingSystem.resolveSlot(key, this.inventory, this.nearbyChests);
+            if (resolved.slot && resolved.slot.id === itemId) {
+                total += used;
             }
         }
         return total;
-    }
-
-    consumeAllocatedMaterials(recipeId) {
-        const recipe = CraftingSystem.RECIPES.find(r => r.id === recipeId);
-        if (!recipe) return false;
-
-        // First, verify we have enough allocated for each cost
-        for (const cost of recipe.cost) {
-            const allocated = this.getAllocatedCountById(cost.id);
-            if (allocated < cost.count) {
-                return false;
-            }
-        }
-
-        // Consume from inventory allocations
-        for (const [key, used] of Object.entries(this.allocations)) {
-            if (used <= 0) continue;
-            
-            if (key.startsWith('chest:')) {
-                // Consume from chest
-                const parts = key.split(':');
-                const chestId = parts[1];
-                const slotIdx = parseInt(parts[2], 10);
-                const chest = this.nearbyChests?.find(c => c.id === chestId);
-                if (chest && chest.storage) {
-                    chest.storage.removeFromSlot(slotIdx, used);
-                    if (typeof chest.resetExpiry === 'function') {
-                        chest.resetExpiry(60000);
-                    }
-                }
-            } else {
-                // Consume from inventory
-                const slotIdx = Number(key);
-                this.inventory.removeFromSlot(slotIdx, used);
-            }
-        }
-
-        return true;
     }
 
     openModal(stationMode = null, workbenchEntity = null) {
@@ -391,11 +343,11 @@ export class CraftingUI {
         });
 
         // Preview Kualitas & Tombol Aksi
-        const isReady = CraftingSystem.validateSelection(activeRecipe.id, this.inventory, this.allocations);
+        const isReady = CraftingSystem.validateSelection(activeRecipe.id, this.inventory, this.allocations, this.nearbyChests);
         const needsWorkbench = activeRecipe.station === STATIONS.WORKBENCH && this.stationMode !== STATIONS.WORKBENCH;
         const canCraftAction = isStructure ? !needsWorkbench : (isReady && !needsWorkbench);
         const hasAny = Object.values(this.allocations).some(v => v > 0);
-        const previewQ = hasAny ? CraftingSystem.calculatePreviewQuality(this.inventory, this.allocations) : 0;
+        const previewQ = hasAny ? CraftingSystem.calculatePreviewQuality(this.inventory, this.allocations, this.nearbyChests) : 0;
         const tierData = TierCatalog.getTier(previewQ);
         const qualityText = needsWorkbench
             ? 'Butuh Meja Kerja untuk meracik ini!'
@@ -455,15 +407,14 @@ export class CraftingUI {
                     return;
                 }
 
-                // Consume materials from both inventory and chests
-                const success = this.consumeAllocatedMaterials(activeRecipe.id);
-                if (success) {
+                const res = CraftingSystem.craftWithSelection(activeRecipe.id, this.inventory, this.player, this.allocations, { nearbyChests: this.nearbyChests });
+                if (res.success) {
                     this.allocations = {};
-                    this.scene.showFloatingText(this.player.x, this.player.y - 25, `+1 ${activeRecipe.name}`, '#2ecc71');
+                    this.scene.showFloatingText?.(this.player.x, this.player.y - 25, `+1 ${activeRecipe.name}`, '#2ecc71');
                     this.scene.saveGame?.();
                     this.openModal();
                 } else {
-                    this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Gagal mengkonsumsi bahan', '#e74c3c');
+                    this.scene.showFloatingText?.(this.player.x, this.player.y - 25, res.reason || 'Gagal meracik', '#e74c3c');
                 }
             });
         }
@@ -487,7 +438,7 @@ export class CraftingUI {
             });
             // Add chest slots from nearby chests
             if (this.nearbyChests && this.nearbyChests.length > 0) {
-                this.nearbyChests.forEach((chest) => {
+                this.nearbyChests.forEach((chest, chestIdx) => {
                     if (chest && chest.storage && chest.storage.slots) {
                         chest.storage.slots.forEach((slot, slotIdx) => {
                             if (slot && neededIds.includes(slot.id)) {
@@ -495,7 +446,8 @@ export class CraftingUI {
                                     slot, 
                                     idx: slotIdx, 
                                     source: 'chest', 
-                                    chest: chest 
+                                    chest,
+                                    chestIdx 
                                 });
                             }
                         });
@@ -528,7 +480,8 @@ export class CraftingUI {
                 const sy = pStartY + row * pSpace;
 
                 const isChestSlot = entry.source === 'chest';
-                const used = isChestSlot ? 0 : (this.allocations[entry.idx] || 0); // Chest slots don't use allocations array
+                const allocKey = isChestSlot ? `chest:${entry.chestIdx}:${entry.idx}` : String(entry.idx);
+                const used = this.allocations[allocKey] || 0;
                 const rem = entry.slot.count - used;
                 const tierInfo = TierCatalog.getTier(entry.slot.quality || 1);
 
@@ -567,14 +520,8 @@ export class CraftingUI {
                     const req = activeRecipe.cost.find(c => c.id === entry.slot.id);
                     const curAlloc = this.getAllocatedCountById(entry.slot.id);
                     if (rem > 0 && req && curAlloc < req.count) {
-                        if (isChestSlot) {
-                            // For chest slots, we need to track allocation differently
-                            // Use a special key format: "chest:<chestId>:<slotIdx>"
-                            const chestKey = `chest:${entry.chest.id}:${entry.idx}`;
-                            this.allocations[chestKey] = (this.allocations[chestKey] || 0) + 1;
-                        } else {
-                            this.allocations[entry.idx] = used + 1;
-                        }
+                        const key = isChestSlot ? `chest:${entry.chestIdx}:${entry.idx}` : String(entry.idx);
+                        this.allocations[key] = (this.allocations[key] || 0) + 1;
                         this.openModal();
                     }
                 });

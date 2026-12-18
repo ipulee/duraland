@@ -1,7 +1,25 @@
 import RecipeCatalog from '../data/RecipeCatalog.js';
 import TierCatalog from '../data/TierCatalog.js';
+import ItemCatalog from '../data/ItemCatalog.js';
+
 export class CraftingSystem {
     static RECIPES = RecipeCatalog.getCraftingRecipes();
+
+    static resolveSlot(key, inventory, nearbyChests = []) {
+        const strKey = String(key);
+        if (strKey.startsWith('chest:')) {
+            const parts = strKey.split(':');
+            const chestIdx = parseInt(parts[1], 10);
+            const slotIdx = parseInt(parts[2], 10);
+            const chest = nearbyChests[chestIdx] ?? nearbyChests.find(c => c && c.id === parts[1]);
+            const inv = chest?.storage;
+            const slot = inv?.slots?.[slotIdx] ?? null;
+            return { inv, slotIdx, isChest: true, slot, chest };
+        }
+        const slotIdx = strKey.startsWith('inv:') ? parseInt(strKey.split(':')[1], 10) : Number(key);
+        const slot = inventory?.slots?.[slotIdx] ?? null;
+        return { inv: inventory, slotIdx, isChest: false, slot, chest: null };
+    }
 
     static canCraft(recipeId, inventory) {
         const recipe = this.RECIPES.find(r => r.id === recipeId);
@@ -62,17 +80,17 @@ export class CraftingSystem {
         return true;
     }
 
-    static validateSelection(recipeId, inventory, allocations) {
+    static validateSelection(recipeId, inventory, allocations, nearbyChests = []) {
         const recipe = this.RECIPES.find(r => r.id === recipeId);
         if (!recipe || !allocations) return false;
 
         const countsById = {};
-        for (const [idxStr, used] of Object.entries(allocations)) {
+        for (const [key, used] of Object.entries(allocations)) {
             if (used <= 0) continue;
-            const slot = inventory.slots[Number(idxStr)];
-            if (!slot || slot.count < used) return false;
-            if (!recipe.cost.some(c => c.id === slot.id)) return false;
-            countsById[slot.id] = (countsById[slot.id] || 0) + used;
+            const resolved = this.resolveSlot(key, inventory, nearbyChests);
+            if (!resolved.slot || resolved.slot.count < used) return false;
+            if (!recipe.cost.some(c => c.id === resolved.slot.id)) return false;
+            countsById[resolved.slot.id] = (countsById[resolved.slot.id] || 0) + used;
         }
 
         for (const cost of recipe.cost) {
@@ -83,58 +101,64 @@ export class CraftingSystem {
         return true;
     }
 
-    static calculatePreviewQuality(inventory, allocations) {
+    static calculatePreviewQuality(inventory, allocations, nearbyChests = []) {
         if (!allocations) return 1;
         const tiers = [];
-        for (const [idxStr, used] of Object.entries(allocations)) {
+        for (const [key, used] of Object.entries(allocations)) {
             if (used <= 0) continue;
-            const slot = inventory.slots[Number(idxStr)];
-            if (slot) {
-                const q = slot.quality || 1;
+            const resolved = this.resolveSlot(key, inventory, nearbyChests);
+            if (resolved.slot) {
+                const q = resolved.slot.quality || 1;
                 for (let k = 0; k < used; k++) tiers.push(q);
             }
         }
         return TierCatalog.calculateCraftedTier(tiers);
     }
 
-    static hasSpaceAfterConsumption(recipe, inventory, allocations, inheritedQuality) {
+    static hasSpaceAfterConsumption(recipe, inventory, allocations, inheritedQuality, nearbyChests = []) {
         if (recipe.type === 'structure') return true;
 
         let emptySlots = inventory.getEmptySlotCount();
-        for (const [idxStr, used] of Object.entries(allocations)) {
+        for (const [key, used] of Object.entries(allocations)) {
             if (used <= 0) continue;
-            const slot = inventory.slots[Number(idxStr)];
-            if (slot && slot.count === used) {
+            const resolved = this.resolveSlot(key, inventory, nearbyChests);
+            if (!resolved.isChest && resolved.slot && resolved.slot.count === used) {
                 emptySlots++;
             }
         }
         if (emptySlots > 0) return true;
 
-        // Cek apakah hasil consumable (misal bandage) bisa ditumpuk ke stack berkualitas sama
-        if (recipe.type === 'consumable') {
-            return inventory.slots.some(slot =>
-                slot && slot.id === recipe.id &&
-                (slot.quality || 1) === inheritedQuality &&
-                slot.count < (slot.maxStack || inventory.maxStack)
-            );
-        }
-        return false;
+        // Check if item can stack into existing slot in player inventory
+        return inventory.slots.some(slot =>
+            slot && slot.id === recipe.id &&
+            (slot.quality || 1) === inheritedQuality &&
+            slot.count < (slot.maxStack || inventory.maxStack)
+        );
     }
 
     static craftWithSelection(recipeId, inventory, player, allocations, options = {}) {
+        const nearbyChests = options.nearbyChests || [];
         const recipe = this.RECIPES.find(r => r.id === recipeId);
-        if (!this.validateSelection(recipeId, inventory, allocations)) {
+        if (!recipe) return { success: false, reason: 'Resep tidak ditemukan!' };
+
+        if (!this.validateSelection(recipeId, inventory, allocations, nearbyChests)) {
             return { success: false, reason: 'Bahan belum lengkap!' };
         }
 
-        const inheritedQuality = this.calculatePreviewQuality(inventory, allocations);
-        if (!this.hasSpaceAfterConsumption(recipe, inventory, allocations, inheritedQuality)) {
+        const inheritedQuality = this.calculatePreviewQuality(inventory, allocations, nearbyChests);
+        if (!this.hasSpaceAfterConsumption(recipe, inventory, allocations, inheritedQuality, nearbyChests)) {
             return { success: false, reason: 'Tas Penuh!' };
         }
 
-        for (const [idxStr, used] of Object.entries(allocations)) {
+        for (const [key, used] of Object.entries(allocations)) {
             if (used > 0) {
-                inventory.removeFromSlot(Number(idxStr), used);
+                const resolved = this.resolveSlot(key, inventory, nearbyChests);
+                if (resolved.inv) {
+                    resolved.inv.removeFromSlot(resolved.slotIdx, used);
+                    if (resolved.isChest && resolved.chest && typeof resolved.chest.resetExpiry === 'function') {
+                        resolved.chest.resetExpiry(60000);
+                    }
+                }
             }
         }
 
@@ -147,7 +171,8 @@ export class CraftingSystem {
                 player.scene.spawnCampfireNearPlayer();
             }
         } else {
-            inventory.addItem(recipe.id, recipe.name, 1, inheritedQuality);
+            const itemName = ItemCatalog.getName(recipe.id) || recipe.name;
+            inventory.addItem(recipe.id, itemName, 1, inheritedQuality);
         }
 
         return { success: true, quality: inheritedQuality };

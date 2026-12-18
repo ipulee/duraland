@@ -54,4 +54,64 @@ describe('Crafting System Unit Tests', () => {
         // Daun tidak boleh berkurang
         assert.equal(inv.hasItem('leaf', 1), true);
     });
+
+    it('harus berhasil meng-craft torch lewat craftWithSelection dan menambahkan torch ke inventory', () => {
+        const inv = new Inventory(10);
+        inv.addItem('branch', 'Ranting', 2);
+        inv.addItem('leaf', 'Daun', 1);
+
+        const allocations = { 0: 2, 1: 1 };
+        const mockPlayer = {};
+
+        const res = CraftingSystem.craftWithSelection('torch', inv, mockPlayer, allocations);
+        assert.equal(res.success, true);
+        assert.equal(inv.hasItem('torch', 1), true);
+        assert.equal(inv.getItemCount('branch'), 0);
+        assert.equal(inv.getItemCount('leaf'), 0);
+    });
+
+    it('harus berhasil meng-craft menggunakan bahan sebagian dari tas dan sebagian dari peti', () => {
+        const inv = new Inventory(10);
+        inv.addItem('branch', 'Ranting', 2); // torch butuh 2 branch & 1 leaf
+
+        const chestInv = new Inventory(10);
+        chestInv.addItem('leaf', 'Daun', 1);
+        const nearbyChests = [{ storage: chestInv }];
+
+        const allocations = {
+            '0': 2,
+            'chest:0:0': 1
+        };
+        const mockPlayer = {};
+
+        const res = CraftingSystem.craftWithSelection('torch', inv, mockPlayer, allocations, { nearbyChests });
+        assert.equal(res.success, true);
+        assert.equal(inv.hasItem('torch', 1), true);
+        assert.equal(inv.getItemCount('branch'), 0);
+        assert.equal(chestInv.getItemCount('leaf'), 0);
+    });
+
+    it('harus menolak secara atomic tanpa mengurangi bahan jika tas penuh dan bahan hanya dari peti', () => {
+        const inv = new Inventory(1); // 1 slot total
+        inv.addItem('stone', 'Batu', 50); // Slot terisi penuh dengan batu
+
+        const chestInv = new Inventory(10);
+        chestInv.addItem('branch', 'Ranting', 2);
+        chestInv.addItem('leaf', 'Daun', 1);
+        const nearbyChests = [{ storage: chestInv }];
+
+        const allocations = {
+            'chest:0:0': 2,
+            'chest:0:1': 1
+        };
+        const mockPlayer = {};
+
+        const res = CraftingSystem.craftWithSelection('torch', inv, mockPlayer, allocations, { nearbyChests });
+        assert.equal(res.success, false);
+        assert.equal(res.reason, 'Tas Penuh!');
+        // Bahan di peti tidak boleh berkurang
+        assert.equal(chestInv.getItemCount('branch'), 2);
+        assert.equal(chestInv.getItemCount('leaf'), 1);
+        assert.equal(inv.hasItem('torch', 1), false);
+    });
 });
