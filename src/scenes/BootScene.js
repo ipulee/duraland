@@ -306,20 +306,12 @@ export class BootScene extends Phaser.Scene {
             g.fillStyle(0xfef08a, 1);
             g.fillTriangle(12, 10, 10, 8, 14, 8);
         });
-        // Torch glow aura (180x180) - lingkaran gradasi radial untuk cahaya malam
-        createTex('torch_glow', 180, 180, (g) => {
-            // Gradasi radial lembut: oranye hangat (alpha 0.12) -> kuning cerah (alpha 0.18)
-            // Lapisan luar: oranye hangat
-            g.fillStyle(0xf39c12, 0.12);
-            g.fillCircle(90, 90, 90);
-            // Lapisan tengah
-            g.fillStyle(0xf39c12, 0.10);
-            g.fillCircle(90, 90, 65);
-            // Inti kuning cerah
-            g.fillStyle(0xf1c40f, 0.18);
-            g.fillCircle(90, 90, 35);
-            g.fillStyle(0xf1c40f, 0.15);
-            g.fillCircle(90, 90, 20);
+        // Torch glow aura (170x170) - lingkaran gradasi radial lembut untuk cahaya malam
+        createTex('torch_glow', 170, 170, (g) => {
+            g.fillStyle(0xf39c12, 0.08);
+            g.fillCircle(85, 85, 85);
+            g.fillStyle(0xf1c40f, 0.11);
+            g.fillCircle(85, 85, 42);
         });
 
         createTex('workbench_25d', 48, 44, (g) => {
@@ -343,6 +335,15 @@ export class BootScene extends Phaser.Scene {
             g.fillRect(19, 3, 3, 7);
             g.fillStyle(0x38bdf8, 1);
             g.fillRect(28, 4, 12, 7);
+        });
+
+        createTex('dock_25d', 110, 64, (g) => {
+            g.fillStyle(0x000000, 0.35); g.fillEllipse(55, 56, 96, 16);
+            g.fillStyle(0x6e4726, 1); g.fillRoundedRect(10, 14, 90, 38, 4);
+            g.lineStyle(2, 0x4a2f18, 1);
+            for (let px = 22; px < 96; px += 14) {
+                g.beginPath(); g.moveTo(px, 14); g.lineTo(px, 52); g.strokePath();
+            }
         });
 
         createTex('chest_25d', 44, 40, (g) => {

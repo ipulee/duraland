@@ -3,28 +3,22 @@ import { Workbench } from '../entities/Workbench.js';
 import { Shelter } from '../entities/Shelter.js';
 import { StashContainer } from '../entities/StashContainer.js';
 import { ConstructionSite } from '../entities/ConstructionSite.js';
+import { STATIONS } from '../data/RecipeCatalog.js';
 
 export class StructureSystem {
     constructor(scene) {
         this.scene = scene;
     }
 
-    createDock(x = 1000, y = 1200) {
+    createDock() {
         const scene = this.scene;
-        if (!scene.textures.exists('dock_25d')) {
-            const gfx = scene.make.graphics({ x: 0, y: 0, add: false });
-            gfx.fillStyle(0x5d3a1a, 1);
-            gfx.fillRoundedRect(0, 0, 80, 40, 4);
-            gfx.fillStyle(0x8d5524, 1);
-            gfx.fillRect(4, 4, 72, 32);
-            gfx.generateTexture('dock_25d', 80, 40);
-            gfx.destroy();
-        }
+        const dockX = (scene.worldWidth || 2000) / 2;
+        const dockY = 120;
 
-        const dock = scene.add.image(x, y, 'dock_25d').setDepth(5);
+        const dock = scene.add.image(dockX, dockY, 'dock_25d').setDepth(10 + dockY * 0.1);
         dock.setInteractive({ useHandCursor: true });
         
-        scene.add.text(x, y - 25, '⛵ DERMAGA', {
+        scene.add.text(dockX, dockY - 42, '⛵ DERMAGA', {
             fontSize: '12px',
             fontStyle: 'bold',
             fill: '#ffffff',
@@ -37,9 +31,14 @@ export class StructureSystem {
             if (event) event.stopPropagation();
 
             if (scene.player) {
-                scene.player.moveTo(x, y + 40, 90, () => {
-                    scene.islandTravelUI?.openModal();
-                });
+                const dist = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, dockX, dockY);
+                if (dist > 90) {
+                    scene.player.approachTarget(dock, 90, () => {
+                        if (!scene.player.isDead) scene.islandTravelUI?.openModal();
+                    });
+                    return;
+                }
+                scene.islandTravelUI?.openModal();
             } else {
                 scene.islandTravelUI?.openModal();
             }
@@ -130,7 +129,7 @@ export class StructureSystem {
 
     onBlueprintClicked(site) {
         if (this.scene.player) {
-            this.scene.player.moveTo(site.x, site.y, 70, () => {
+            this.scene.player.approachTarget(site, 80, () => {
                 this.scene.constructionModal?.openModal(site);
             });
         } else {
@@ -139,20 +138,34 @@ export class StructureSystem {
     }
 
     onWorkbenchClicked(wb) {
-        if (this.scene.player) {
-            this.scene.player.moveTo(wb.x, wb.y, 70, () => {
-                if (this.scene.openWorkbenchUI) this.scene.openWorkbenchUI(wb);
-                else this.scene.workbenchModal?.openModal(wb);
-            });
+        const scene = this.scene;
+        if (!wb || !wb.active || (scene.player && scene.player.isDead)) return;
+
+        const openUI = () => {
+            if (wb.active && (!scene.player || !scene.player.isDead)) {
+                scene.craftingUI?.openModal(STATIONS.WORKBENCH, wb);
+            }
+        };
+
+        if (scene.player) {
+            const dist = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, wb.x, wb.y);
+            if (dist > 450) {
+                scene.showToast?.('Terlalu jauh!');
+                return;
+            }
+            if (dist > 80) {
+                scene.player.approachTarget(wb, 80, openUI);
+                return;
+            }
+            openUI();
         } else {
-            if (this.scene.openWorkbenchUI) this.scene.openWorkbenchUI(wb);
-            else this.scene.workbenchModal?.openModal(wb);
+            openUI();
         }
     }
 
     onStashClicked(stash) {
         if (this.scene.player) {
-            this.scene.player.moveTo(stash.x, stash.y, 70, () => {
+            this.scene.player.approachTarget(stash, 80, () => {
                 this.scene.stashModal?.openModal(stash);
             });
         } else {
@@ -180,7 +193,16 @@ export class StructureSystem {
         };
 
         if (scene.player) {
-            scene.player.moveTo(shelter.x, shelter.y, 80, performSleep);
+            const dist = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, shelter.x, shelter.y);
+            if (dist > 450) {
+                scene.showToast?.('Terlalu jauh!');
+                return;
+            }
+            if (dist > 80) {
+                scene.player.approachTarget(shelter, 80, performSleep);
+                return;
+            }
+            performSleep();
         } else {
             performSleep();
         }

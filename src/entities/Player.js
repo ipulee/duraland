@@ -426,7 +426,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             const isNight = this.scene.timeCycle?.isNight?.() ?? false;
             const hasTorchEquipped = this.equippedWeapon === 'torch';
             if (hasTorchEquipped && isNight) {
-                this.torchLight.setAlpha(0.85);
+                this.torchLight.setAlpha(0.65);
                 if (this.torchFlickerTween && this.torchFlickerTween.paused) {
                     this.torchFlickerTween.resume();
                 }

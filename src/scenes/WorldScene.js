@@ -222,7 +222,7 @@ export class WorldScene extends Phaser.Scene {
             this.craftingUI = new CraftingUI(this, this.inventory, this.player);
             this.inventoryModal = new InventoryModal(this, this.inventory, this.player);
             this.islandTravelUI = new IslandTravelUI(this);
-            this.createDock();
+            this.structureSystem.createDock();
             this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
             
             // Initialize Game Over UI
@@ -329,31 +329,31 @@ export class WorldScene extends Phaser.Scene {
     }
 
     onBlueprintClicked(site) {
-        this.structureSystem.onBlueprintClicked(site);
+        this.structureSystem?.onBlueprintClicked(site);
     }
 
     createWorkbench(x, y) {
-        return this.structureSystem.createWorkbench(x, y);
+        return this.structureSystem?.createWorkbench(x, y);
     }
 
     onWorkbenchClicked(wb) {
-        this.structureSystem.onWorkbenchClicked(wb);
+        this.structureSystem?.onWorkbenchClicked(wb);
     }
 
     createShelter(x, y) {
-        return this.structureSystem.createShelter(x, y);
+        return this.structureSystem?.createShelter(x, y);
     }
 
     onShelterClicked(sh) {
-        this.structureSystem.onShelterClicked(sh);
+        this.structureSystem?.onShelterClicked(sh);
     }
 
     createStash(x, y, type, opts) {
-        return this.structureSystem.createStash(x, y, type, opts);
+        return this.structureSystem?.createStash(x, y, type, opts);
     }
 
     onStashClicked(st) {
-        this.structureSystem.onStashClicked(st);
+        this.structureSystem?.onStashClicked(st);
     }
 
     createCampfire(x, y) {
@@ -406,14 +406,6 @@ export class WorldScene extends Phaser.Scene {
                 Phaser.Math.Between(-50, 50)
             );
         }
-    }
-    
-    createCampfire(x, y) {
-        return this.campfireSystem.createCampfire(x, y);
-    }
-    
-    spawnCampfireNearPlayer() {
-        this.campfireSystem.spawnCampfireNearPlayer();
     }
     
     handleDinoAttackPlayer(dino) {
