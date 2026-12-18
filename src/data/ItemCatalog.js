@@ -84,7 +84,7 @@ export class ItemCatalog {
       maxStack: 1,
       equipSlot: 'weapon',
       tags: [TAGS.TOOL],
-      baseAttributes: { gatherSpeed: 3 },
+      baseAttributes: { gatherSpeed: 3, gatherBonusBase: 1.1, gatherPerTier: 0.25, tint: 0x00ffaa, equipTexture: 'gear_axe' },
       desc: 'Kapak batu. Mempercepat waktu gathering hingga +35%.'
     },
     stone_spear: {
@@ -94,7 +94,7 @@ export class ItemCatalog {
       maxStack: 1,
       equipSlot: 'weapon',
       tags: [TAGS.WEAPON, TAGS.SHARP],
-      baseAttributes: { attack: 5 },
+      baseAttributes: { attack: 5, attackBase: 10, attackPerTier: 3, tint: 0xffaa00, equipTexture: 'gear_spear' },
       desc: 'Tombak batu. Memberikan 15 Damage serangan jarak dekat.'
     },
     leather_armor: {
@@ -104,7 +104,7 @@ export class ItemCatalog {
       maxStack: 1,
       equipSlot: 'armor',
       tags: [TAGS.ARMOR, TAGS.COLD_RESIST],
-      baseAttributes: { defense: 5, coldResist: 10 },
+      baseAttributes: { defense: 5, defenseBase: 2, defensePerTier: 2, coldResist: 10 },
       desc: 'Pelindung badan (+5 Defense). Mengurangi damage serangan dino.'
     },
     torch: {
@@ -114,7 +114,7 @@ export class ItemCatalog {
       maxStack: 1,
       equipSlot: 'weapon',
       tags: [TAGS.TOOL, TAGS.FUEL, TAGS.COLD_RESIST],
-      baseAttributes: { lightRadius: 130, burnDuration: 120000, coldResist: 20 },
+      baseAttributes: { lightRadius: 130, burnDuration: 120000, coldResist: 20, attackBase: 6, attackPerTier: 0, tint: 0xffbe76, equipTexture: 'gear_torch' },
       desc: 'Obor kayu. Menerangi kegelapan malam dan menjaga tubuh tetap hangat saat dipegang.'
     }
   };
@@ -152,6 +152,18 @@ export class ItemCatalog {
 
   static getItemsByTag(tag) {
     return Object.values(this.#items).filter(item => item.tags?.includes(tag));
+  }
+
+  static isEquipable(id) {
+    return Boolean(this.#items[id]?.equipSlot);
+  }
+
+  static isConsumable(id) {
+    return Boolean(this.#items[id]?.consumable);
+  }
+
+  static getEquipSlot(id) {
+    return this.#items[id]?.equipSlot ?? null;
   }
 }
 

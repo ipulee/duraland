@@ -1,3 +1,5 @@
+import { ItemCatalog } from '../data/ItemCatalog.js';
+
 export class Player extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y) {
         // Generate 2.5D Survivor texture if not exists
@@ -294,9 +296,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
     
     getEquippedId() {
-        if (this.attackDamage > 5) return 'stone_spear';
-        if (this.harvestPower > 1) return 'stone_axe';
-        return null;
+        return this.equippedWeapon || null;
     }
 
 
@@ -304,28 +304,31 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         const wq = Math.max(1, Math.min(5, this.equippedWeaponQuality || 1));
         const aq = Math.max(1, Math.min(5, this.equippedArmorQuality || 1));
 
-        // Reset stat dasar & hitung bonus dinamis berdasarkan Tier (1-5)
+        // Reset stat dasar
         this.harvestPower = 1;
         this.attackDamage = 5;
-        this.defense = this.equippedArmor ? (2 + aq * 2) : 0; // Tier 1 = 4, Tier 5 = 12
+        this.defense = 0;
 
-        if (this.equippedWeapon === 'stone_spear') {
-            this.attackDamage = 10 + wq * 3; // Tier 1 = 13, Tier 5 = 25
-        } else if (this.equippedWeapon === 'stone_axe') {
-            this.harvestPower = Number((1.1 + wq * 0.25).toFixed(2)); // Tier 1 = 1.35x, Tier 5 = 2.35x
-        } else if (this.equippedWeapon === 'torch') {
-            this.attackDamage = 6; // Torch can be used for emergency melee but low damage
+        const armorItem = ItemCatalog.getItem(this.equippedArmor);
+        if (armorItem?.baseAttributes) {
+            const attr = armorItem.baseAttributes;
+            this.defense = (attr.defenseBase ?? 2) + aq * (attr.defensePerTier ?? 2);
         }
 
-        // Terapkan tint ke player dan weaponSprite secara konsisten
         let tintColor = null;
-        if (this.equippedWeapon === 'stone_spear') {
-            tintColor = 0xffaa00;
-        } else if (this.equippedWeapon === 'stone_axe') {
-            tintColor = 0x00ffaa;
-        } else if (this.equippedWeapon === 'torch') {
-            tintColor = 0xffbe76; // Warm torch tint
-        } else if (this._isCold) {
+        const weaponItem = ItemCatalog.getItem(this.equippedWeapon);
+        if (weaponItem?.baseAttributes) {
+            const attr = weaponItem.baseAttributes;
+            if (attr.attackBase !== undefined) {
+                this.attackDamage = attr.attackBase + wq * (attr.attackPerTier ?? 0);
+            }
+            if (attr.gatherBonusBase !== undefined) {
+                this.harvestPower = Number((attr.gatherBonusBase + wq * (attr.gatherPerTier ?? 0)).toFixed(2));
+            }
+            tintColor = attr.tint ?? null;
+        }
+
+        if (tintColor === null && this._isCold) {
             tintColor = 0x88ccff; // Efek kedinginan (biru)
         }
 
@@ -354,10 +357,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     equip(gearId) {
-        if (gearId === 'stone_spear' || gearId === 'stone_axe') {
-            this.equippedWeapon = gearId;
-        } else if (gearId === 'leather_armor') {
-            this.equippedArmor = 'leather_armor';
+        const item = ItemCatalog.getItem(gearId);
+        if (item) {
+            if (item.equipSlot === 'weapon') {
+                this.equippedWeapon = gearId;
+            } else if (item.equipSlot === 'armor') {
+                this.equippedArmor = gearId;
+            }
         }
         this.refreshGear();
     }
@@ -402,15 +408,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             if (this.torchLight) this.torchLight.setAlpha(0);
             return;
         }
-        if (this.equippedWeapon === 'torch') {
-            this.weaponSprite.setTexture('gear_torch');
-            this.weaponSprite.setVisible(!this.isDead);
-        } else if (this.attackDamage > 5) {
-            this.weaponSprite.setTexture('gear_spear');
-            this.weaponSprite.setVisible(true);
-        } else if (this.harvestPower > 1) {
-            this.weaponSprite.setTexture('gear_axe');
-            this.weaponSprite.setVisible(true);
+
+        const equipTexture = ItemCatalog.getItem(this.equippedWeapon)?.baseAttributes?.equipTexture;
+        if (equipTexture) {
+            this.weaponSprite.setTexture(equipTexture).setVisible(true);
         } else {
             this.weaponSprite.setVisible(false);
         }

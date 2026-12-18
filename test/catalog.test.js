@@ -39,6 +39,24 @@ describe('ItemCatalog', () => {
     assert.ok(armor.baseAttributes.coldResist > 0);
   });
 
+  test('isEquipable, isConsumable, and getEquipSlot helpers', () => {
+    assert.strictEqual(ItemCatalog.isEquipable('stone_axe'), true);
+    assert.strictEqual(ItemCatalog.isEquipable('stone_spear'), true);
+    assert.strictEqual(ItemCatalog.isEquipable('leather_armor'), true);
+    assert.strictEqual(ItemCatalog.isEquipable('torch'), true);
+    assert.strictEqual(ItemCatalog.isEquipable('branch'), false);
+
+    assert.strictEqual(ItemCatalog.isConsumable('meat'), true);
+    assert.strictEqual(ItemCatalog.isConsumable('cooked_meat'), true);
+    assert.strictEqual(ItemCatalog.isConsumable('bandage'), true);
+    assert.strictEqual(ItemCatalog.isConsumable('stone_axe'), false);
+
+    assert.strictEqual(ItemCatalog.getEquipSlot('stone_axe'), 'weapon');
+    assert.strictEqual(ItemCatalog.getEquipSlot('torch'), 'weapon');
+    assert.strictEqual(ItemCatalog.getEquipSlot('leather_armor'), 'armor');
+    assert.strictEqual(ItemCatalog.getEquipSlot('branch'), null);
+  });
+
   test('torch item exists with COLD_RESIST and TOOL tags', () => {
     const torch = ItemCatalog.getItem('torch');
     assert.ok(torch);
