@@ -12,7 +12,8 @@ export class PlacementSystem {
         this.isValid = false;
         this.targetX = 0;
         this.targetY = 0;
-        this._onMapTap = null;
+        this.isDragging = false;
+        this.activePointerId = null;
     }
 
     snap(val) {
@@ -103,7 +104,7 @@ export class PlacementSystem {
             .setStrokeStyle(1.5, 0x38bdf8)
             .setScrollFactor(0)
             .setDepth(3500);
-        const bannerText = this.scene.add.text(width / 2, 36, '📐 KETUK PETA UNTUK PILIH LOKASI', {
+        const bannerText = this.scene.add.text(width / 2, 36, '📐 KETUK ATAU GESER UNTUK MEMILIH LOKASI', {
             fontSize: '12px', fontStyle: 'bold', fill: '#e0f2fe'
         }).setOrigin(0.5).setScrollFactor(0).setDepth(3501);
         this.uiElements.push(bannerBg, bannerText);
@@ -123,20 +124,41 @@ export class PlacementSystem {
             this.cleanup(true);
         });
 
-        this._onMapTap = (pointer) => {
-            // Deadzone UI: abaikan ketukan pada tombol bawah (PASANG/BATAL) atau banner atas
-            const sh = this.scene.scale.height || 540;
-            if (pointer.y > sh - 90 || pointer.y < 60) return;
-            if (!this.isActive || !this.previewSprite) return;
-            const w = this.scene.worldWidth || 2000;
-            const h = this.scene.worldHeight || 2000;
-            this.targetX = this.snap(Phaser.Math.Clamp(pointer.worldX, 60, w - 60));
-            this.targetY = this.snap(Phaser.Math.Clamp(pointer.worldY, 60, h - 60));
-            this.previewSprite.setPosition(this.targetX, this.targetY);
-            if (this.auraCircle) this.auraCircle.setPosition(this.targetX, this.targetY);
-            this.updateValidity();
-        };
-        this.scene.input.on('pointerdown', this._onMapTap);
+        this.scene.input.on('pointerdown', this._onPointerDown, this);
+        this.scene.input.on('pointermove', this._onPointerMove, this);
+        this.scene.input.on('pointerup', this._onPointerUp, this);
+    }
+
+    _updateTargetPosition(worldX, worldY) {
+        const w = this.scene.worldWidth || 2000;
+        const h = this.scene.worldHeight || 2000;
+        this.targetX = this.snap(Phaser.Math.Clamp(worldX, 60, w - 60));
+        this.targetY = this.snap(Phaser.Math.Clamp(worldY, 170, h - 60));
+        this.previewSprite?.setPosition(this.targetX, this.targetY);
+        this.auraCircle?.setPosition(this.targetX, this.targetY);
+        this.updateValidity();
+    }
+
+    _onPointerDown(pointer) {
+        if (!this.isActive || !this.previewSprite) return;
+        const sh = this.scene.scale.height || 540;
+        if (pointer.y < 60 || pointer.y > sh - 90) return;
+        this.isDragging = true;
+        this.activePointerId = pointer.id;
+        this._updateTargetPosition(pointer.worldX, pointer.worldY);
+    }
+
+    _onPointerMove(pointer) {
+        if (!this.isDragging || pointer.id !== this.activePointerId) return;
+        const sh = this.scene.scale.height || 540;
+        if (pointer.y > sh - 90) return;
+        this._updateTargetPosition(pointer.worldX, pointer.worldY);
+    }
+
+    _onPointerUp(pointer) {
+        if (pointer.id !== this.activePointerId) return;
+        this.isDragging = false;
+        this.activePointerId = null;
     }
 
     createButton(x, y, color, label, onPress) {
@@ -163,10 +185,11 @@ export class PlacementSystem {
 
     cleanup(triggerCancel = false) {
         const cancelCb = triggerCancel ? this.onCancel : null;
-        if (this._onMapTap) {
-            this.scene.input.off('pointerdown', this._onMapTap);
-            this._onMapTap = null;
-        }
+        this.scene.input.off('pointerdown', this._onPointerDown, this);
+        this.scene.input.off('pointermove', this._onPointerMove, this);
+        this.scene.input.off('pointerup', this._onPointerUp, this);
+        this.isDragging = false;
+        this.activePointerId = null;
         if (this.previewSprite) {
             this.previewSprite.destroy();
             this.previewSprite = null;
