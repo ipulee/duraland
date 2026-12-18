@@ -20,17 +20,11 @@ export class Shelter extends Phaser.Physics.Arcade.Sprite {
         this.isDepleted = false;
 
         // Interaktivitas pointer
-        this.setInteractive();
-        this.on('pointerdown', (pointer) => {
-            // Cek deadzone joystick kiri bawah
-            const joy = scene.virtualJoystick;
-            if (joy && joy.isPointerInDeadZone(pointer)) {
-                return;
-            }
-            // Panggil callback scene
-            if (typeof scene.onShelterClicked === 'function') {
-                scene.onShelterClicked(this);
-            }
+        this.setInteractive({ useHandCursor: true });
+        this.on('pointerdown', (pointer, localX, localY, event) => {
+            if (pointer.x < 180 && pointer.y > scene.scale.height - 180) return;
+            if (event) event.stopPropagation();
+            scene.onShelterClicked?.(this);
         });
 
         // Tambahkan ke scene
