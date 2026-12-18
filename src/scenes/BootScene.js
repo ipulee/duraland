@@ -312,73 +312,62 @@ export class BootScene extends Phaser.Scene {
             g.fillRect(18, 20, 8, 6);
         });
 
-        // Frost Vignette (efek es di tepian layar, 960x540)
+        // Frost Vignette sinematik (kabut es elips lembut, 960x540)
         createTex('frost_vignette', 960, 540, (g) => {
-            const W = 960, H = 540;
-            // Gradasi es transparan ke tengah (band tepi, alpha menurun ke dalam)
-            const bands = [
-                { t: 26, c: 0x38bdf8, a: 0.55 },
-                { t: 62, c: 0x38bdf8, a: 0.38 },
-                { t: 108, c: 0x38bdf8, a: 0.22 },
-                { t: 164, c: 0xa5f3fc, a: 0.12 },
-                { t: 228, c: 0xa5f3fc, a: 0.05 }
+            const W = 960, H = 540, CX = W / 2, CY = H / 2;
+            // 8 cincin elips konsentris: pusat layar (radius 340x180) dibiarkan
+            // kosong agar fokus karakter & kontrol jernih; kabut menebal ke sudut
+            const rings = [
+                { w: 1560, h: 1080, t: 110, c: 0x0f2b46, a: 0.12 },
+                { w: 1400, h: 960,  t: 100, c: 0x0f2b46, a: 0.10 },
+                { w: 1240, h: 850,  t: 95,  c: 0x194569, a: 0.09 },
+                { w: 1090, h: 745,  t: 90,  c: 0x194569, a: 0.08 },
+                { w: 960,  h: 656,  t: 85,  c: 0x194569, a: 0.07 },
+                { w: 880,  h: 590,  t: 80,  c: 0x38bdf8, a: 0.06 },
+                { w: 810,  h: 510,  t: 70,  c: 0x38bdf8, a: 0.05 },
+                { w: 740,  h: 424,  t: 55,  c: 0x38bdf8, a: 0.04 }
             ];
-            for (const b of bands) {
-                g.fillStyle(b.c, b.a);
-                g.fillRect(0, 0, W, b.t);
-                g.fillRect(0, H - b.t, W, b.t);
-                g.fillRect(0, 0, b.t, H);
-                g.fillRect(W - b.t, 0, b.t, H);
+            for (const r of rings) {
+                g.lineStyle(r.t, r.c, r.a);
+                g.strokeEllipse(CX, CY, r.w, r.h, 48);
             }
-            // Bercak embun bebas lembut di sepanjang tepian
-            g.fillStyle(0xa5f3fc, 0.10);
-            for (let i = 0; i < 26; i++) {
-                const edge = Phaser.Math.Between(0, 3);
-                let cx, cy;
-                if (edge === 0) { cx = Phaser.Math.Between(0, W); cy = Phaser.Math.Between(0, 60); }
-                else if (edge === 1) { cx = Phaser.Math.Between(0, W); cy = Phaser.Math.Between(H - 60, H); }
-                else if (edge === 2) { cx = Phaser.Math.Between(0, 60); cy = Phaser.Math.Between(0, H); }
-                else { cx = Phaser.Math.Between(W - 60, W); cy = Phaser.Math.Between(0, H); }
-                g.fillCircle(cx, cy, Phaser.Math.Between(18, 46));
-            }
-            // Kristal es tipis bercabang di keempat sudut
-            const drawCornerFrost = (sx, sy) => {
+            // Kabut es lembut menumpuk di keempat sudut (lapisan fillEllipse tipis)
+            const cornerDirs = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+            for (const [sx, sy] of cornerDirs) {
                 const ox = sx === 1 ? 0 : W;
                 const oy = sy === 1 ? 0 : H;
-                // Garis kristal utama (putih)
-                g.lineStyle(3, 0xffffff, 0.85);
-                g.beginPath();
-                g.moveTo(ox, oy);
-                g.lineTo(ox + sx * 120, oy + sy * 90);
-                g.strokePath();
-                // Cabang sekunder (biru muda)
-                g.lineStyle(1.5, 0xbae6fd, 0.8);
-                const branches = [
-                    [30, 10, 95, 40], [55, 5, 120, 55], [80, 30, 150, 70],
-                    [40, 45, 100, 95], [95, 60, 160, 100]
-                ];
-                for (const [x1, y1, x2, y2] of branches) {
+                g.fillStyle(0x194569, 0.10);
+                g.fillEllipse(ox + sx * 40, oy + sy * 28, 170, 120);
+                g.fillStyle(0x38bdf8, 0.08);
+                g.fillEllipse(ox + sx * 26, oy + sy * 18, 110, 78);
+            }
+            // Jarum kristal rime pendek di sudut ekstrem (radius <= 70px dari pojok),
+            // merayap ke arah dalam tanpa menutupi bar HP atas / joystick kiri bawah
+            const drawCornerNeedles = (sx, sy) => {
+                const ox = sx === 1 ? 0 : W;
+                const oy = sy === 1 ? 0 : H;
+                const baseAng = Math.atan2(sy, sx);
+                for (let i = 0; i < 12; i++) {
+                    const ang = baseAng + Phaser.Math.FloatBetween(-0.65, 0.65);
+                    const r1 = Phaser.Math.Between(4, 26);
+                    const r2 = r1 + Phaser.Math.Between(12, 34);
+                    g.lineStyle(Phaser.Math.FloatBetween(1, 2), 0xf0fdfa, Phaser.Math.FloatBetween(0.2, 0.4));
                     g.beginPath();
-                    g.moveTo(ox + sx * x1, oy + sy * y1);
-                    g.lineTo(ox + sx * x2, oy + sy * y2);
-                    g.strokePath();
-                }
-                // Cabang halus tambahan (putih tipis)
-                g.lineStyle(1, 0xffffff, 0.6);
-                const twigs = [
-                    [20, 25, 70, 20], [60, 70, 110, 60], [100, 40, 140, 55]
-                ];
-                for (const [x1, y1, x2, y2] of twigs) {
-                    g.beginPath();
-                    g.moveTo(ox + sx * x1, oy + sy * y1);
-                    g.lineTo(ox + sx * x2, oy + sy * y2);
+                    g.moveTo(ox + Math.cos(ang) * r1, oy + Math.sin(ang) * r1);
+                    g.lineTo(ox + Math.cos(ang) * r2, oy + Math.sin(ang) * r2);
                     g.strokePath();
                 }
             };
-            drawCornerFrost(1, 1);
-            drawCornerFrost(-1, 1);
-            drawCornerFrost(1, -1);
-            drawCornerFrost(-1, -1);
+            drawCornerNeedles(1, 1);
+            drawCornerNeedles(-1, 1);
+            drawCornerNeedles(1, -1);
+            drawCornerNeedles(-1, -1);
+
+            // Bingkai tepi sangat halus (border vignetting) di tepian luar kanvas
+            g.lineStyle(10, 0x0f2b46, 0.07);
+            g.strokeRect(5, 5, W - 10, H - 10);
+            g.lineStyle(4, 0x194569, 0.09);
+            g.strokeRect(2, 2, W - 4, H - 4);
         });
     }
 }

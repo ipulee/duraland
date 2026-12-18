@@ -130,11 +130,13 @@ export class WorldScene extends Phaser.Scene {
             }
             this.dangerOverlay = this.add.rectangle(480, 270, 960, 540, 0xc0392b, 1).setScrollFactor(0).setDepth(950).setAlpha(0);
             // Frost Vignette overlay (di atas nightOverlay 900, di bawah HUD 1000+)
+            // Blend SCREEN didukung Canvas modern: kabut es menyatu sinematik
             this.frostOverlay = this.add.image(480, 270, 'frost_vignette')
                 .setScrollFactor(0)
                 .setDepth(920)
+                .setBlendMode(Phaser.BlendModes.SCREEN)
                 .setAlpha(0);
-            this.frostPhaseAlphas = [0.0, 0.25, 0.55, 0.85];
+            this.frostPhaseAlphas = [0.0, 0.18, 0.45, 0.75];
             if (this.player && this.player.body) {
                 this.player.body.setSize(18, 10);
                 this.player.body.setOffset(11, 42);
@@ -658,7 +660,11 @@ export class WorldScene extends Phaser.Scene {
 
             // Frost Vignette: alpha mengikuti fase kedinginan (0-3) dengan lerp halus
             if (this.frostOverlay) {
-                const targetAlpha = this.frostPhaseAlphas[this.player.coldPhase] ?? 0;
+                let targetAlpha = this.frostPhaseAlphas[this.player.coldPhase] ?? 0;
+                // Breathing/pulsing halus saat Frostbite (Fase 3): hembusan napas beku
+                if (this.player.coldPhase >= 3) {
+                    targetAlpha += Math.sin(time * 0.003) * 0.05;
+                }
                 this.frostOverlay.alpha = Phaser.Math.Linear(this.frostOverlay.alpha, targetAlpha, 0.05);
             }
 
