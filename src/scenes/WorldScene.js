@@ -129,6 +129,12 @@ export class WorldScene extends Phaser.Scene {
                 this.timeCycle.dayCycleDuration = this.islandConfig.dayDuration;
             }
             this.dangerOverlay = this.add.rectangle(480, 270, 960, 540, 0xc0392b, 1).setScrollFactor(0).setDepth(950).setAlpha(0);
+            // Frost Vignette overlay (di atas nightOverlay 900, di bawah HUD 1000+)
+            this.frostOverlay = this.add.image(480, 270, 'frost_vignette')
+                .setScrollFactor(0)
+                .setDepth(920)
+                .setAlpha(0);
+            this.frostPhaseAlphas = [0.0, 0.25, 0.55, 0.85];
             if (this.player && this.player.body) {
                 this.player.body.setSize(18, 10);
                 this.player.body.setOffset(11, 42);
@@ -297,6 +303,12 @@ export class WorldScene extends Phaser.Scene {
                 if (this.groundBg) {
                     this.groundBg.setSize(gameSize.width, gameSize.height);
                     this.groundBg.setPosition(gameSize.width / 2, gameSize.height / 2);
+                }
+
+                // Resize frost vignette agar tetap menutupi seluruh viewport
+                if (this.frostOverlay) {
+                    this.frostOverlay.setPosition(gameSize.width / 2, gameSize.height / 2);
+                    this.frostOverlay.setScale(gameSize.width / 960, gameSize.height / 540);
                 }
             });
             
@@ -644,6 +656,12 @@ export class WorldScene extends Phaser.Scene {
                 this.player.setColdEffect(isColdNow);
             }
 
+            // Frost Vignette: alpha mengikuti fase kedinginan (0-3) dengan lerp halus
+            if (this.frostOverlay) {
+                const targetAlpha = this.frostPhaseAlphas[this.player.coldPhase] ?? 0;
+                this.frostOverlay.alpha = Phaser.Math.Linear(this.frostOverlay.alpha, targetAlpha, 0.05);
+            }
+
             // ISOMETRIC GROUND SYNC: Move tileSprite with camera for 1:1 parallax
             if (this.groundBg) {
                 this.groundBg.tilePositionX = this.cameras.main.scrollX;
@@ -829,6 +847,10 @@ export class WorldScene extends Phaser.Scene {
 
     // Ecosystem Respawner
     shutdown() {
+        if (this.frostOverlay) {
+            this.frostOverlay.destroy();
+            this.frostOverlay = null;
+        }
         if (this.lootGroup && this.lootGroup.children) {
             this.lootGroup.clear(true, true);
         }
@@ -869,6 +891,10 @@ export class WorldScene extends Phaser.Scene {
     }
     
     destroy() {
+        if (this.frostOverlay) {
+            this.frostOverlay.destroy();
+            this.frostOverlay = null;
+        }
         if (this.stashModal && typeof this.stashModal.destroy === 'function') {
             this.stashModal.destroy();
         }
