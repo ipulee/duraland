@@ -247,7 +247,7 @@ export class WorldScene extends Phaser.Scene {
             this.inventoryModal = new InventoryModal(this, this.inventory, this.player);
             this.islandTravelUI = new IslandTravelUI(this);
             this.createDock();
-            this.events.once('shutdown', this.shutdown, this);
+            this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
             
             // Initialize Game Over UI
             this.gameOverUI = new GameOverUI(this);
@@ -575,16 +575,16 @@ export class WorldScene extends Phaser.Scene {
         if (this.isTraveling) return;
         // Hentikan proses update game loop saat traveling
         this.isTraveling = true;
-        // Simpan game terlebih dahulu untuk pulau saat ini
-        this.saveGame();
-        // Baru simpan state perpindahan pulau ke save data
-        const prev = SaveSystem.load();
-        SaveSystem.save({ ...(prev || {}), currentIslandId: targetIslandId });
         // Tutup dan bersihkan modal travel
-        if (this.islandTravelUI) this.islandTravelUI.closeModal();
+        this.islandTravelUI?.closeModal();
+        // Simpan game dengan pulau target sebagai pulau aktif
+        this.saveGame(targetIslandId);
         // Hentikan auto-approach player
         if (this.player) this.player.cancelGathering();
-        this.scene.restart({ islandId: targetIslandId, fromTravel: true });
+        // scene.start() menjalankan siklus shutdown -> init -> create secara bersih dari awal
+        this.time.delayedCall(10, () => {
+            this.scene.start('WorldScene', { islandId: targetIslandId, fromTravel: true });
+        });
     }
     
     spawnMeatLoot(x, y, itemData = { id: 'meat', name: 'Daging', type: 'food' }) {
@@ -869,50 +869,22 @@ export class WorldScene extends Phaser.Scene {
 
     // Ecosystem Respawner
     shutdown() {
-        // 1. Bersihkan modal & UI terlebih dahulu sebelum menghancurkan physics group
-        if (this.islandTravelUI) {
-            if (typeof this.islandTravelUI.closeModal === 'function') this.islandTravelUI.closeModal();
-            if (typeof this.islandTravelUI.destroy === 'function') this.islandTravelUI.destroy();
-        }
-        if (this.constructionModal) {
-            if (typeof this.constructionModal.closeModal === 'function') this.constructionModal.closeModal();
-            this.constructionModal.destroy();
-        }
-        if (this.stashModal) {
-            if (typeof this.stashModal.closeModal === 'function') this.stashModal.closeModal();
-            if (typeof this.stashModal.destroy === 'function') this.stashModal.destroy();
-        }
-        if (this.craftingUI && typeof this.craftingUI.destroy === 'function') this.craftingUI.destroy();
-        else if (this.craftingUI && typeof this.craftingUI.closeModal === 'function') this.craftingUI.closeModal();
-        if (this.inventoryModal && typeof this.inventoryModal.destroy === 'function') this.inventoryModal.destroy();
-        if (this.gameOverUI && typeof this.gameOverUI.destroy === 'function') this.gameOverUI.destroy();
-        if (this.radialMenu && typeof this.radialMenu.destroy === 'function') this.radialMenu.destroy();
-        if (this.hud && typeof this.hud.destroy === 'function') this.hud.destroy();
-        if (this.healthBar && typeof this.healthBar.destroy === 'function') this.healthBar.destroy();
-        if (this.bossBar && typeof this.bossBar.destroy === 'function') this.bossBar.destroy();
-        if (this.joystick && typeof this.joystick.destroy === 'function') this.joystick.destroy();
-        if (this.actionButton && typeof this.actionButton.destroy === 'function') this.actionButton.destroy();
+        // 1. Matikan input listener global yang dibuat scene ini
+        this.input.off('pointerdown');
 
-        // 2. Hentikan tween aktif pada scene secara aman sebelum clear group
+        // 2. Hentikan tween & timer loop yang masih berjalan
         if (this.tweens) this.tweens.killAll();
+        if (this.time) this.time.removeAllEvents();
 
-        // 3. Hancurkan frostOverlay jika ada
-        if (this.frostOverlay) {
-            this.frostOverlay.destroy();
-            this.frostOverlay = null;
-        }
+        // 3. Tutup modal aktif (JANGAN destroy manual; scene graph Phaser yang menghancurkan)
+        if (this.islandTravelUI && typeof this.islandTravelUI.closeModal === 'function') this.islandTravelUI.closeModal();
+        if (this.craftingUI && typeof this.craftingUI.closeModal === 'function') this.craftingUI.closeModal();
+        if (this.inventoryModal && typeof this.inventoryModal.closeModal === 'function') this.inventoryModal.closeModal();
+        if (this.stashModal && typeof this.stashModal.closeModal === 'function') this.stashModal.closeModal();
+        if (this.constructionModal && typeof this.constructionModal.closeModal === 'function') this.constructionModal.closeModal();
 
-        // 4. Bersihkan physics groups
-        if (this.lootGroup && this.lootGroup.children) {
-            this.lootGroup.clear(true, true);
-        }
-        if (this.dinoGroup && this.dinoGroup.children) {
-            this.dinoGroup.clear(true, true);
-        }
-        if (this.stashGroup && this.stashGroup.children) {
-            this.stashGroup.clear(true, true);
-        }
-        this.blueprintGroup?.clear(true, true);
+        // 4. Reset referensi interaksi
+        this.nearestInteractive = null;
 
         if (this.placementSystem && typeof this.placementSystem.destroy === 'function') this.placementSystem.destroy();
         // Clean up systems with destroy methods
@@ -922,13 +894,10 @@ export class WorldScene extends Phaser.Scene {
         if (this.campfireSystem && typeof this.campfireSystem.destroy === 'function') this.campfireSystem.destroy();
         if (this.timeCycle && typeof this.timeCycle.destroy === 'function') this.timeCycle.destroy();
 
-        // Clean up game loop event listeners to prevent leaks
+        // Lepas listener game-level & resize milik scene ini (tidak dibersihkan otomatis oleh scene graph)
         if (this._onPreStep) this.game.events.off('prestep', this._onPreStep);
         if (this._onPreRender) this.game.events.off('prerender', this._onPreRender);
         if (this._onPostRender) this.game.events.off('postrender', this._onPostRender);
-        this.events.off('player-health-changed');
-        this.events.off('dino-died');
-        // Lepas hanya listener resize milik scene ini; komponen UI melepas listener-nya sendiri
         if (this._onSceneResize) this.scale.off('resize', this._onSceneResize);
     }
     
