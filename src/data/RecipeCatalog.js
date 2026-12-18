@@ -23,6 +23,17 @@ export class RecipeCatalog {
             desc: 'Heal 30 HP',
         },
         {
+            id: 'torch',
+            name: 'Obor',
+            station: STATIONS.HAND,
+            type: 'tool',
+            cost: [
+                { id: 'branch', count: 2 },
+                { id: 'leaf', count: 1 }
+            ],
+            desc: 'Cahaya & Hangat Malam',
+        },
+        {
             id: 'campfire',
             name: 'Campfire',
             station: STATIONS.HAND,

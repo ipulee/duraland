@@ -279,6 +279,48 @@ export class BootScene extends Phaser.Scene {
             g.fillStyle(0xd35400, 1); g.fillRoundedRect(2, 2, 20, 20, 4);
             g.fillStyle(0xba4a00, 1); g.fillRect(6, 6, 12, 4);
         });
+        // Torch icon (24x24)
+        createTex('icon_torch', 24, 24, (g) => {
+            // Batang kayu cokelat diagonal
+            g.lineStyle(3, 0x8b5a2b, 1);
+            g.beginPath();
+            g.moveTo(6, 20);
+            g.lineTo(18, 4);
+            g.strokePath();
+            // Ujung api oranye-kuning
+            g.fillStyle(0xe67e22, 1);
+            g.fillTriangle(18, 4, 14, 10, 22, 8);
+            g.fillStyle(0xf1c40f, 1);
+            g.fillTriangle(18, 6, 15, 10, 21, 8);
+        });
+        // Torch gear (24x24) - obor genggam untuk tangan pemain
+        createTex('gear_torch', 24, 24, (g) => {
+            // Batang kayu (pegangan)
+            g.fillStyle(0x8b5a2b, 1);
+            g.fillRoundedRect(10, 14, 4, 10, 1);
+            // Lidah api statis
+            g.fillStyle(0xe67e22, 1);
+            g.fillTriangle(12, 14, 6, 8, 18, 8);
+            g.fillStyle(0xf1c40f, 1);
+            g.fillTriangle(12, 12, 8, 8, 16, 8);
+            g.fillStyle(0xfef08a, 1);
+            g.fillTriangle(12, 10, 10, 8, 14, 8);
+        });
+        // Torch glow aura (180x180) - lingkaran gradasi radial untuk cahaya malam
+        createTex('torch_glow', 180, 180, (g) => {
+            // Gradasi radial lembut: oranye hangat (alpha 0.12) -> kuning cerah (alpha 0.18)
+            // Lapisan luar: oranye hangat
+            g.fillStyle(0xf39c12, 0.12);
+            g.fillCircle(90, 90, 90);
+            // Lapisan tengah
+            g.fillStyle(0xf39c12, 0.10);
+            g.fillCircle(90, 90, 65);
+            // Inti kuning cerah
+            g.fillStyle(0xf1c40f, 0.18);
+            g.fillCircle(90, 90, 35);
+            g.fillStyle(0xf1c40f, 0.15);
+            g.fillCircle(90, 90, 20);
+        });
 
         createTex('workbench_25d', 48, 44, (g) => {
             g.fillStyle(0x0a0a0a, 0.4);

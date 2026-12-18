@@ -38,11 +38,29 @@ describe('ItemCatalog', () => {
     assert.ok(typeof armor.baseAttributes.coldResist === 'number');
     assert.ok(armor.baseAttributes.coldResist > 0);
   });
+
+  test('torch item exists with COLD_RESIST and TOOL tags', () => {
+    const torch = ItemCatalog.getItem('torch');
+    assert.ok(torch);
+    assert.strictEqual(torch.id, 'torch');
+    assert.strictEqual(torch.name, 'Obor');
+    assert.strictEqual(torch.icon, 'icon_torch');
+    assert.strictEqual(torch.maxStack, 1);
+    assert.strictEqual(torch.equipSlot, 'weapon');
+    assert.ok(torch.tags.includes(TAGS.COLD_RESIST));
+    assert.ok(torch.tags.includes(TAGS.TOOL));
+    assert.ok(torch.tags.includes(TAGS.FUEL));
+    assert.ok(torch.baseAttributes);
+    assert.strictEqual(torch.baseAttributes.lightRadius, 130);
+    assert.strictEqual(torch.baseAttributes.burnDuration, 120000);
+    assert.strictEqual(torch.baseAttributes.coldResist, 20);
+  });
     test('RecipeCatalog crafting recipes count and order', () => {
         const crafting = RecipeCatalog.getCraftingRecipes();
         const expectedIds = [
             'stone_axe',
             'bandage',
+            'torch',
             'campfire',
             'workbench',
             'stone_spear',
@@ -60,6 +78,19 @@ describe('ItemCatalog', () => {
 
         assert.ok(handRecipes.some(r => r.id === 'workbench'));
         assert.ok(workbenchRecipes.some(r => r.id === 'chest'));
+    });
+
+    test('RecipeCatalog torch recipe exists in HAND station', () => {
+        const handRecipes = RecipeCatalog.getByStation(STATIONS.HAND);
+        const torchRecipe = handRecipes.find(r => r.id === 'torch');
+        assert.ok(torchRecipe);
+        assert.strictEqual(torchRecipe.name, 'Obor');
+        assert.strictEqual(torchRecipe.station, STATIONS.HAND);
+        assert.strictEqual(torchRecipe.type, 'tool');
+        assert.strictEqual(torchRecipe.cost.length, 2);
+        assert.ok(torchRecipe.cost.some(c => c.id === 'branch' && c.count === 2));
+        assert.ok(torchRecipe.cost.some(c => c.id === 'leaf' && c.count === 1));
+        assert.strictEqual(torchRecipe.desc, 'Cahaya & Hangat Malam');
     });
 
     test('RecipeCatalog getRecipe for cook_meat', () => {

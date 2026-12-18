@@ -106,6 +106,16 @@ export class ItemCatalog {
       tags: [TAGS.ARMOR, TAGS.COLD_RESIST],
       baseAttributes: { defense: 5, coldResist: 10 },
       desc: 'Pelindung badan (+5 Defense). Mengurangi damage serangan dino.'
+    },
+    torch: {
+      id: 'torch',
+      name: 'Obor',
+      icon: 'icon_torch',
+      maxStack: 1,
+      equipSlot: 'weapon',
+      tags: [TAGS.TOOL, TAGS.FUEL, TAGS.COLD_RESIST],
+      baseAttributes: { lightRadius: 130, burnDuration: 120000, coldResist: 20 },
+      desc: 'Obor kayu. Menerangi kegelapan malam dan menjaga tubuh tetap hangat saat dipegang.'
     }
   };
 
