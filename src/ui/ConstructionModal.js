@@ -85,6 +85,9 @@ export class ConstructionModal {
             if (event) event.stopPropagation();
         };
 
+        // Find nearby chests (radius 220px)
+        const nearbyChests = scene.stashSystem ? scene.stashSystem.findNearbyChests(site.x, site.y, 220) : [];
+
         const blocker = this.addElement(
             scene.add.rectangle(0, 0, scene.scale.width, scene.scale.height, 0x000000, 0.75)
                 .setOrigin(0),
@@ -125,6 +128,7 @@ export class ConstructionModal {
             const rowY = top + 110 + index * 62;
             const itemDeposited = site.progress[c.id] || 0;
             const inBag = this.getInventoryCount(c.id);
+            const inChests = scene.stashSystem ? scene.stashSystem.getChestsItemCount(nearbyChests, c.id) : 0;
 
             this.addElement(
                 scene.add.rectangle(cx, rowY, w - 40, 54, 0x1e293b)
@@ -146,15 +150,23 @@ export class ConstructionModal {
                 left + 245, rowY - 17, itemDeposited + ' / ' + c.count,
                 { fontSize: '14px', fontStyle: 'bold', fill: '#38bdf8' }
             ), 3503);
+
+            // Format stock label with chest indicator
+            const stockLabel = inChests > 0
+                ? 'Di tas: ' + inBag + ' (+' + inChests + ' di Peti)'
+                : 'Di tas: ' + inBag;
+            const stockColor = inChests > 0 ? '#38bdf8' : '#94a3b8';
             this.addElement(scene.add.text(
-                left + 66, rowY + 6, 'Di tas: ' + inBag,
-                { fontSize: '12px', fill: '#94a3b8' }
+                left + 66, rowY + 6, stockLabel,
+                { fontSize: '12px', fill: stockColor }
             ), 3503);
 
+            // ISI button active if itemDeposited < c.count && (inBag > 0 || inChests > 0)
+            const canFill = itemDeposited < c.count && (inBag > 0 || inChests > 0);
             this.createButton(
                 left + w - 62, rowY, 82, 34, 'ISI', 0x0284c7,
                 () => this.depositAndCheck(c.id),
-                itemDeposited >= c.count || inBag === 0
+                !canFill
             );
         });
 
@@ -193,7 +205,9 @@ export class ConstructionModal {
         if (!site) return;
 
         const scene = this.scene;
-        const added = site.depositFromInventory(scene.inventory, targetItemId);
+        // Get nearby chests around the building site
+        const nearbyChests = scene.stashSystem ? scene.stashSystem.findNearbyChests(site.x, site.y, 220) : [];
+        const added = site.depositFromInventory(scene.inventory, targetItemId, nearbyChests);
         if (added === 0) {
             this.showMessage('Bahan tidak tersedia!', '#f59e0b');
             return;

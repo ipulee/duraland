@@ -14,6 +14,7 @@ export class CraftingUI {
         this.stationMode = STATIONS.HAND;
         this.activeWorkbench = null;
         this.allocations = {};
+        this.nearbyChests = [];
 
         this.createToggleButton();
     }
@@ -74,11 +75,62 @@ export class CraftingUI {
 
     getAllocatedCountById(itemId) {
         let total = 0;
-        for (const [idxStr, used] of Object.entries(this.allocations)) {
-            const slot = this.inventory.slots[Number(idxStr)];
-            if (slot && slot.id === itemId && used > 0) total += used;
+        for (const [key, used] of Object.entries(this.allocations)) {
+            if (key.startsWith('chest:')) {
+                // Parse chest allocation key: "chest:<chestId>:<slotIdx>"
+                const parts = key.split(':');
+                const chestId = parts[1];
+                const slotIdx = parseInt(parts[2], 10);
+                // Find the chest in nearbyChests
+                const chest = this.nearbyChests?.find(c => c.id === chestId);
+                if (chest && chest.storage && chest.storage.slots[slotIdx]) {
+                    const slot = chest.storage.slots[slotIdx];
+                    if (slot && slot.id === itemId && used > 0) total += used;
+                }
+            } else {
+                const slot = this.inventory.slots[Number(key)];
+                if (slot && slot.id === itemId && used > 0) total += used;
+            }
         }
         return total;
+    }
+
+    consumeAllocatedMaterials(recipeId) {
+        const recipe = CraftingSystem.RECIPES.find(r => r.id === recipeId);
+        if (!recipe) return false;
+
+        // First, verify we have enough allocated for each cost
+        for (const cost of recipe.cost) {
+            const allocated = this.getAllocatedCountById(cost.id);
+            if (allocated < cost.count) {
+                return false;
+            }
+        }
+
+        // Consume from inventory allocations
+        for (const [key, used] of Object.entries(this.allocations)) {
+            if (used <= 0) continue;
+            
+            if (key.startsWith('chest:')) {
+                // Consume from chest
+                const parts = key.split(':');
+                const chestId = parts[1];
+                const slotIdx = parseInt(parts[2], 10);
+                const chest = this.nearbyChests?.find(c => c.id === chestId);
+                if (chest && chest.storage) {
+                    chest.storage.removeFromSlot(slotIdx, used);
+                    if (typeof chest.resetExpiry === 'function') {
+                        chest.resetExpiry(60000);
+                    }
+                }
+            } else {
+                // Consume from inventory
+                const slotIdx = Number(key);
+                this.inventory.removeFromSlot(slotIdx, used);
+            }
+        }
+
+        return true;
     }
 
     openModal(stationMode = null, workbenchEntity = null) {
@@ -111,6 +163,11 @@ export class CraftingUI {
         const cy = height / 2;
         const w = Math.min(780, width * 0.94);
         const h = Math.min(460, height * 0.92);
+
+        // Detect nearby chests around player when in Workbench mode (radius 220px)
+        this.nearbyChests = (this.stationMode === STATIONS.WORKBENCH && this.player && scene.stashSystem)
+            ? scene.stashSystem.findNearbyChests(this.player.x, this.player.y, 220)
+            : [];
 
         const blocker = scene.add.rectangle(cx, cy, width, height, 0x000000, 0.65)
             .setScrollFactor(0).setDepth(3500).setInteractive();
@@ -254,6 +311,11 @@ export class CraftingUI {
             const alloc = this.getAllocatedCountById(c.id);
             const isFull = alloc >= c.count;
 
+            // Check chest inventory for this material
+            const inChests = (this.nearbyChests && this.nearbyChests.length > 0 && scene.stashSystem)
+                ? scene.stashSystem.getChestsItemCount(this.nearbyChests, c.id)
+                : 0;
+
             const reqBg = scene.add.rectangle(rx, ry, 130, 62, 0x1e2736, 1)
                 .setStrokeStyle(2, isFull ? 0x2ecc71 : 0x3b4d63)
                 .setScrollFactor(0).setDepth(3502);
@@ -263,8 +325,16 @@ export class CraftingUI {
             const mName = scene.add.text(rx - 14, ry - 11, this.getMaterialName(c.id), {
                 fontSize: '13px', fontStyle: 'bold', fill: '#ecf0f1'
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
-            const mCount = scene.add.text(rx - 14, ry + 12, isStructure ? 'Butuh: ' + c.count : `${alloc} / ${c.count}`, {
-                fontSize: '15px', fontStyle: 'bold', fill: isStructure ? '#38bdf8' : (isFull ? '#2ecc71' : '#f1c40f')
+            
+            // Show allocation count with chest indicator
+            let countText = isStructure ? 'Butuh: ' + c.count : `${alloc} / ${c.count}`;
+            let countColor = isStructure ? '#38bdf8' : (isFull ? '#2ecc71' : '#f1c40f');
+            if (!isStructure && inChests > 0) {
+                countText += ` (+${inChests} Peti)`;
+                countColor = '#38bdf8';
+            }
+            const mCount = scene.add.text(rx - 14, ry + 12, countText, {
+                fontSize: '15px', fontStyle: 'bold', fill: countColor
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(mName, mCount);
         });
@@ -334,13 +404,15 @@ export class CraftingUI {
                     return;
                 }
 
-                const res = CraftingSystem.craftWithSelection(activeRecipe.id, this.inventory, this.player, this.allocations);
-                if (res.success) {
+                // Consume materials from both inventory and chests
+                const success = this.consumeAllocatedMaterials(activeRecipe.id);
+                if (success) {
                     this.allocations = {};
                     this.scene.showFloatingText(this.player.x, this.player.y - 25, `+1 ${activeRecipe.name}`, '#2ecc71');
+                    this.scene.saveGame?.();
                     this.openModal();
                 } else {
-                    this.scene.showFloatingText(this.player.x, this.player.y - 25, res.reason, '#e74c3c');
+                    this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Gagal mengkonsumsi bahan', '#e74c3c');
                 }
             });
         }
@@ -358,9 +430,27 @@ export class CraftingUI {
         const neededIds = activeRecipe.cost.map(c => c.id);
         const matchingSlots = [];
         if (!isStructure) {
+            // Add inventory slots
             this.inventory.slots.forEach((slot, idx) => {
-                if (slot && neededIds.includes(slot.id)) matchingSlots.push({ slot, idx });
+                if (slot && neededIds.includes(slot.id)) matchingSlots.push({ slot, idx, source: 'inventory' });
             });
+            // Add chest slots from nearby chests
+            if (this.nearbyChests && this.nearbyChests.length > 0) {
+                this.nearbyChests.forEach((chest) => {
+                    if (chest && chest.storage && chest.storage.slots) {
+                        chest.storage.slots.forEach((slot, slotIdx) => {
+                            if (slot && neededIds.includes(slot.id)) {
+                                matchingSlots.push({ 
+                                    slot, 
+                                    idx: slotIdx, 
+                                    source: 'chest', 
+                                    chest: chest 
+                                });
+                            }
+                        });
+                    }
+                });
+            }
         }
 
         if (isStructure) {
@@ -369,7 +459,7 @@ export class CraftingUI {
             }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(structureHint);
         } else if (matchingSlots.length === 0) {
-            const emptyHint = scene.add.text(rightCx, cy + 132, 'Tidak ada bahan yang cocok di tas.', {
+            const emptyHint = scene.add.text(rightCx, cy + 132, 'Tidak ada bahan yang cocok di tas atau peti terdekat.', {
                 fontSize: '14px', fill: '#7f8c8d'
             }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
             this.modalElements.push(emptyHint);
@@ -386,12 +476,19 @@ export class CraftingUI {
                 const sx = pStartX + col * pSpace;
                 const sy = pStartY + row * pSpace;
 
-                const used = this.allocations[entry.idx] || 0;
+                const isChestSlot = entry.source === 'chest';
+                const used = isChestSlot ? 0 : (this.allocations[entry.idx] || 0); // Chest slots don't use allocations array
                 const rem = entry.slot.count - used;
                 const tierInfo = TierCatalog.getTier(entry.slot.quality || 1);
 
-                const sBg = scene.add.rectangle(sx, sy, pSize, pSize, rem > 0 ? 0x222f3e : 0x1a1f29, rem > 0 ? 0.95 : 0.45)
-                    .setStrokeStyle(1.5, used > 0 ? 0xf1c40f : 0x3b4d63)
+                // Visual distinction for chest slots: different border color and badge
+                const bgColor = rem > 0 ? 0x222f3e : 0x1a1f29;
+                const bgAlpha = rem > 0 ? 0.95 : 0.45;
+                const borderColor = isChestSlot ? 0x38bdf8 : (used > 0 ? 0xf1c40f : 0x3b4d63);
+                const borderWidth = isChestSlot ? 2.5 : 1.5;
+
+                const sBg = scene.add.rectangle(sx, sy, pSize, pSize, bgColor, bgAlpha)
+                    .setStrokeStyle(borderWidth, borderColor)
                     .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: rem > 0 });
                 this.modalElements.push(sBg);
 
@@ -400,6 +497,14 @@ export class CraftingUI {
                 const qBadge = scene.add.text(sx - 27, sy - 27, tierInfo.badge, {
                     fontSize: '11px', fontStyle: 'bold', fill: tierInfo.hex, stroke: '#000', strokeThickness: 2
                 }).setOrigin(0, 0).setScrollFactor(0).setDepth(3504);
+
+                // Add chest indicator badge for chest slots
+                if (isChestSlot) {
+                    const chestBadge = scene.add.text(sx + 27, sy - 27, '📦', {
+                        fontSize: '14px'
+                    }).setOrigin(1, 0).setScrollFactor(0).setDepth(3504);
+                    this.modalElements.push(chestBadge);
+                }
 
                 const cBadge = scene.add.text(sx + 27, sy + 27, `${rem}`, {
                     fontSize: '14px', fontStyle: 'bold', fill: rem > 0 ? '#f1c40f' : '#e74c3c', stroke: '#000', strokeThickness: 3
@@ -411,7 +516,14 @@ export class CraftingUI {
                     const req = activeRecipe.cost.find(c => c.id === entry.slot.id);
                     const curAlloc = this.getAllocatedCountById(entry.slot.id);
                     if (rem > 0 && req && curAlloc < req.count) {
-                        this.allocations[entry.idx] = used + 1;
+                        if (isChestSlot) {
+                            // For chest slots, we need to track allocation differently
+                            // Use a special key format: "chest:<chestId>:<slotIdx>"
+                            const chestKey = `chest:${entry.chest.id}:${entry.idx}`;
+                            this.allocations[chestKey] = (this.allocations[chestKey] || 0) + 1;
+                        } else {
+                            this.allocations[entry.idx] = used + 1;
+                        }
                         this.openModal();
                     }
                 });
@@ -428,6 +540,7 @@ export class CraftingUI {
         this.stationMode = STATIONS.HAND;
         this.activeWorkbench = null;
         this.allocations = {};
+        this.nearbyChests = [];
         this.modalElements.forEach(el => el && el.destroy());
         this.modalElements = [];
         if (this.toggleButton) this.toggleButton.setVisible(true);
