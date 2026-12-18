@@ -4,12 +4,15 @@
 - **Inspect First:** Always read the target section before editing. Never edit blindly.
 - **Direct Execution:** Apply surgical, minimal edits without unnecessary boilerplate.
 - **Verify Names First:** Verify file paths, texture keys, item IDs, and Phaser 3.80 APIs before using them. Never invent non-existent methods (e.g., `textures.addAlias`).
+- **Test Files in `/add`:** Whenever a task modifies or adds unit tests, place the test file inside `/add` (never under `/read-only`).
 
 ## 2. Strict Modularity & File Size
 - Keep every file focused on a single responsibility and strictly under **250–300 lines**.
 - Keep pure data in `src/data/` (zero Phaser dependencies) so Node tests (`npm test`) run cleanly.
-- Reuse existing catalogs, state keys, and helper functions instead of duplicating logic.
-- Edit at most **1–2 files per Aider session**.
+- **Data-Driven Design:** Never hardcode item IDs, weapon stats, consumable effects, or equip slots inside `Player.js`, `InventoryModal.js`, or `InventoryHUD.js`. Always query `ItemCatalog`, `RecipeCatalog`, `AnimalCatalog`, and `WorldCatalog`.
+- **Structure Lifecycle:** Register all new base structures inside `src/systems/StructureSystem.js` and `src/systems/PlacementSystem.js` (`getTextureKey`), keeping `WorldScene.js` lean as a pure lifecycle orchestrator.
+- **Centralized Textures:** Pre-bake all shared 2.5D sprites, icons, glow overlays, and UI textures inside `BootScene.js` (`bakeAllTextures`).
+- Edit at most **1–2 files per Aider session** (or max 3–4 when tightly coupled across data/UI/tests).
 
 ## 3. Minimal Diffs & Architectural Integrity
 - Make minimal edits touching only required lines. Do not reformat untouched code.
@@ -21,11 +24,12 @@
 - Always clean up listeners, timers, tweens, and temporary objects on `destroy()` / `shutdown()`.
 - Guard external references during teardown and verify `typeof fn === 'function'`.
 - Never pass `undefined` to `.off(event, handler)`.
+- Use `this.scene.start(...)` instead of `scene.restart(...)` for clean island transitions.
 
 ## 5. Phaser UI, Physics & Depth Guardrails
 - **Viewport Pinning:** Every HUD and modal GameObject MUST call `.setScrollFactor(0)`.
 - **Depth Hierarchy:** HUD/Quick buttons (`1000–1500`), Standard modals (`2000+`), VirtualJoystick (`3000–3001`), Overlays/Modals (`3500+`). Ensure modal child elements sit above their modal card background.
-- **Input Isolation:** Call `if (e) e.stopPropagation();` inside UI `pointerdown` handlers.
+- **Input Isolation:** Call `if (e) e.stopPropagation();` and check joystick deadzone (`pointer.x < 180 && pointer.y > scene.scale.height - 180`) inside interactive world entity `pointerdown` handlers.
 - **Modal Symmetry:** Always toggle `VirtualJoystick.setEnabled(false)` and hide top-right HUD buttons on `openModal()`, and symmetrically restore them on `closeModal()`.
 - **StaticBody Sync:** When relocating a static Arcade Sprite (e.g., `moveStructure`), always call `body.updateFromGameObject()` and reposition attached sprites.
 
