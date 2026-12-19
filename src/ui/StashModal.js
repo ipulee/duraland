@@ -62,6 +62,9 @@ export class StashModal {
         }).setDepth(3502).setScrollFactor(0);
         this.modalElements.push(title);
 
+        const totalPages = Math.max(2, Math.ceil(this.scene.inventory.maxSlots / 10));
+        if (this.invPage >= totalPages) this.invPage = 0;
+
         if (stashContainer.stashType === 'drop_bag') {
             this.timerText = this.scene.add.text(cardX + 220, cardY + 22, '', {
                 fontFamily: 'system-ui, sans-serif',
@@ -245,14 +248,27 @@ export class StashModal {
 
         const startIdx = this.invPage * 10;
         const tabY = cardY + 66;
-        createButton(rightX + 74, tabY, 148, 28, 'KANTONG 1', this.invPage === 0 ? 0x334155 : 0x1e293b, () => {
-            this.invPage = 0;
-            this.openModal(stashContainer);
-        }, '12px');
-        createButton(rightX + 248, tabY, 148, 28, 'KANTONG 2', this.invPage === 1 ? 0x334155 : 0x1e293b, () => {
-            this.invPage = 1;
-            this.openModal(stashContainer);
-        }, '12px');
+        const btnW = totalPages === 3 ? 102 : 148;
+        const gap = 8;
+        const totalTabsWidth = totalPages * btnW + (totalPages - 1) * gap;
+        const startTabX = rightX + gridW / 2 - totalTabsWidth / 2 + btnW / 2;
+
+        for (let p = 0; p < totalPages; p++) {
+            const tabX = startTabX + p * (btnW + gap);
+            const isActive = this.invPage === p;
+            const activeColor = isActive ? 0x0284c7 : 0x1e293b;
+            const activeBorder = isActive ? 0x38bdf8 : 0x475569;
+            createButton(tabX, tabY, btnW, 28, `KANTONG ${p + 1}`, activeColor, () => {
+                this.invPage = p;
+                this.openModal(stashContainer);
+            }, '12px');
+            // Override the button style for active/inactive
+            const lastBtn = this.modalElements[this.modalElements.length - 2];
+            const lastTxt = this.modalElements[this.modalElements.length - 1];
+            if (lastBtn && lastBtn.setStrokeStyle) {
+                lastBtn.setStrokeStyle(2, activeBorder);
+            }
+        }
 
         renderSlotGrid(
             this.scene.inventory,

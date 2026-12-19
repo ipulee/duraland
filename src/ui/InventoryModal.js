@@ -97,6 +97,9 @@ export class InventoryModal {
         const w = Math.min(760, width * 0.94);
         const h = Math.min(460, height * 0.92);
 
+        const totalPages = Math.max(2, Math.ceil(this.inventory.maxSlots / 10));
+        if (this.page >= totalPages) this.page = 0;
+
         const blocker = scene.add.rectangle(cx, cy, width, height, 0x000000, 0.65)
             .setScrollFactor(0).setDepth(3500).setInteractive();
         blocker.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
@@ -106,9 +109,7 @@ export class InventoryModal {
         outerCard.on('pointerdown', (p, lx, ly, e) => { if (e) e.stopPropagation(); });
         outerCard.on('wheel', (pointer, deltaX, deltaY) => {
             if (deltaY === 0) return;
-            const nextPage = deltaY > 0 ? 1 : 0;
-            if (nextPage === this.page) return;
-            this.page = nextPage;
+            this.page = Phaser.Math.Clamp(this.page + (deltaY > 0 ? 1 : -1), 0, totalPages - 1);
             this.openModal(this.selectedSlotIndex);
         });
 
@@ -139,7 +140,7 @@ export class InventoryModal {
         }).setOrigin(0.5).setScrollFactor(0).setDepth(3502);
         this.modalElements.push(leftPanel, charLabel);
 
-        const dollY = cy - 40;
+        const dollY = cy - 52;
         const armorId = this.player.equippedArmor || null;
         const equippedId = this.player.getEquippedId ? this.player.getEquippedId() : null;
         this.drawPaperDoll(leftCx, dollY, !!armorId);
@@ -211,9 +212,40 @@ export class InventoryModal {
             }
         });
 
-        const statBox = scene.add.rectangle(leftCx, cy + 115, 222, 122, 0x0f172a, 0.95)
+        // RANSEL slot
+        const bpId = this.player.equippedBackpack || null;
+        const bpBg = scene.add.rectangle(leftCx + 76, dollY + 70, 54, 54, 0x0f172a, 1)
+            .setStrokeStyle(2, bpId ? 0xf1c40f : 0x334155)
+            .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
+        const bpLbl = scene.add.text(leftCx + 76, dollY + 70 - 36, 'RANSEL', {
+            fontSize: '11px', fontStyle: 'bold', fill: '#94a3b8', fontFamily: 'system-ui, sans-serif'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
+        this.modalElements.push(bpBg, bpLbl);
+
+        if (bpId) {
+            this.renderItemIcon(leftCx + 76, dollY + 70, bpId, 1.35);
+        } else {
+            const emptyBp = scene.add.text(leftCx + 76, dollY + 70, '-', { fontSize: '22px', fill: '#5d6d7e' })
+                .setOrigin(0.5).setScrollFactor(0).setDepth(3503);
+            this.modalElements.push(emptyBp);
+        }
+
+        bpBg.on('pointerdown', (p, lx, ly, e) => {
+            if (e) e.stopPropagation();
+            if (!bpId) return;
+            const res = this.player.unequipBackpack(this.inventory);
+            if (!res.ok) {
+                this.scene.showFloatingText(this.player.x, this.player.y - 25, res.reason || 'Gagal lepas ransel!', '#e74c3c');
+            } else {
+                if (this.page >= 2) this.page = 0;
+                this.scene.saveGame?.();
+                this.openModal(this.selectedSlotIndex);
+            }
+        });
+
+        const statBox = scene.add.rectangle(leftCx, cy + 132, 222, 100, 0x0f172a, 0.95)
             .setStrokeStyle(1, 0x334155).setScrollFactor(0).setDepth(3501);
-        const statText = scene.add.text(leftCx, cy + 115,
+        const statText = scene.add.text(leftCx, cy + 132,
             `⚔️ Serangan   : ${this.player.attackDamage} DMG\n🛡️ Pertahanan : ${this.player.defense || 0} DEF\n⛏️ Panen      : ${this.player.harvestPower}x Cepat`,
             { fontSize: '14px', fontStyle: 'bold', fill: '#e2e8f0', align: 'center', lineSpacing: 6, fontFamily: 'system-ui, sans-serif' }
         ).setOrigin(0.5).setScrollFactor(0).setDepth(3502);
@@ -222,42 +254,32 @@ export class InventoryModal {
         const rightCx = cx + 130;
         const slots = this.inventory.getSlots();
 
-        // Tab navigation
+        // Tab navigation - dynamic based on totalPages
         const tabY = cy - 142;
-        const tabW = 140;
+        const tabW = totalPages === 3 ? 116 : 148;
         const tabH = 32;
-        
-        // Tab 1 - Kantong 1
-        const tab1Bg = scene.add.rectangle(rightCx - 80, tabY, tabW, tabH, this.page === 0 ? 0x0284c7 : 0x1e293b, 1)
-            .setStrokeStyle(2, this.page === 0 ? 0x38bdf8 : 0x475569)
-            .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
-        const tab1Txt = scene.add.text(rightCx - 80, tabY, 'KANTONG 1', {
-            fontSize: '13px', fontStyle: 'bold', fill: '#ffffff', fontFamily: 'system-ui, sans-serif'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
-        tab1Bg.on('pointerdown', (p, lx, ly, e) => {
-            if (e) e.stopPropagation();
-            this.page = 0;
-            this.openModal(this.selectedSlotIndex);
-        });
-        tab1Bg.on('pointerover', () => tab1Bg.setFillStyle(this.page === 0 ? 0x0369a1 : 0x334155));
-        tab1Bg.on('pointerout', () => tab1Bg.setFillStyle(this.page === 0 ? 0x0284c7 : 0x1e293b));
-        
-        // Tab 2 - Kantong 2
-        const tab2Bg = scene.add.rectangle(rightCx + 80, tabY, tabW, tabH, this.page === 1 ? 0x0284c7 : 0x1e293b, 1)
-            .setStrokeStyle(2, this.page === 1 ? 0x38bdf8 : 0x475569)
-            .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
-        const tab2Txt = scene.add.text(rightCx + 80, tabY, 'KANTONG 2', {
-            fontSize: '13px', fontStyle: 'bold', fill: '#ffffff', fontFamily: 'system-ui, sans-serif'
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
-        tab2Bg.on('pointerdown', (p, lx, ly, e) => {
-            if (e) e.stopPropagation();
-            this.page = 1;
-            this.openModal(this.selectedSlotIndex);
-        });
-        tab2Bg.on('pointerover', () => tab2Bg.setFillStyle(this.page === 1 ? 0x0369a1 : 0x334155));
-        tab2Bg.on('pointerout', () => tab2Bg.setFillStyle(this.page === 1 ? 0x0284c7 : 0x1e293b));
-        
-        this.modalElements.push(tab1Bg, tab1Txt, tab2Bg, tab2Txt);
+        const gap = 8;
+        const totalTabsWidth = totalPages * tabW + (totalPages - 1) * gap;
+        const startX = rightCx - totalTabsWidth / 2 + tabW / 2;
+
+        for (let p = 0; p < totalPages; p++) {
+            const tabX = startX + p * (tabW + gap);
+            const isActive = this.page === p;
+            const tabBg = scene.add.rectangle(tabX, tabY, tabW, tabH, isActive ? 0x0284c7 : 0x1e293b, 1)
+                .setStrokeStyle(2, isActive ? 0x38bdf8 : 0x475569)
+                .setScrollFactor(0).setDepth(3502).setInteractive({ useHandCursor: true });
+            const tabTxt = scene.add.text(tabX, tabY, `KANTONG ${p + 1}`, {
+                fontSize: '13px', fontStyle: 'bold', fill: '#ffffff', fontFamily: 'system-ui, sans-serif'
+            }).setOrigin(0.5).setScrollFactor(0).setDepth(3503);
+            tabBg.on('pointerdown', (p2, lx, ly, e) => {
+                if (e) e.stopPropagation();
+                this.page = p;
+                this.openModal(this.selectedSlotIndex);
+            });
+            tabBg.on('pointerover', () => tabBg.setFillStyle(this.page === p ? 0x0369a1 : 0x334155));
+            tabBg.on('pointerout', () => tabBg.setFillStyle(this.page === p ? 0x0284c7 : 0x1e293b));
+            this.modalElements.push(tabBg, tabTxt);
+        }
 
         const cols = 5;
         const slotSize = 64;
@@ -440,6 +462,23 @@ export class InventoryModal {
                 }
                 this.player.equippedArmorQuality = newQuality;
                 this.player.equip(item.id);
+            }
+        } else if (itemDef?.equipSlot === 'backpack') {
+            const curBpQ = this.player.equippedBackpackQuality || 1;
+            const newQuality = item.quality || 1;
+
+            if (this.player.equippedBackpack === item.id && curBpQ === newQuality) {
+                this.scene.showFloatingText(this.player.x, this.player.y - 25, 'Sudah terpasang!', '#f39c12');
+                return;
+            }
+            if (this.inventory.removeFromSlot(slotIdx, 1)) {
+                if (this.player.equippedBackpack) {
+                    this.inventory.addItem(this.player.equippedBackpack, ItemCatalog.getName(this.player.equippedBackpack), 1, curBpQ);
+                }
+                this.player.equippedBackpackQuality = newQuality;
+                this.player.equip(item.id);
+                this.scene.saveGame?.();
+                this.scene.showFloatingText?.(this.player.x, this.player.y - 25, '+30 Slot Tas (Kantong 3 Terbuka!)', '#2ecc71');
             }
         }
 
