@@ -340,6 +340,23 @@ export class BootScene extends Phaser.Scene {
             g.fillCircle(85, 85, 42);
         });
 
+        // icon_backpack (24x24) - Ransel kulit cokelat hangat
+        createTex('icon_backpack', 24, 24, (g) => {
+            // Badan tas utama (cokelat hangat)
+            g.fillStyle(0x8d5524, 1);
+            g.fillRoundedRect(4, 6, 16, 14, 3);
+            // Tutup tas (lebih gelap)
+            g.fillStyle(0x5d3a1a, 1);
+            g.fillRoundedRect(4, 6, 16, 6, 3);
+            // Tali pengikat & gesper emas kecil
+            g.fillStyle(0xf1c40f, 1);
+            g.fillRect(11, 2, 2, 5); // tali tengah atas
+            g.fillRect(7, 10, 2, 2); // gesper kiri
+            g.fillRect(15, 10, 2, 2); // gesper kanan
+            g.fillRect(7, 16, 2, 2); // tali bawah kiri
+            g.fillRect(15, 16, 2, 2); // tali bawah kanan
+        });
+
         createTex('workbench_25d', 48, 44, (g) => {
             g.fillStyle(0x0a0a0a, 0.4);
             g.fillEllipse(24, 38, 40, 8);

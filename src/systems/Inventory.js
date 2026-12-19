@@ -143,4 +143,40 @@ export class Inventory extends EventTarget {
     getEmptySlotCount() {
         return this.slots.filter(slot => slot === null).length;
     }
+
+    hasItemsInRange(startIdx, endIdx) {
+        const maxIdx = Math.min(endIdx, this.slots.length - 1);
+        for (let i = startIdx; i <= maxIdx; i++) {
+            if (this.slots[i] !== null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    setMaxSlots(newMaxSlots) {
+        if (newMaxSlots === this.maxSlots) {
+            return true;
+        }
+
+        if (newMaxSlots > this.maxSlots) {
+            const additionalSlots = newMaxSlots - this.maxSlots;
+            for (let i = 0; i < additionalSlots; i++) {
+                this.slots.push(null);
+            }
+            this.maxSlots = newMaxSlots;
+            this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
+            return true;
+        }
+
+        if (newMaxSlots < this.maxSlots) {
+            if (this.hasItemsInRange(newMaxSlots, this.slots.length - 1)) {
+                return false;
+            }
+            this.slots = this.slots.slice(0, newMaxSlots);
+            this.maxSlots = newMaxSlots;
+            this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
+            return true;
+        }
+    }
 }

@@ -52,4 +52,33 @@ describe('Inventory System Unit Tests', () => {
         assert.equal(inv.slots[0], null);
         assert.equal(inv.hasItem('flint', 1), false);
     });
+
+    it('harus memperluas tas dari 20 ke 30 slot dengan setMaxSlots(30)', () => {
+        const inv = new Inventory(20);
+        const success = inv.setMaxSlots(30);
+        assert.equal(success, true);
+        assert.equal(inv.maxSlots, 30);
+        assert.equal(inv.slots.length, 30);
+    });
+
+    it('harus menolak setMaxSlots(20) jika ada item di indeks >= 20', () => {
+        const inv = new Inventory(30);
+        // Isi slot indeks 25
+        inv.slots[25] = { id: 'branch', name: 'Ranting', count: 1, quality: 1, maxStack: 50 };
+        const success = inv.setMaxSlots(20);
+        assert.equal(success, false);
+        assert.equal(inv.maxSlots, 30);
+        assert.equal(inv.slots.length, 30);
+    });
+
+    it('harus berhasil mengecilkan tas ke 20 slot setelah slot indeks >= 20 dikosongkan', () => {
+        const inv = new Inventory(30);
+        inv.slots[25] = { id: 'branch', name: 'Ranting', count: 1, quality: 1, maxStack: 50 };
+        // Kosongkan slot 25
+        inv.slots[25] = null;
+        const success = inv.setMaxSlots(20);
+        assert.equal(success, true);
+        assert.equal(inv.maxSlots, 20);
+        assert.equal(inv.slots.length, 20);
+    });
 });

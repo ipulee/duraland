@@ -82,6 +82,18 @@ export class RecipeCatalog {
             desc: '+5 Defense',
         },
         {
+            id: 'leather_backpack',
+            name: 'Ransel Kulit',
+            station: STATIONS.WORKBENCH,
+            type: 'armor',
+            cost: [
+                { id: 'leather', count: 5 },
+                { id: 'leaf', count: 3 },
+                { id: 'branch', count: 2 },
+            ],
+            desc: '+10 Slot Tas (Kantong 3)',
+        },
+        {
             id: 'chest',
             name: 'Peti Kayu',
             station: STATIONS.WORKBENCH,

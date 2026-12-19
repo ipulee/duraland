@@ -91,6 +91,21 @@ describe('ItemCatalog', () => {
     assert.strictEqual(torch.baseAttributes.burnDuration, 120000);
     assert.strictEqual(torch.baseAttributes.coldResist, 20);
   });
+
+  test('leather_backpack item exists with backpack equipSlot and bonusSlots', () => {
+    const backpack = ItemCatalog.getItem('leather_backpack');
+    assert.ok(backpack);
+    assert.strictEqual(backpack.id, 'leather_backpack');
+    assert.strictEqual(backpack.name, 'Ransel Kulit');
+    assert.strictEqual(backpack.icon, 'icon_backpack');
+    assert.strictEqual(backpack.maxStack, 1);
+    assert.strictEqual(backpack.equipSlot, 'backpack');
+    assert.ok(backpack.tags.includes(TAGS.ARMOR));
+    assert.ok(backpack.baseAttributes);
+    assert.strictEqual(backpack.baseAttributes.bonusSlots, 10);
+    assert.strictEqual(ItemCatalog.isEquipable('leather_backpack'), true);
+    assert.strictEqual(ItemCatalog.getEquipSlot('leather_backpack'), 'backpack');
+  });
     test('RecipeCatalog crafting recipes count and order', () => {
         const crafting = RecipeCatalog.getCraftingRecipes();
         const expectedIds = [
@@ -101,6 +116,7 @@ describe('ItemCatalog', () => {
             'workbench',
             'stone_spear',
             'leather_armor',
+            'leather_backpack',
             'chest',
             'shelter',
             'fence',
@@ -182,6 +198,20 @@ describe('ItemCatalog', () => {
         assert.ok(gateRecipe.cost.some(c => c.id === 'log' && c.count === 3));
         assert.ok(gateRecipe.cost.some(c => c.id === 'branch' && c.count === 3));
         assert.strictEqual(gateRecipe.desc, 'Pintu Markas Buka/Tutup');
+    });
+
+    test('RecipeCatalog leather_backpack recipe exists in WORKBENCH station', () => {
+        const workbenchRecipes = RecipeCatalog.getByStation(STATIONS.WORKBENCH);
+        const backpackRecipe = workbenchRecipes.find(r => r.id === 'leather_backpack');
+        assert.ok(backpackRecipe);
+        assert.strictEqual(backpackRecipe.name, 'Ransel Kulit');
+        assert.strictEqual(backpackRecipe.station, STATIONS.WORKBENCH);
+        assert.strictEqual(backpackRecipe.type, 'armor');
+        assert.strictEqual(backpackRecipe.cost.length, 3);
+        assert.ok(backpackRecipe.cost.some(c => c.id === 'leather' && c.count === 5));
+        assert.ok(backpackRecipe.cost.some(c => c.id === 'leaf' && c.count === 3));
+        assert.ok(backpackRecipe.cost.some(c => c.id === 'branch' && c.count === 2));
+        assert.strictEqual(backpackRecipe.desc, '+10 Slot Tas (Kantong 3)');
     });
 });
 

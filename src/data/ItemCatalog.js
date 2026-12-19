@@ -134,6 +134,16 @@ export class ItemCatalog {
       tags: [TAGS.TOOL, TAGS.FUEL, TAGS.COLD_RESIST],
       baseAttributes: { lightRadius: 130, burnDuration: 120000, coldResist: 20, attackBase: 6, attackPerTier: 0, tint: 0xffbe76, equipTexture: 'gear_torch' },
       desc: 'Obor kayu. Menerangi kegelapan malam dan menjaga tubuh tetap hangat saat dipegang.'
+    },
+    leather_backpack: {
+      id: 'leather_backpack',
+      name: 'Ransel Kulit',
+      icon: 'icon_backpack',
+      maxStack: 1,
+      equipSlot: 'backpack',
+      tags: [TAGS.ARMOR],
+      baseAttributes: { bonusSlots: 10 },
+      desc: 'Ransel kulit kokoh. Menambah +10 Slot Tas (Membuka Kantong 3).'
     }
   };
 
