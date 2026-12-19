@@ -20,14 +20,64 @@ export class PlacementSystem {
         return Math.round(val / 16) * 16;
     }
 
+    isFenceLike(id) {
+        return id === 'fence' || id === 'gate';
+    }
+
     getTextureKey(id) {
         const keys = {
             campfire: 'campfire_25d',
             workbench: 'workbench_25d',
             chest: 'chest_25d',
-            shelter: 'shelter_25d'
+            shelter: 'shelter_25d',
+            fence: 'fence_25d',
+            gate: 'gate_closed_25d'
         };
         return keys[id] || 'workbench_25d';
+    }
+
+    findAutoSnapPosition(rawX, rawY) {
+        const w = this.scene.worldWidth || 2000;
+        const h = this.scene.worldHeight || 2000;
+        const fences = [];
+        const collect = (group) => {
+            if (!group) return;
+            for (const entity of group.getChildren()) {
+                if (entity.active && entity !== this.ignoreEntity && this.isFenceLike(entity.structureId || entity.type)) {
+                    fences.push(entity);
+                }
+            }
+        };
+        collect(this.scene.structuresGroup);
+        collect(this.scene.blueprintGroup);
+
+        let nearest = null;
+        let minDist = 78;
+        for (const f of fences) {
+            const dist = Math.hypot(rawX - f.x, rawY - f.y);
+            if (dist <= minDist) {
+                minDist = dist;
+                nearest = f;
+            }
+        }
+
+        if (nearest) {
+            const candidates = [
+                { x: nearest.x + 48, y: nearest.y },
+                { x: nearest.x - 48, y: nearest.y },
+                { x: nearest.x, y: nearest.y + 48 },
+                { x: nearest.x, y: nearest.y - 48 }
+            ];
+            const validCandidates = candidates.filter(cand => {
+                if (cand.x < 60 || cand.x > w - 60 || cand.y < 170 || cand.y > h - 60) return false;
+                return this.isValidPosition(cand.x, cand.y);
+            });
+            if (validCandidates.length > 0) {
+                validCandidates.sort((a, b) => Math.hypot(rawX - a.x, rawY - a.y) - Math.hypot(rawX - b.x, rawY - b.y));
+                return validCandidates[0];
+            }
+        }
+        return { x: this.snap(rawX), y: this.snap(rawY) };
     }
 
     isValidPosition(x, y) {
@@ -36,6 +86,8 @@ export class PlacementSystem {
         if (!(x >= 60 && x <= w - 60 && y >= 170 && y <= h - 60)) return false;
         if (Math.hypot(x - w / 2, y - 120) < 110) return false;
 
+        const isCurrentFence = this.isFenceLike(this.structureId);
+
         if (this.scene.resourceNodes) {
             for (const node of this.scene.resourceNodes.getChildren()) {
                 if (node.active && Math.hypot(x - node.x, y - node.y) < 48) return false;
@@ -43,12 +95,18 @@ export class PlacementSystem {
         }
         if (this.scene.structuresGroup) {
             for (const s of this.scene.structuresGroup.getChildren()) {
-                if (s.active && s !== this.ignoreEntity && Math.hypot(x - s.x, y - s.y) < 52) return false;
+                if (!s.active || s === this.ignoreEntity) continue;
+                const otherFence = this.isFenceLike(s.structureId || s.type);
+                const minDist = (isCurrentFence && otherFence) ? 44 : 52;
+                if (Math.hypot(x - s.x, y - s.y) < minDist) return false;
             }
         }
         if (this.scene.blueprintGroup) {
             for (const bp of this.scene.blueprintGroup.getChildren()) {
-                if (bp.active && bp !== this.ignoreEntity && Math.hypot(bp.x - x, bp.y - y) < 48) return false;
+                if (!bp.active || bp === this.ignoreEntity) continue;
+                const otherFence = this.isFenceLike(bp.structureId || bp.type);
+                const minDist = (isCurrentFence && otherFence) ? 44 : 48;
+                if (Math.hypot(bp.x - x, bp.y - y) < minDist) return false;
             }
         }
         if (this.scene.stashGroup) {
@@ -80,8 +138,16 @@ export class PlacementSystem {
         this.onConfirm = onConfirm;
         this.onCancel = onCancel;
         this.ignoreEntity = ignoreEntity;
-        this.targetX = this.snap(Phaser.Math.Clamp(this.scene.player.x + 64, 60, (this.scene.worldWidth || 2000) - 60));
-        this.targetY = this.snap(Phaser.Math.Clamp(this.scene.player.y, 170, (this.scene.worldHeight || 2000) - 60));
+        const rawInitX = Phaser.Math.Clamp(this.scene.player.x + 64, 60, (this.scene.worldWidth || 2000) - 60);
+        const rawInitY = Phaser.Math.Clamp(this.scene.player.y, 170, (this.scene.worldHeight || 2000) - 60);
+        if (this.isFenceLike(structureId)) {
+            const snapped = this.findAutoSnapPosition(rawInitX, rawInitY);
+            this.targetX = snapped.x;
+            this.targetY = snapped.y;
+        } else {
+            this.targetX = this.snap(rawInitX);
+            this.targetY = this.snap(rawInitY);
+        }
 
         this.previewSprite = this.scene.add.image(this.targetX, this.targetY, this.getTextureKey(structureId))
             .setOrigin(0.5, 0.85)
@@ -133,8 +199,16 @@ export class PlacementSystem {
     _updateTargetPosition(worldX, worldY) {
         const w = this.scene.worldWidth || 2000;
         const h = this.scene.worldHeight || 2000;
-        this.targetX = this.snap(Phaser.Math.Clamp(worldX, 60, w - 60));
-        this.targetY = this.snap(Phaser.Math.Clamp(worldY, 170, h - 60));
+        const clampedX = Phaser.Math.Clamp(worldX, 60, w - 60);
+        const clampedY = Phaser.Math.Clamp(worldY, 170, h - 60);
+        if (this.isFenceLike(this.structureId)) {
+            const snapped = this.findAutoSnapPosition(clampedX, clampedY);
+            this.targetX = snapped.x;
+            this.targetY = snapped.y;
+        } else {
+            this.targetX = this.snap(clampedX);
+            this.targetY = this.snap(clampedY);
+        }
         this.previewSprite?.setPosition(this.targetX, this.targetY);
         this.auraCircle?.setPosition(this.targetX, this.targetY);
         this.updateValidity();

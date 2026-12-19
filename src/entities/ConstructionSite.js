@@ -9,7 +9,9 @@ export class ConstructionSite extends Phaser.Physics.Arcade.Sprite {
             campfire: 'campfire_25d',
             chest: 'chest_25d',
             workbench: 'workbench_25d',
-            shelter: 'shelter_25d'
+            shelter: 'shelter_25d',
+            fence: 'fence_25d',
+            gate: 'gate_closed_25d'
         };
         const textureKey = textureMap[structureId] || 'workbench_25d';
 
@@ -21,8 +23,14 @@ export class ConstructionSite extends Phaser.Physics.Arcade.Sprite {
         this.setDepth(10 + y * 0.1);
         this.setAlpha(0.48);
         this.setTint(0x38bdf8);
-        this.body.setSize(36, 18);
-        this.body.setOffset(6, 22);
+
+        if (structureId === 'fence' || structureId === 'gate') {
+            this.body.setSize(48, 18);
+            this.body.setOffset(0, 26);
+        } else {
+            this.body.setSize(36, 18);
+            this.body.setOffset(6, 22);
+        }
 
         this.structureId = structureId;
         this.recipe = recipe;
