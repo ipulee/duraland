@@ -55,8 +55,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         // Equipment system
         this.equippedWeapon = null;
         this.equippedArmor = null;
+        this.equippedBackpack = null;
         this.equippedWeaponQuality = 1;
         this.equippedArmorQuality = 1;
+        this.equippedBackpackQuality = 1;
         this.harvestPower = 1;
         this.attackDamage = 5;
         this.defense = 0;
@@ -279,9 +281,31 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
                 this.equippedWeapon = gearId;
             } else if (item.equipSlot === 'armor') {
                 this.equippedArmor = gearId;
+            } else if (item.equipSlot === 'backpack') {
+                this.equippedBackpack = gearId;
+                const bonus = item.baseAttributes?.bonusSlots || 10;
+                this.scene?.inventory?.setMaxSlots?.(20 + bonus);
             }
         }
         this.refreshGear();
+    }
+
+    unequipBackpack(inventory) {
+        if (!this.equippedBackpack) return { ok: false };
+        if (inventory.hasItemsInRange(20, inventory.slots.length - 1)) {
+            return { ok: false, reason: 'Kosongkan Kantong 3 dulu!' };
+        }
+        if (!inventory.slots.slice(0, 20).some(s => s === null)) {
+            return { ok: false, reason: 'Kantong 1-2 Penuh!' };
+        }
+        const bpId = this.equippedBackpack;
+        const q = this.equippedBackpackQuality || 1;
+        this.equippedBackpack = null;
+        this.equippedBackpackQuality = 1;
+        inventory.setMaxSlots(20);
+        inventory.addItem(bpId, ItemCatalog.getName(bpId), 1, q);
+        this.refreshGear();
+        return { ok: true };
     }
 
     unequip() {

@@ -144,6 +144,16 @@ export class WorldScene extends Phaser.Scene {
             
             // Apply saved data or defaults
             if (saved) {
+                // PENTING (urutan): Pulihkan ransel SEBELUM memuat slot tas
+                this.player.equippedBackpack = saved.equippedBackpack ?? null;
+                this.player.equippedBackpackQuality = saved.equippedBackpackQuality ?? 1;
+                
+                // Jika ransel terpasang (atau slot tersimpan > 20), perluas kapasitas SEBELUM loadSlots
+                if (this.player.equippedBackpack || (saved.slots?.length > 20)) {
+                    const bonus = ItemCatalog.getItem(this.player.equippedBackpack)?.baseAttributes?.bonusSlots || 10;
+                    this.inventory.setMaxSlots(20 + bonus);
+                }
+                
                 // Restore inventory
                 if (saved.slots) {
                     this.inventory.loadSlots(saved.slots);
@@ -321,6 +331,8 @@ export class WorldScene extends Phaser.Scene {
             equippedWeaponQuality: this.player.equippedWeaponQuality || 1,
             equippedArmor: this.player.equippedArmor || null,
             equippedArmorQuality: this.player.equippedArmorQuality || 1,
+            equippedBackpack: this.player.equippedBackpack || null,
+            equippedBackpackQuality: this.player.equippedBackpackQuality || 1,
             defense: this.player.defense || 0,
             slots: this.inventory.slots,
             dayCount: timeData.dayCount,

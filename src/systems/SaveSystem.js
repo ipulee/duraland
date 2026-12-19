@@ -14,6 +14,8 @@ export class SaveSystem {
                 equippedWeaponQuality: data.equippedWeaponQuality || 1,
                 equippedArmor: data.equippedArmor || null,
                 equippedArmorQuality: data.equippedArmorQuality || 1,
+                equippedBackpack: data.equippedBackpack || null,
+                equippedBackpackQuality: data.equippedBackpackQuality || 1,
                 defense: data.defense || 0,
                 dayCount: data.dayCount,
                 dayTimerMs: data.dayTimerMs,
