@@ -60,9 +60,9 @@ export class CraftingUI {
         return ItemCatalog.getName(id);
     }
 
-    renderIcon(x, y, itemId, scale = 1.4) {
-        const key = ItemCatalog.getIconKey(itemId);
-        const isStructure = RecipeCatalog.getRecipe(itemId)?.type === 'structure';
+    renderIcon(x, y, itemIdOrIconKey, scale = 1.4) {
+        const key = this.scene.textures.exists(itemIdOrIconKey) ? itemIdOrIconKey : ItemCatalog.getIconKey(itemIdOrIconKey);
+        const isStructure = RecipeCatalog.getRecipe(itemIdOrIconKey)?.type === 'structure';
         if (key && this.scene.textures.exists(key)) {
             const img = this.scene.add.image(x, y, key)
                 .setScrollFactor(0).setDepth(3503);
@@ -79,12 +79,12 @@ export class CraftingUI {
         }
     }
 
-    getAllocatedCountById(itemId) {
+    getAllocatedCountByCost(cost) {
         let total = 0;
         for (const [key, used] of Object.entries(this.allocations)) {
             if (used <= 0) continue;
             const resolved = CraftingSystem.resolveSlot(key, this.inventory, this.nearbyChests);
-            if (resolved.slot && resolved.slot.id === itemId) {
+            if (resolved.slot && CraftingSystem.matchesCost(resolved.slot.id, cost)) {
                 total += used;
             }
         }
@@ -315,21 +315,31 @@ export class CraftingUI {
         activeRecipe.cost.forEach((c, idx) => {
             const rx = reqStartX + idx * reqSpacing;
             const ry = cy - 86;
-            const alloc = this.getAllocatedCountById(c.id);
+            const alloc = this.getAllocatedCountByCost(c);
             const isFull = alloc >= c.count;
 
-            // Check chest inventory for this material
+            // Check chest inventory for this material (supports tag-based costs)
             const inChests = (this.nearbyChests && this.nearbyChests.length > 0 && scene.stashSystem)
-                ? scene.stashSystem.getChestsItemCount(this.nearbyChests, c.id)
+                ? this.nearbyChests.reduce((sum, chest) => {
+                    if (!chest || !chest.storage || !chest.storage.slots) return sum;
+                    for (const slot of chest.storage.slots) {
+                        if (slot && CraftingSystem.matchesCost(slot.id, c)) {
+                            sum += slot.count;
+                        }
+                    }
+                    return sum;
+                  }, 0)
                 : 0;
 
             const reqBg = scene.add.rectangle(rx, ry, 130, 62, 0x1e2736, 1)
                 .setStrokeStyle(2, isFull ? 0x2ecc71 : 0x3b4d63)
                 .setScrollFactor(0).setDepth(3502);
             this.modalElements.push(reqBg);
-            this.renderIcon(rx - 38, ry, c.id, 1.3);
+            const iconRef = c.icon || c.id;
+            this.renderIcon(rx - 38, ry, iconRef, 1.3);
 
-            const mName = scene.add.text(rx - 14, ry - 11, this.getMaterialName(c.id), {
+            const labelText = c.label || this.getMaterialName(c.id);
+            const mName = scene.add.text(rx - 14, ry - 11, labelText, {
                 fontSize: '13px', fontStyle: 'bold', fill: '#ecf0f1'
             }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(3503);
             
@@ -433,19 +443,20 @@ export class CraftingUI {
         this.modalElements.push(botPanel, pickLbl);
         pickLbl.setVisible(!isStructure);
 
-        const neededIds = activeRecipe.cost.map(c => c.id);
         const matchingSlots = [];
         if (!isStructure) {
             // Add inventory slots
             this.inventory.slots.forEach((slot, idx) => {
-                if (slot && neededIds.includes(slot.id)) matchingSlots.push({ slot, idx, source: 'inventory' });
+                if (slot && activeRecipe.cost.some(c => CraftingSystem.matchesCost(slot.id, c))) {
+                    matchingSlots.push({ slot, idx, source: 'inventory' });
+                }
             });
             // Add chest slots from nearby chests
             if (this.nearbyChests && this.nearbyChests.length > 0) {
                 this.nearbyChests.forEach((chest, chestIdx) => {
                     if (chest && chest.storage && chest.storage.slots) {
                         chest.storage.slots.forEach((slot, slotIdx) => {
-                            if (slot && neededIds.includes(slot.id)) {
+                            if (slot && activeRecipe.cost.some(c => CraftingSystem.matchesCost(slot.id, c))) {
                                 matchingSlots.push({ 
                                     slot, 
                                     idx: slotIdx, 
@@ -521,8 +532,8 @@ export class CraftingUI {
 
                 sBg.on('pointerdown', (p, lx, ly, e) => {
                     if (e) e.stopPropagation();
-                    const req = activeRecipe.cost.find(c => c.id === entry.slot.id);
-                    const curAlloc = this.getAllocatedCountById(entry.slot.id);
+                    const req = activeRecipe.cost.find(c => CraftingSystem.matchesCost(entry.slot.id, c));
+                    const curAlloc = req ? this.getAllocatedCountByCost(req) : 0;
                     if (rem > 0 && req && curAlloc < req.count) {
                         const key = isChestSlot ? `chest:${entry.chestIdx}:${entry.idx}` : String(entry.idx);
                         this.allocations[key] = (this.allocations[key] || 0) + 1;

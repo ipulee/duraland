@@ -1,5 +1,6 @@
 import { ItemCatalog } from '../data/ItemCatalog.js';
 import { RecipeCatalog } from '../data/RecipeCatalog.js';
+import { CraftingSystem } from './CraftingSystem.js';
 
 export class InteractionSystem {
     constructor(scene) {
@@ -226,9 +227,11 @@ export class InteractionSystem {
             if (targetNode.type === 'campfire' && item.id === 'cook_meat') {
                 const cookRecipe = RecipeCatalog.getRecipe('cook_meat');
                 const queuedCooks = player.getQueuedCount(targetNode, 'cook_meat');
-                const hasEnough = cookRecipe && cookRecipe.cost.every(c => this.scene.inventory.hasItem(c.id, c.count * (queuedCooks + 1)));
+                const hasEnough = cookRecipe && cookRecipe.cost.every(c => 
+                    CraftingSystem.countInventoryForCost(this.scene.inventory, c) >= c.count * (queuedCooks + 1)
+                );
                 if (!hasEnough) {
-                    this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Daging & 1 Ranting!', '#e74c3c');
+                    this.scene.showFloatingText(player.x, player.y - 25, 'Butuh 1 Daging & 1 Bahan Bakar!', '#e74c3c');
                     return;
                 }
             }
@@ -262,20 +265,55 @@ export class InteractionSystem {
                 if (targetNode.type === 'campfire') {
                     if (item.id === 'cook_meat') {
                         const cookRecipe = RecipeCatalog.getRecipe('cook_meat');
-                        if (!cookRecipe || !cookRecipe.cost || !cookRecipe.cost.every(c => this.scene.inventory.hasItem(c.id, c.count))) {
+                        if (!cookRecipe || !cookRecipe.cost || !cookRecipe.cost.every(c => 
+                            CraftingSystem.countInventoryForCost(this.scene.inventory, c) >= c.count
+                        )) {
                             this.scene.showFloatingText(player.x, player.y - 25, 'Bahan memasak habis!', '#e74c3c');
                             return;
                         }
+
+                        // Consume materials with safe refund tracking
+                        const consumed = [];
                         for (const req of cookRecipe.cost) {
-                            this.scene.inventory.removeItem(req.id, req.count);
+                            let remaining = req.count;
+                            if (req.tag) {
+                                // For tag-based costs (FUEL), prioritize branch/leaf before log
+                                const priorityOrder = ['branch', 'leaf', 'log'];
+                                for (const priorityId of priorityOrder) {
+                                    if (remaining <= 0) break;
+                                    if (ItemCatalog.hasTag(priorityId, req.tag)) {
+                                        const taken = this.scene.inventory.removeItem(priorityId, remaining);
+                                        if (taken > 0) {
+                                            consumed.push({ id: priorityId, name: ItemCatalog.getName(priorityId), count: taken, quality: 1 });
+                                            remaining -= taken;
+                                        }
+                                    }
+                                }
+                            } else if (req.id) {
+                                const taken = this.scene.inventory.removeItem(req.id, remaining);
+                                if (taken > 0) {
+                                    consumed.push({ id: req.id, name: ItemCatalog.getName(req.id), count: taken, quality: 1 });
+                                    remaining -= taken;
+                                }
+                            }
+                            if (remaining > 0) {
+                                // Not enough materials, refund what was taken
+                                for (const c of consumed) {
+                                    this.scene.inventory.addItem(c.id, c.name, c.count, c.quality);
+                                }
+                                this.scene.showFloatingText(player.x, player.y - 25, 'Bahan memasak habis!', '#e74c3c');
+                                return;
+                            }
                         }
+
                         const out = cookRecipe?.output || { id: 'cooked_meat', name: 'Matang', count: 1 };
                         const added = this.scene.inventory.addItem(out.id, out.name, out.count);
                         if (added) {
                             this.scene.showFloatingText(player.x, player.y - 25, `+${out.count} ${out.name}`, '#f1c40f');
                         } else {
-                            for (const c of cookRecipe.cost) {
-                                this.scene.inventory.addItem(c.id, ItemCatalog.getName(c.id), c.count);
+                            // Refund consumed materials
+                            for (const c of consumed) {
+                                this.scene.inventory.addItem(c.id, c.name, c.count, c.quality);
                             }
                             this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                         }
