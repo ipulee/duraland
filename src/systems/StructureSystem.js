@@ -15,7 +15,8 @@ export class StructureSystem {
         const dockX = (scene.worldWidth || 2000) / 2;
         const dockY = 120;
 
-        const dock = scene.add.image(dockX, dockY, 'dock_25d').setDepth(10 + dockY * 0.1);
+        const dock = scene.physics.add.staticImage(dockX, dockY, 'dock_25d').setDepth(10 + dockY * 0.1);
+        if (scene.player) scene.physics.add.collider(scene.player, dock);
         dock.setInteractive({ useHandCursor: true });
         
         scene.add.text(dockX, dockY - 42, '⛵ DERMAGA', {
@@ -49,36 +50,36 @@ export class StructureSystem {
 
     createCampfire(x, y) {
         const campfire = new Campfire(this.scene, x, y);
-        if (this.scene.campfiresGroup) this.scene.campfiresGroup.add(campfire);
+        this.scene.structuresGroup?.add(campfire);
         return campfire;
     }
 
     createWorkbench(x, y) {
         const wb = new Workbench(this.scene, x, y);
-        if (this.scene.workbenchesGroup) this.scene.workbenchesGroup.add(wb);
+        this.scene.structuresGroup?.add(wb);
         return wb;
     }
 
     createShelter(x, y) {
         const shelter = new Shelter(this.scene, x, y);
-        if (this.scene.sheltersGroup) this.scene.sheltersGroup.add(shelter);
+        this.scene.structuresGroup?.add(shelter);
         return shelter;
     }
 
     createStash(x, y, stashType = 'drop_bag', options = {}) {
         const stash = new StashContainer(this.scene, x, y, stashType, options);
-        if (this.scene.chestsGroup) this.scene.chestsGroup.add(stash);
+        this.scene.stashGroup?.add(stash);
         return stash;
     }
 
     createBlueprint(structureId, x, y, options = {}) {
         const site = new ConstructionSite(this.scene, x, y, structureId, options);
-        if (this.scene.blueprintsGroup) this.scene.blueprintsGroup.add(site);
+        this.scene.blueprintGroup?.add(site);
         return site;
     }
 
     getBlueprintCount() {
-        return this.scene.blueprintsGroup ? this.scene.blueprintsGroup.getChildren().length : 0;
+        return this.scene.blueprintGroup?.getChildren().filter(b => b.active).length || 0;
     }
 
     placeStructureAt(structureId, x, y) {
@@ -123,17 +124,29 @@ export class StructureSystem {
             if (entity.glowSprite) {
                 entity.glowSprite.setPosition(targetX, targetY - 10);
             }
+            this.scene.showFloatingText?.(targetX, targetY - 30, 'Bangunan Dipindah!', '#38bdf8');
             if (this.scene.saveGame) this.scene.saveGame();
-        });
+        }, null, entity);
     }
 
     onBlueprintClicked(site) {
-        if (this.scene.player) {
-            this.scene.player.approachTarget(site, 80, () => {
-                this.scene.constructionModal?.openModal(site);
-            });
+        const scene = this.scene;
+        if (!site || !site.active) return;
+        const openUI = () => scene.constructionModal?.openModal(site);
+
+        if (scene.player) {
+            const dist = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, site.x, site.y);
+            if (dist > 450) {
+                scene.showFloatingText?.(scene.player.x, scene.player.y - 25, 'Terlalu jauh!', '#f39c12');
+                return;
+            }
+            if (dist > 80) {
+                scene.player.approachTarget(site, 80, openUI);
+                return;
+            }
+            openUI();
         } else {
-            this.scene.constructionModal?.openModal(site);
+            openUI();
         }
     }
 
@@ -150,7 +163,7 @@ export class StructureSystem {
         if (scene.player) {
             const dist = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, wb.x, wb.y);
             if (dist > 450) {
-                scene.showToast?.('Terlalu jauh!');
+                scene.showFloatingText?.(scene.player.x, scene.player.y - 25, 'Terlalu jauh!', '#f39c12');
                 return;
             }
             if (dist > 80) {
@@ -164,38 +177,55 @@ export class StructureSystem {
     }
 
     onStashClicked(stash) {
-        if (this.scene.player) {
-            this.scene.player.approachTarget(stash, 80, () => {
-                this.scene.stashModal?.openModal(stash);
-            });
+        const scene = this.scene;
+        if (!stash || !stash.active) return;
+        const openUI = () => scene.stashModal?.openModal(stash);
+
+        if (scene.player) {
+            const dist = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, stash.x, stash.y);
+            if (dist > 450) {
+                scene.showFloatingText?.(scene.player.x, scene.player.y - 25, 'Terlalu jauh!', '#f39c12');
+                return;
+            }
+            if (dist > 80) {
+                scene.player.approachTarget(stash, 80, openUI);
+                return;
+            }
+            openUI();
         } else {
-            this.scene.stashModal?.openModal(stash);
+            openUI();
         }
     }
 
     onShelterClicked(shelter) {
         const scene = this.scene;
+        if (!shelter || !shelter.active) return;
+
         const performSleep = () => {
-            if (!scene.dayNightSystem?.isNight?.()) {
-                scene.showToast?.('Hanya bisa tidur saat malam hari!');
+            if (!scene.timeCycle?.isNight?.()) {
+                scene.showFloatingText?.(scene.player.x, scene.player.y - 30, 'Hanya bisa tidur saat malam!', '#f39c12');
                 return;
             }
-            scene.cameras.main.fadeOut(500, 0, 0, 0);
-            scene.cameras.main.once('camerafadeoutcomplete', () => {
-                scene.dayNightSystem?.skipToMorning?.();
-                if (scene.playerStats) {
-                    scene.playerStats.heal?.(100);
-                    scene.playerStats.hunger = Math.max(0, (scene.playerStats.hunger || 100) - 15);
+            if (scene.player) scene.player.setVelocity(0, 0);
+            scene.cameras.main.fade(500, 0, 0, 0, false, (cam, progress) => {
+                if (progress === 1) {
+                    scene.timeCycle?.skipToMorning?.();
+                    scene.player?.heal(100);
+                    if (scene.player) {
+                        scene.player.hunger = Math.max(0, scene.player.hunger - 15);
+                    }
+                    scene.healthBar?.setValue(scene.player.hp, scene.player.maxHp, scene.player.hunger, scene.player.maxHunger);
+                    scene.saveGame?.();
+                    scene.cameras.main.fadeIn(500, 0, 0, 0);
+                    scene.showFloatingText?.(scene.player.x, scene.player.y - 30, '🌅 Selamat Pagi! HP Pulih Penuh', '#2ecc71');
                 }
-                if (scene.saveGame) scene.saveGame();
-                scene.cameras.main.fadeIn(500, 0, 0, 0);
             });
         };
 
         if (scene.player) {
             const dist = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, shelter.x, shelter.y);
             if (dist > 450) {
-                scene.showToast?.('Terlalu jauh!');
+                scene.showFloatingText?.(scene.player.x, scene.player.y - 25, 'Terlalu jauh!', '#f39c12');
                 return;
             }
             if (dist > 80) {
@@ -209,59 +239,69 @@ export class StructureSystem {
     }
 
     getSpawnPoint() {
-        const shelters = this.scene.sheltersGroup ? this.scene.sheltersGroup.getChildren() : [];
-        if (shelters.length > 0) {
-            const activeShelter = shelters[shelters.length - 1];
-            return { x: activeShelter.x, y: activeShelter.y + 20 };
+        const structures = this.scene.structuresGroup ? this.scene.structuresGroup.getChildren() : [];
+        const shelter = [...structures].reverse().find(s => s.type === 'shelter' && s.active && !s.isDepleted);
+        if (shelter) {
+            return { x: shelter.x, y: shelter.y + 20 };
         }
         return { x: 1000, y: 1000 };
     }
 
     restoreForIsland(saved, islandId) {
-        const islandData = saved?.islands?.[islandId] || {};
-
-        const campfireList = islandData.campfires || saved?.campfires || [];
+        const campfireList = saved?.campfiresByIsland?.[islandId] || (islandId === 'tropical' ? saved?.campfires : null) || [];
         campfireList.forEach(c => this.createCampfire(c.x, c.y));
 
-        const wbList = islandData.workbenches || [];
+        const wbList = saved?.workbenchesByIsland?.[islandId] || [];
         wbList.forEach(w => this.createWorkbench(w.x, w.y));
 
-        const chestList = islandData.chests || [];
+        const chestList = saved?.chestsByIsland?.[islandId] || [];
         chestList.forEach(ch => this.createStash(ch.x, ch.y, ch.stashType || 'chest', { slots: ch.slots }));
 
-        const blueprintList = islandData.blueprints || [];
+        const blueprintList = saved?.blueprintsByIsland?.[islandId] || [];
         blueprintList.forEach(bp => this.createBlueprint(bp.structureId, bp.x, bp.y, { progress: bp.progress }));
 
-        const shelterList = islandData.shelters || [];
+        const shelterList = saved?.sheltersByIsland?.[islandId] || [];
         shelterList.forEach(s => this.createShelter(s.x, s.y));
     }
 
-    collectSaveData(prevSave = {}, islandId = 'starter_island') {
-        const islands = { ...(prevSave.islands || {}) };
-        
-        const campfires = (this.scene.campfiresGroup?.getChildren() || []).map(c => ({ x: c.x, y: c.y }));
-        const workbenches = (this.scene.workbenchesGroup?.getChildren() || []).map(w => ({ x: w.x, y: w.y }));
-        const chests = (this.scene.chestsGroup?.getChildren() || [])
-            .filter(c => c.stashType === 'chest')
+    collectSaveData(prevSave = {}, islandId = 'tropical') {
+        const campfiresByIsland = { ...(prevSave.campfiresByIsland || {}) };
+        const workbenchesByIsland = { ...(prevSave.workbenchesByIsland || {}) };
+        const chestsByIsland = { ...(prevSave.chestsByIsland || {}) };
+        const blueprintsByIsland = { ...(prevSave.blueprintsByIsland || {}) };
+        const sheltersByIsland = { ...(prevSave.sheltersByIsland || {}) };
+
+        const activeStructures = (this.scene.structuresGroup?.getChildren() || []).filter(s => s.active && !s.isDepleted);
+        const campfires = activeStructures.filter(s => s.type === 'campfire').map(c => ({ x: c.x, y: c.y }));
+        const workbenches = activeStructures.filter(s => s.type === 'workbench').map(w => ({ x: w.x, y: w.y }));
+        const shelters = activeStructures.filter(s => s.type === 'shelter').map(s => ({ x: s.x, y: s.y }));
+
+        const chests = (this.scene.stashGroup?.getChildren() || [])
+            .filter(c => c.active && !c.isDepleted && c.stashType === 'chest')
             .map(c => ({ x: c.x, y: c.y, stashType: c.stashType, slots: c.storage?.slots || [] }));
-        const blueprints = (this.scene.blueprintsGroup?.getChildren() || []).map(bp => ({
-            structureId: bp.structureId,
-            x: bp.x,
-            y: bp.y,
-            progress: bp.progress
-        }));
-        const shelters = (this.scene.sheltersGroup?.getChildren() || []).map(s => ({ x: s.x, y: s.y }));
 
-        islands[islandId] = {
-            ...(islands[islandId] || {}),
-            campfires,
-            workbenches,
-            chests,
-            blueprints,
-            shelters
+        const blueprints = (this.scene.blueprintGroup?.getChildren() || [])
+            .filter(bp => bp.active && !bp.isDepleted)
+            .map(bp => ({
+                structureId: bp.structureId,
+                x: bp.x,
+                y: bp.y,
+                progress: bp.progress
+            }));
+
+        campfiresByIsland[islandId] = campfires;
+        workbenchesByIsland[islandId] = workbenches;
+        chestsByIsland[islandId] = chests;
+        blueprintsByIsland[islandId] = blueprints;
+        sheltersByIsland[islandId] = shelters;
+
+        return {
+            campfiresByIsland,
+            workbenchesByIsland,
+            chestsByIsland,
+            blueprintsByIsland,
+            sheltersByIsland
         };
-
-        return islands;
     }
 }
 

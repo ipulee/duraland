@@ -22,7 +22,8 @@ export class SaveSystem {
                 campfiresByIsland: data.campfiresByIsland || {},
                 workbenchesByIsland: data.workbenchesByIsland || {},
                 chestsByIsland: data.chestsByIsland || {},
-                blueprintsByIsland: data.blueprintsByIsland || {}
+                blueprintsByIsland: data.blueprintsByIsland || {},
+                sheltersByIsland: data.sheltersByIsland || {}
             };
             localStorage.setItem(this.STORAGE_KEY, JSON.stringify(saveData));
             return true;
