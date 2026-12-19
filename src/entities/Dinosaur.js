@@ -223,6 +223,27 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         this.hasHitDuringDash = false;
         this.aggroText = null;
         this.isDead = false;
+
+        this._losLine = new Phaser.Geom.Line();
+        this._losRect = new Phaser.Geom.Rectangle();
+    }
+
+    isBlockedByFence(x1, y1, x2, y2) {
+        const structures = this.scene?.structuresGroup?.getChildren?.();
+        if (!structures || structures.length === 0) return false;
+
+        this._losLine.setTo(x1, y1, x2, y2);
+        for (let i = 0; i < structures.length; i++) {
+            const s = structures[i];
+            if (!s || !s.active || s.isDepleted) continue;
+            if (s.type === 'fence' || (s.type === 'gate' && !s.isOpen)) {
+                this._losRect.setTo(s.x - 24, s.y - 24, 48, 26);
+                if (Phaser.Geom.Intersects.LineToRectangle(this._losLine, this._losRect)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
     
     updateAI(player) {
@@ -254,7 +275,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             // Check collision with player during dash
             if (!this.hasHitDuringDash) {
                 const hitDist = Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y);
-                if (hitDist <= 42) {
+                if (hitDist <= 42 && !this.isBlockedByFence(this.x, this.y, player.x, player.y)) {
                     this.hasHitDuringDash = true;
                     if (typeof player.takeDamage === 'function') {
                         player.takeDamage(this.attackDamage);
@@ -321,7 +342,7 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         const currentAttackRange = this.isBoss && this.bossAttackStep === 1 ? 165 : this.attackRange;
 
         // Enter CHARGING state when player in attack range
-        if (dist <= currentAttackRange) {
+        if (dist <= currentAttackRange && !this.isBlockedByFence(this.x, this.y, player.x, player.y)) {
             this.startCharge(player);
             return;
         }
@@ -341,6 +362,11 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         const effectiveChaseSpeed = isNight ? this.chaseSpeed * 1.2 : this.chaseSpeed;
 
         if (dist <= effectiveAggro) {
+            if (this.isBlockedByFence(this.x, this.y, player.x, player.y)) {
+                this.aiState = 'WANDER';
+                this.doWander();
+                return;
+            }
             if (this.aiState === 'WANDER') {
                 this.aiState = 'ALERT';
                 this.stateEndTime = now + 700; // 700ms warning delay
@@ -469,7 +495,8 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
             const hitDist = Phaser.Math.Distance.Between(player.x, player.y, this.aoeTargetX, this.aoeTargetY);
             
             const hitRadius = this.isBoss ? this.aoeRadius * 1.35 : this.aoeRadius;
-            if (hitDist <= hitRadius) {
+            const blockedByFence = this.isBlockedByFence(this.x, this.y, player.x, player.y);
+            if (hitDist <= hitRadius && !blockedByFence) {
                 // Player hit!
                 if (typeof player.takeDamage === 'function') {
                     player.takeDamage(this.attackDamage);
@@ -503,8 +530,9 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
         } else if (this.activeAttackPattern === 'BOSS_ROAR') {
             const roarRadius = this.aoeRadius * 1.85;
             const roarDist = Phaser.Math.Distance.Between(player.x, player.y, this.x, this.y);
+            const blockedByFence = this.isBlockedByFence(this.x, this.y, player.x, player.y);
 
-            if (roarDist <= roarRadius) {
+            if (roarDist <= roarRadius && !blockedByFence) {
                 const roarDmg = Math.max(1, Math.round(this.attackDamage * 0.5));
                 if (typeof player.takeDamage === 'function') {
                     player.takeDamage(roarDmg);
