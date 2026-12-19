@@ -114,4 +114,30 @@ describe('Crafting System Unit Tests', () => {
         assert.equal(chestInv.getItemCount('leaf'), 1);
         assert.equal(inv.hasItem('torch', 1), false);
     });
+
+    it('harus berhasil meng-craft torch via craftWithSelection dengan campuran 1x branch + 1x log (keduanya WOOD) + 1x leaf', () => {
+        const inv = new Inventory(10);
+        inv.addItem('branch', 'Ranting', 1);
+        inv.addItem('log', 'Batang', 1);
+        inv.addItem('leaf', 'Daun', 1);
+
+        const allocations = { 0: 1, 1: 1, 2: 1 };
+        const mockPlayer = {};
+
+        const res = CraftingSystem.craftWithSelection('torch', inv, mockPlayer, allocations);
+        assert.equal(res.success, true);
+        assert.equal(inv.hasItem('torch', 1), true);
+        assert.equal(inv.getItemCount('branch'), 0);
+        assert.equal(inv.getItemCount('log'), 0);
+        assert.equal(inv.getItemCount('leaf'), 0);
+    });
+
+    it('harus mengizinkan canCraft torch jika pemain hanya memiliki 2x log dan 1x leaf (tanpa branch)', () => {
+        const inv = new Inventory(10);
+        inv.addItem('log', 'Batang', 2);
+        inv.addItem('leaf', 'Daun', 1);
+
+        const canCraft = CraftingSystem.canCraft('torch', inv);
+        assert.equal(canCraft, true);
+    });
 });

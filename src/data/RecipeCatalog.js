@@ -1,3 +1,5 @@
+import { TAGS } from './Tags.js';
+
 export const STATIONS = Object.freeze({
     HAND: 'hand',
     WORKBENCH: 'workbench',
@@ -28,7 +30,7 @@ export class RecipeCatalog {
             station: STATIONS.HAND,
             type: 'tool',
             cost: [
-                { id: 'branch', count: 2 },
+                { tag: TAGS.WOOD, count: 2, label: 'Kayu', icon: 'icon_branch' },
                 { id: 'leaf', count: 1 }
             ],
             desc: 'Cahaya & Hangat Malam',
@@ -147,7 +149,7 @@ export class RecipeCatalog {
             duration: 2000,
             cost: [
                 { id: 'meat', count: 1 },
-                { id: 'branch', count: 1 },
+                { tag: TAGS.FUEL, count: 1, label: 'Bakar', icon: 'icon_branch' },
             ],
             output: { id: 'cooked_meat', name: 'Matang', count: 1 },
             desc: 'Masak Daging Mentah',

@@ -143,7 +143,7 @@ describe('ItemCatalog', () => {
         assert.strictEqual(torchRecipe.station, STATIONS.HAND);
         assert.strictEqual(torchRecipe.type, 'tool');
         assert.strictEqual(torchRecipe.cost.length, 2);
-        assert.ok(torchRecipe.cost.some(c => c.id === 'branch' && c.count === 2));
+        assert.ok(torchRecipe.cost.some(c => c.tag === TAGS.WOOD && c.count === 2));
         assert.ok(torchRecipe.cost.some(c => c.id === 'leaf' && c.count === 1));
         assert.strictEqual(torchRecipe.desc, 'Cahaya & Hangat Malam');
     });

@@ -21,12 +21,36 @@ export class CraftingSystem {
         return { inv: inventory, slotIdx, isChest: false, slot, chest: null };
     }
 
+    static matchesCost(itemId, cost) {
+        if (cost.id) {
+            return itemId === cost.id;
+        }
+        if (cost.tag) {
+            return ItemCatalog.hasTag(itemId, cost.tag);
+        }
+        return false;
+    }
+
+    static getCostKey(cost) {
+        return cost.id ? cost.id : 'tag:' + cost.tag;
+    }
+
+    static countInventoryForCost(inventory, cost) {
+        let total = 0;
+        for (const slot of inventory.slots) {
+            if (slot && this.matchesCost(slot.id, cost)) {
+                total += slot.count;
+            }
+        }
+        return total;
+    }
+
     static canCraft(recipeId, inventory) {
         const recipe = this.RECIPES.find(r => r.id === recipeId);
         if (!recipe) return false;
         
         for (const cost of recipe.cost) {
-            if (!inventory.hasItem(cost.id, cost.count)) {
+            if (this.countInventoryForCost(inventory, cost) < cost.count) {
                 return false;
             }
         }
@@ -43,7 +67,19 @@ export class CraftingSystem {
         
         // Remove materials
         for (const cost of recipe.cost) {
-            inventory.removeItem(cost.id, cost.count);
+            if (cost.id) {
+                inventory.removeItem(cost.id, cost.count);
+            } else if (cost.tag) {
+                let remaining = cost.count;
+                for (const slot of inventory.slots) {
+                    if (remaining <= 0) break;
+                    if (slot && this.matchesCost(slot.id, cost)) {
+                        const take = Math.min(slot.count, remaining);
+                        inventory.removeFromSlot(inventory.slots.indexOf(slot), take);
+                        remaining -= take;
+                    }
+                }
+            }
         }
         
         // Apply effect based on type
@@ -84,17 +120,23 @@ export class CraftingSystem {
         const recipe = this.RECIPES.find(r => r.id === recipeId);
         if (!recipe || !allocations) return false;
 
-        const countsById = {};
+        const countsByCostKey = {};
         for (const [key, used] of Object.entries(allocations)) {
             if (used <= 0) continue;
             const resolved = this.resolveSlot(key, inventory, nearbyChests);
             if (!resolved.slot || resolved.slot.count < used) return false;
-            if (!recipe.cost.some(c => c.id === resolved.slot.id)) return false;
-            countsById[resolved.slot.id] = (countsById[resolved.slot.id] || 0) + used;
+            
+            // Find which cost this slot matches
+            const matchingCost = recipe.cost.find(c => this.matchesCost(resolved.slot.id, c));
+            if (!matchingCost) return false;
+            
+            const costKey = this.getCostKey(matchingCost);
+            countsByCostKey[costKey] = (countsByCostKey[costKey] || 0) + used;
         }
 
         for (const cost of recipe.cost) {
-            if ((countsById[cost.id] || 0) !== cost.count) {
+            const costKey = this.getCostKey(cost);
+            if ((countsByCostKey[costKey] || 0) !== cost.count) {
                 return false;
             }
         }
