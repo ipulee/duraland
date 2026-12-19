@@ -33,7 +33,7 @@ export class TimeCycleSystem {
 
             if (this.scene.healthBar) {
                 this.scene.healthBar.setDayInfo(this.dayCount, p >= 0.58);
-                this.scene.healthBar.setGearInfo(this.scene.player.harvestPower, this.scene.player.attackDamage);
+                this.scene.healthBar.setGearInfo(this.scene.player.harvestPower, this.scene.player.attackDamage, this.scene.player.getEquippedId?.());
             }
 
             if (this.scene.structuresGroup) {

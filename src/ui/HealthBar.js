@@ -1,3 +1,5 @@
+import { ItemCatalog } from '../data/ItemCatalog.js';
+
 export class HealthBar {
     constructor(scene) {
         this.scene = scene;
@@ -69,11 +71,23 @@ export class HealthBar {
         }
     }
 
-    setGearInfo(harvestPower, attackDamage) {
-        const list = [];
-        if (harvestPower > 1) list.push('Kapak');
-        if (attackDamage > 5) list.push('Tombak');
-        this.gearText.setText('Gear: ' + (list.length ? list.join(', ') : '-'));
+    setGearInfo(harvestPower, attackDamage, equippedWeaponId = null) {
+        let gearLabel = null;
+        let weaponId = equippedWeaponId;
+        if (!weaponId && this.scene?.player?.getEquippedId) {
+            weaponId = this.scene.player.getEquippedId();
+        }
+
+        if (weaponId) {
+            gearLabel = ItemCatalog.getName(weaponId);
+        } else {
+            const list = [];
+            if (harvestPower > 1) list.push('Kapak');
+            if (attackDamage > 5) list.push('Tombak');
+            if (list.length) gearLabel = list.join(', ');
+        }
+
+        this.gearText.setText('Gear: ' + (gearLabel || '-'));
     }
     setDayInfo(dayNumber, isNight) {
         this.dayText.setText(`Hari ${dayNumber} - ${isNight ? 'Malam' : 'Siang'}`);

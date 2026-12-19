@@ -140,7 +140,7 @@ export class WorldScene extends Phaser.Scene {
                 this.player.body.setSize(18, 10);
                 this.player.body.setOffset(11, 42);
             }
-            this.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage);
+            this.healthBar.setGearInfo(this.player.harvestPower, this.player.attackDamage, this.player.getEquippedId());
             
             // Apply saved data or defaults
             if (saved) {
@@ -283,6 +283,7 @@ export class WorldScene extends Phaser.Scene {
                     this.frostOverlay.setScale(gameSize.width / 960, gameSize.height / 540);
                 }
             };
+            this.scale.on('resize', this._onSceneResize);
             
             // Auto-save on inventory change
             this.inventory.on('inventory-updated', () => {
@@ -298,7 +299,7 @@ export class WorldScene extends Phaser.Scene {
     
     saveGame(overrideIslandId = null) {
         const prevSave = SaveSystem.load() || {};
-        const islands = this.structureSystem.collectSaveData(prevSave, overrideIslandId || this.currentIslandId);
+        const structureData = this.structureSystem.collectSaveData(prevSave, this.currentIslandId);
         const timeData = this.timeCycle ? this.timeCycle.getSaveData() : { dayCount: 1, dayTimerMs: 0 };
         SaveSystem.save({
             hp: this.player.hp,
@@ -316,7 +317,7 @@ export class WorldScene extends Phaser.Scene {
             dayCount: timeData.dayCount,
             dayTimerMs: timeData.dayTimerMs,
             currentIslandId: overrideIslandId || this.currentIslandId,
-            islands
+            ...structureData
         });
     }
 
