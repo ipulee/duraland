@@ -61,6 +61,102 @@ export class InteractionSystem {
         return nearestNode;
     }
 
+    findNearestInteractable(maxDist = 90) {
+        const player = this.scene.player;
+        if (!player || player.isDead) return null;
+
+        let bestTarget = null;
+        let minScore = Infinity;
+
+        const checkCandidate = (entity, kind, label, distLimit, distanceBonus = 0) => {
+            if (!entity || !entity.active) return;
+            const dist = Phaser.Math.Distance.Between(player.x, player.y, entity.x, entity.y);
+            if (dist <= distLimit) {
+                const score = dist - distanceBonus;
+                if (score < minScore) {
+                    minScore = score;
+                    bestTarget = { entity, kind, label };
+                }
+            }
+        };
+
+        if (this.scene.blueprintGroup) {
+            this.scene.blueprintGroup.getChildren().forEach(bp => {
+                checkCandidate(bp, 'blueprint', 'BANGUN', maxDist);
+            });
+        }
+
+        if (this.scene.structuresGroup) {
+            this.scene.structuresGroup.getChildren().forEach(s => {
+                const type = s.structureId || s.type;
+                if (type === 'gate') {
+                    checkCandidate(s, 'gate', s.isOpen ? 'TUTUP' : 'BUKA', maxDist, 20);
+                } else if (type === 'workbench') {
+                    checkCandidate(s, 'workbench', 'MEJA', maxDist);
+                } else if (type === 'shelter') {
+                    checkCandidate(s, 'shelter', 'TIDUR', maxDist);
+                } else if (type === 'campfire') {
+                    checkCandidate(s, 'campfire', 'API', maxDist);
+                } else if (type === 'fence') {
+                    checkCandidate(s, 'fence', 'PAGAR', maxDist);
+                }
+            });
+        }
+
+        if (this.scene.stashGroup) {
+            this.scene.stashGroup.getChildren().forEach(st => {
+                checkCandidate(st, 'stash', st.stashType === 'chest' ? 'PETI' : 'KARUNG', maxDist);
+            });
+        }
+
+        if (this.scene.resourceNodes) {
+            this.scene.resourceNodes.getChildren().forEach(n => {
+                if (n.isDepleted) return;
+                checkCandidate(n, 'node', n.type === 'tree' ? 'POHON' : 'BATU', maxDist);
+            });
+        }
+
+        if (this.scene.dockEntity && this.scene.dockEntity.active) {
+            checkCandidate(this.scene.dockEntity, 'dock', 'KAPAL', 110);
+        }
+
+        return bestTarget;
+    }
+
+    handleInteractPress() {
+        const player = this.scene.player;
+        if (!player || player.isDead || this.scene.placementSystem?.isActive) return;
+
+        const target = this.findNearestInteractable(95);
+        if (!target) return;
+
+        switch (target.kind) {
+            case 'gate':
+                target.entity.toggle?.();
+                break;
+            case 'blueprint':
+                this.scene.onBlueprintClicked?.(target.entity);
+                break;
+            case 'workbench':
+                this.scene.onWorkbenchClicked?.(target.entity);
+                break;
+            case 'shelter':
+                this.scene.onShelterClicked?.(target.entity);
+                break;
+            case 'stash':
+                this.scene.onStashClicked?.(target.entity);
+                break;
+            case 'campfire':
+            case 'fence':
+            case 'node':
+                this.scene.onNodeClicked?.(target.entity);
+                break;
+            case 'dock':
+                this.scene.islandTravelUI?.openModal();
+                break;
+        }
+    }
+
     handleActionPress() {
         const player = this.scene.player;
         if (player.isDead) return;

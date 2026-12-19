@@ -210,19 +210,28 @@ export class WorldScene extends Phaser.Scene {
                 knobRadius: 30
             });
             
-            // Create action button at bottom-right (last for depth)
+            // Create action button (Attack) & interaction button (Interact) at bottom-right
             this.actionButton = new ActionButton(this, {
-                x: this.scale.width - 80,
-                y: this.scale.height - 80,
-                radius: 35,
+                offsetX: 76,
+                offsetY: 76,
+                radius: 34,
+                emoji: '⚔️',
                 onPress: () => this.handleActionPress()
+            });
+
+            this.interactButton = new ActionButton(this, {
+                offsetX: 66,
+                offsetY: 162,
+                radius: 28,
+                emoji: '✋',
+                onPress: () => this.interactionSystem?.handleInteractPress()
             });
             
             // Initialize Crafting UI, Inventory Modal, & Dermaga Travel UI
             this.craftingUI = new CraftingUI(this, this.inventory, this.player);
             this.inventoryModal = new InventoryModal(this, this.inventory, this.player);
             this.islandTravelUI = new IslandTravelUI(this);
-            this.structureSystem.createDock();
+            this.dockEntity = this.structureSystem.createDock();
             this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
             
             // Initialize Game Over UI
@@ -644,14 +653,15 @@ export class WorldScene extends Phaser.Scene {
     
     updateNearestTarget() {
         const nearestDino = this.findNearestDino();
-        const nearestNode = this.findNearestResourceNode();
+        const nearestObj = this.interactionSystem?.findNearestInteractable(95);
         
-        this.nearestInteractive = nearestDino || nearestNode;
+        this.nearestInteractive = nearestDino || (nearestObj ? nearestObj.entity : null);
         
-        if (this.nearestInteractive) {
-            this.actionButton.setActiveState(true);
-        } else {
-            this.actionButton.setActiveState(false);
+        if (this.actionButton) {
+            this.actionButton.setContext(Boolean(nearestDino), nearestDino ? 'SERANG' : '', 0xff4757);
+        }
+        if (this.interactButton) {
+            this.interactButton.setContext(Boolean(nearestObj), nearestObj ? nearestObj.label : '', 0x38bdf8);
         }
     }
 
@@ -692,6 +702,15 @@ export class WorldScene extends Phaser.Scene {
         // 4. Reset referensi interaksi
         this.nearestInteractive = null;
 
+        if (this.actionButton) {
+            this.actionButton.destroy();
+            this.actionButton = null;
+        }
+        if (this.interactButton) {
+            this.interactButton.destroy();
+            this.interactButton = null;
+        }
+
         if (this.placementSystem && typeof this.placementSystem.destroy === 'function') this.placementSystem.destroy();
         // Clean up systems with destroy methods
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
@@ -731,7 +750,14 @@ export class WorldScene extends Phaser.Scene {
         if (this.gameOverUI) this.gameOverUI.destroy();
         if (this.radialMenu) this.radialMenu.destroy();
         if (this.joystick) this.joystick.destroy();
-        if (this.actionButton) this.actionButton.destroy();
+        if (this.actionButton) {
+            this.actionButton.destroy();
+            this.actionButton = null;
+        }
+        if (this.interactButton) {
+            this.interactButton.destroy();
+            this.interactButton = null;
+        }
 
         // Clean up game loop event listeners to prevent leaks
         this.game.events.off('prestep', this._onPreStep);

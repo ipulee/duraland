@@ -123,7 +123,8 @@ export class PlacementSystem {
         this.scene.radialMenu?.hide();
         this.scene.resetCameraToPlayer?.();
         this.scene.joystick?.setEnabled(false);
-        if (this.scene.actionButton?.button) this.scene.actionButton.button.setVisible(false);
+        this.scene.actionButton?.setVisible(false);
+        this.scene.interactButton?.setVisible(false);
         if (this.scene.inventoryModal?.bagButton) {
             this.scene.inventoryModal.bagButton.setVisible(false);
             this.scene.inventoryModal.bagButtonText?.setVisible(false);
@@ -285,7 +286,8 @@ export class PlacementSystem {
         this.onCancel = null;
 
         this.scene.joystick?.setEnabled(true);
-        this.scene.actionButton?.button?.setVisible(true);
+        this.scene.actionButton?.setVisible(true);
+        this.scene.interactButton?.setVisible(true);
         if (this.scene.inventoryModal?.bagButton) {
             this.scene.inventoryModal.bagButton.setVisible(true);
             this.scene.inventoryModal.bagButtonText?.setVisible(true);
