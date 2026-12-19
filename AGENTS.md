@@ -5,16 +5,16 @@
 - **Direct Execution:** Apply surgical, minimal edits without unnecessary boilerplate.
 - **Verify Exact Identifiers First (CRITICAL):** Always inspect `WorldScene.js`, `SaveSystem.js`, and target files before writing references. Never invent property names! Always use exact canonical names:
   - Physics Groups: `structuresGroup`, `stashGroup`, `blueprintGroup`, `resourceNodes`, `dinoGroup`, `lootGroup`.
-  - Scene Systems & Helpers: `scene.timeCycle` (NOT `dayNightSystem`), `scene.player` (NOT `playerStats`), `scene.healthBar`, `scene.showFloatingText(...)` (NOT `showToast`).
-  - Save Keys: `campfiresByIsland`, `workbenchesByIsland`, `chestsByIsland`, `blueprintsByIsland`, `sheltersByIsland` (NOT `islands`).
+  - Scene Systems & Helpers: `scene.timeCycle`, `scene.player`, `scene.healthBar`, `scene.structureSystem`, `scene.interactionSystem`, `scene.showFloatingText(...)`.
+  - Save Keys: `campfiresByIsland`, `workbenchesByIsland`, `chestsByIsland`, `blueprintsByIsland`, `sheltersByIsland`, `fencesByIsland`, `gatesByIsland`, `equippedWeapon`, `equippedArmor`, `equippedBackpack`.
   - Never invent non-existent Phaser APIs (e.g., `textures.addAlias`, `virtualJoystick.isPointerInDeadZone`).
 - **Test Files in `/add`:** Whenever a task modifies or adds unit tests, place the test file inside `/add` (never under `/read-only`).
 
 ## 2. Strict Modularity & File Size
 - Keep every file focused on a single responsibility and strictly under **250–300 lines**.
 - Keep pure data in `src/data/` (zero Phaser dependencies) so Node tests (`npm test`) run cleanly.
-- **Data-Driven Design:** Never hardcode item IDs, weapon stats, consumable effects, or equip slots inside `Player.js`, `InventoryModal.js`, `InventoryHUD.js`, or `HealthBar.js`. Always query `ItemCatalog`, `RecipeCatalog`, `AnimalCatalog`, and `WorldCatalog`.
-- **Structure Lifecycle:** Register all new base structures inside `src/systems/StructureSystem.js` and `src/systems/PlacementSystem.js` (`getTextureKey`), keeping `WorldScene.js` lean as a pure lifecycle orchestrator.
+- **Data-Driven Design:** Never hardcode item IDs, weapon stats, consumable effects, icon keys, or equip slots inside `Player.js`, `InventoryModal.js`, `InventoryHUD.js`, `CraftingUI.js`, or `HealthBar.js`. Always query `ItemCatalog`, `RecipeCatalog` (including tag-based costs via `CraftingSystem.matchesCost`), `AnimalCatalog`, and `WorldCatalog`.
+- **Structure Lifecycle:** Register all new base structures inside `src/systems/StructureSystem.js`, `src/systems/PlacementSystem.js` (`getTextureKey`), `src/entities/ConstructionSite.js`, and `ItemCatalog.#structureIcons`, keeping `WorldScene.js` lean as a pure lifecycle orchestrator.
 - **Centralized Textures:** Pre-bake all shared 2.5D sprites, icons, glow overlays, and UI textures inside `BootScene.js` (`bakeAllTextures`).
 - Edit at most **1–2 files per Aider session** (or max 3–4 when tightly coupled across data/UI/tests).
 
@@ -24,7 +24,7 @@
 - Always wire new modules, event listeners (e.g., `scale.on('resize', ...)`), and physics colliders into lifecycle hooks (`create`, `update`, `shutdown`, `destroy`).
 
 ## 4. Runtime, Memory & Cleanup Safety
-- Avoid per-frame allocations inside hot loops (`update()`, `tick()`).
+- Avoid per-frame allocations inside hot loops (`update()`, `tick()`, `updateAI()`). Pre-allocate reusable `Phaser.Geom` / text objects in constructors.
 - Always clean up listeners, timers, tweens, and temporary objects on `destroy()` / `shutdown()`.
 - Guard external references during teardown and verify `typeof fn === 'function'`.
 - Never pass `undefined` to `.off(event, handler)`.
