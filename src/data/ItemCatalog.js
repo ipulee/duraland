@@ -1,6 +1,15 @@
 import { TAGS } from './Tags.js';
 
 export class ItemCatalog {
+  static #structureIcons = {
+    campfire: 'campfire_25d',
+    workbench: 'workbench_25d',
+    chest: 'chest_25d',
+    shelter: 'shelter_25d',
+    fence: 'fence_25d',
+    gate: 'gate_closed_25d'
+  };
+
   static #items = {
     branch: {
       id: 'branch',
@@ -133,7 +142,7 @@ export class ItemCatalog {
   }
 
   static getIconKey(id) {
-    if (id === 'campfire') return 'campfire_25d';
+    if (this.#structureIcons[id]) return this.#structureIcons[id];
     const item = this.#items[id];
     return item?.icon ?? '';
   }

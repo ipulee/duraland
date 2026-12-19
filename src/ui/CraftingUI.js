@@ -1,7 +1,7 @@
 import { CraftingSystem } from '../systems/CraftingSystem.js';
 import { ItemCatalog } from '../data/ItemCatalog.js';
 import { TierCatalog } from '../data/TierCatalog.js';
-import { STATIONS } from '../data/RecipeCatalog.js';
+import { RecipeCatalog, STATIONS } from '../data/RecipeCatalog.js';
 
 export class CraftingUI {
     constructor(scene, inventory, player) {
@@ -61,12 +61,16 @@ export class CraftingUI {
     }
 
     renderIcon(x, y, itemId, scale = 1.4) {
-        const key = ItemCatalog.getIconKey(itemId) || (itemId === 'workbench' ? 'workbench_25d' : (itemId === 'chest' ? 'chest_25d' : ''));
-        const isStructure = ['campfire', 'workbench', 'chest'].includes(itemId);
+        const key = ItemCatalog.getIconKey(itemId);
+        const isStructure = RecipeCatalog.getRecipe(itemId)?.type === 'structure';
         if (key && this.scene.textures.exists(key)) {
             const img = this.scene.add.image(x, y, key)
-                .setScale(isStructure ? 0.62 : scale)
                 .setScrollFactor(0).setDepth(3503);
+            if (isStructure) {
+                img.setDisplaySize(32, 32);
+            } else {
+                img.setScale(scale);
+            }
             this.modalElements.push(img);
         } else {
             const fallback = this.scene.add.rectangle(x, y, 22, 22, 0x7f8c8d)

@@ -10,6 +10,11 @@ describe('ItemCatalog', () => {
     assert.strictEqual(ItemCatalog.getIconKey('stone_axe'), 'gear_axe');
     assert.strictEqual(ItemCatalog.getIconKey('leather_armor'), 'leather_armor');
     assert.strictEqual(ItemCatalog.getIconKey('campfire'), 'campfire_25d');
+    assert.strictEqual(ItemCatalog.getIconKey('workbench'), 'workbench_25d');
+    assert.strictEqual(ItemCatalog.getIconKey('chest'), 'chest_25d');
+    assert.strictEqual(ItemCatalog.getIconKey('shelter'), 'shelter_25d');
+    assert.strictEqual(ItemCatalog.getIconKey('fence'), 'fence_25d');
+    assert.strictEqual(ItemCatalog.getIconKey('gate'), 'gate_closed_25d');
   });
 
   test('getMaxStack returns correct values', () => {
