@@ -99,13 +99,30 @@ export class InteractionSystem {
                 this.scene.showFloatingText(player.x, player.y - 25, 'Stok sudah habis diantrikan!', '#e67e22');
                 return;
             }
-            if (targetNode.type === 'campfire' && item.id === 'move') {
+            const isStructureNode = ['campfire', 'fence', 'gate'].includes(targetNode.type);
+
+            if (targetNode.type === 'gate' && item.id === 'toggle_gate') {
                 this.scene.radialMenu.hide();
                 this.resetCameraToPlayer();
-                this.scene.moveStructure?.(targetNode, 'campfire');
+                const distToGate = Phaser.Math.Distance.Between(player.x, player.y, targetNode.x, targetNode.y);
+                if (distToGate <= 85) {
+                    targetNode.toggle();
+                } else {
+                    player.approachTarget(targetNode, 85, () => {
+                        if (targetNode.active) targetNode.toggle();
+                    });
+                }
                 return;
             }
-            if (targetNode.type !== 'campfire' && this.scene.inventory && this.scene.inventory.isFull()) {
+
+            if (isStructureNode && item.id === 'move') {
+                this.scene.radialMenu.hide();
+                this.resetCameraToPlayer();
+                this.scene.moveStructure?.(targetNode, targetNode.type);
+                return;
+            }
+
+            if (!isStructureNode && this.scene.inventory && this.scene.inventory.isFull()) {
                 this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                 return;
             }
@@ -123,8 +140,26 @@ export class InteractionSystem {
             player.enqueueGather(targetNode, item, () => {
                 if (!targetNode.active) return;
                 
-                if (targetNode.type !== 'campfire' && this.scene.inventory && this.scene.inventory.isFull()) {
+                if (!isStructureNode && this.scene.inventory && this.scene.inventory.isFull()) {
                     this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
+                    return;
+                }
+
+                if (['fence', 'gate'].includes(targetNode.type) && item.id === 'dismantle') {
+                    const inv = this.scene.inventory;
+                    const canStackLog = inv.slots.some(slot => slot && slot.id === 'log' && (slot.quality || 1) === 1 && slot.count < (slot.maxStack || inv.maxStack));
+                    const canStackBranch = inv.slots.some(slot => slot && slot.id === 'branch' && (slot.quality || 1) === 1 && slot.count < (slot.maxStack || inv.maxStack));
+                    const neededSlots = (canStackLog ? 0 : 1) + (canStackBranch ? 0 : 1);
+                    if (inv.getEmptySlotCount() < neededSlots) {
+                        this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
+                        return;
+                    }
+                    this.scene.inventory.addItem('log', 'Batang', 1, 1);
+                    this.scene.inventory.addItem('branch', 'Ranting', 1, 1);
+                    targetNode.isDepleted = true;
+                    targetNode.destroy();
+                    this.scene.saveGame?.();
+                    this.scene.radialMenu.hide();
                     return;
                 }
                 

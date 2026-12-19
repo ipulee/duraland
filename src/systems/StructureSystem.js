@@ -3,6 +3,7 @@ import { Workbench } from '../entities/Workbench.js';
 import { Shelter } from '../entities/Shelter.js';
 import { StashContainer } from '../entities/StashContainer.js';
 import { ConstructionSite } from '../entities/ConstructionSite.js';
+import { Fence } from '../entities/Fence.js';
 import { STATIONS } from '../data/RecipeCatalog.js';
 
 export class StructureSystem {
@@ -66,6 +67,12 @@ export class StructureSystem {
         return shelter;
     }
 
+    createFence(x, y, type = 'fence', options = {}) {
+        const fence = new Fence(this.scene, x, y, type, options);
+        this.scene.structuresGroup?.add(fence);
+        return fence;
+    }
+
     createStash(x, y, stashType = 'drop_bag', options = {}) {
         const stash = new StashContainer(this.scene, x, y, stashType, options);
         this.scene.stashGroup?.add(stash);
@@ -96,6 +103,12 @@ export class StructureSystem {
                 break;
             case 'chest':
                 created = this.createStash(x, y, 'chest');
+                break;
+            case 'fence':
+                created = this.createFence(x, y, 'fence');
+                break;
+            case 'gate':
+                created = this.createFence(x, y, 'gate');
                 break;
             default:
                 created = this.createBlueprint(structureId, x, y);
@@ -197,6 +210,11 @@ export class StructureSystem {
         }
     }
 
+    onFenceClicked(fence) {
+        if (!fence || !fence.active || this.scene.player?.isDead || this.scene.placementSystem?.isActive) return;
+        this.scene.onNodeClicked(fence);
+    }
+
     onShelterClicked(shelter) {
         const scene = this.scene;
         if (!shelter || !shelter.active) return;
@@ -262,6 +280,12 @@ export class StructureSystem {
 
         const shelterList = saved?.sheltersByIsland?.[islandId] || [];
         shelterList.forEach(s => this.createShelter(s.x, s.y));
+
+        const fenceList = saved?.fencesByIsland?.[islandId] || [];
+        fenceList.forEach(f => this.createFence(f.x, f.y, 'fence'));
+
+        const gateList = saved?.gatesByIsland?.[islandId] || [];
+        gateList.forEach(g => this.createFence(g.x, g.y, 'gate', { isOpen: Boolean(g.isOpen) }));
     }
 
     collectSaveData(prevSave = {}, islandId = 'tropical') {
@@ -270,11 +294,15 @@ export class StructureSystem {
         const chestsByIsland = { ...(prevSave.chestsByIsland || {}) };
         const blueprintsByIsland = { ...(prevSave.blueprintsByIsland || {}) };
         const sheltersByIsland = { ...(prevSave.sheltersByIsland || {}) };
+        const fencesByIsland = { ...(prevSave.fencesByIsland || {}) };
+        const gatesByIsland = { ...(prevSave.gatesByIsland || {}) };
 
         const activeStructures = (this.scene.structuresGroup?.getChildren() || []).filter(s => s.active && !s.isDepleted);
         const campfires = activeStructures.filter(s => s.type === 'campfire').map(c => ({ x: c.x, y: c.y }));
         const workbenches = activeStructures.filter(s => s.type === 'workbench').map(w => ({ x: w.x, y: w.y }));
         const shelters = activeStructures.filter(s => s.type === 'shelter').map(s => ({ x: s.x, y: s.y }));
+        const fences = activeStructures.filter(s => s.type === 'fence').map(f => ({ x: f.x, y: f.y }));
+        const gates = activeStructures.filter(s => s.type === 'gate').map(g => ({ x: g.x, y: g.y, isOpen: Boolean(g.isOpen) }));
 
         const chests = (this.scene.stashGroup?.getChildren() || [])
             .filter(c => c.active && !c.isDepleted && c.stashType === 'chest')
@@ -294,13 +322,17 @@ export class StructureSystem {
         chestsByIsland[islandId] = chests;
         blueprintsByIsland[islandId] = blueprints;
         sheltersByIsland[islandId] = shelters;
+        fencesByIsland[islandId] = fences;
+        gatesByIsland[islandId] = gates;
 
         return {
             campfiresByIsland,
             workbenchesByIsland,
             chestsByIsland,
             blueprintsByIsland,
-            sheltersByIsland
+            sheltersByIsland,
+            fencesByIsland,
+            gatesByIsland
         };
     }
 }

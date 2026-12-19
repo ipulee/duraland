@@ -345,6 +345,14 @@ export class WorldScene extends Phaser.Scene {
         return this.structureSystem?.createShelter(x, y);
     }
 
+    createFence(x, y, type = 'fence', opts = {}) {
+        return this.structureSystem?.createFence(x, y, type, opts);
+    }
+
+    onFenceClicked(fence) {
+        this.structureSystem?.onFenceClicked(fence);
+    }
+
     onShelterClicked(sh) {
         this.structureSystem?.onShelterClicked(sh);
     }
