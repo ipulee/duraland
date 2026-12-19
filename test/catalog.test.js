@@ -98,6 +98,8 @@ describe('ItemCatalog', () => {
             'leather_armor',
             'chest',
             'shelter',
+            'fence',
+            'gate',
         ];
         assert.strictEqual(crafting.length, expectedIds.length);
         const actualIds = crafting.map(r => r.id);
@@ -151,6 +153,30 @@ describe('ItemCatalog', () => {
         assert.ok(shelterRecipe.cost.some(c => c.id === 'leather' && c.count === 4));
         assert.ok(shelterRecipe.cost.some(c => c.id === 'leaf' && c.count === 4));
         assert.strictEqual(shelterRecipe.desc, 'Tidur Lewati Malam & Respawn');
+    });
+
+    test('RecipeCatalog fence and gate recipes exist in WORKBENCH station', () => {
+        const workbenchRecipes = RecipeCatalog.getByStation(STATIONS.WORKBENCH);
+
+        const fenceRecipe = workbenchRecipes.find(r => r.id === 'fence');
+        assert.ok(fenceRecipe);
+        assert.strictEqual(fenceRecipe.name, 'Pagar Kayu');
+        assert.strictEqual(fenceRecipe.station, STATIONS.WORKBENCH);
+        assert.strictEqual(fenceRecipe.type, 'structure');
+        assert.strictEqual(fenceRecipe.cost.length, 2);
+        assert.ok(fenceRecipe.cost.some(c => c.id === 'log' && c.count === 2));
+        assert.ok(fenceRecipe.cost.some(c => c.id === 'branch' && c.count === 2));
+        assert.strictEqual(fenceRecipe.desc, 'Penghalang Dino (Snap 48px)');
+
+        const gateRecipe = workbenchRecipes.find(r => r.id === 'gate');
+        assert.ok(gateRecipe);
+        assert.strictEqual(gateRecipe.name, 'Gerbang Kayu');
+        assert.strictEqual(gateRecipe.station, STATIONS.WORKBENCH);
+        assert.strictEqual(gateRecipe.type, 'structure');
+        assert.strictEqual(gateRecipe.cost.length, 2);
+        assert.ok(gateRecipe.cost.some(c => c.id === 'log' && c.count === 3));
+        assert.ok(gateRecipe.cost.some(c => c.id === 'branch' && c.count === 3));
+        assert.strictEqual(gateRecipe.desc, 'Pintu Markas Buka/Tutup');
     });
 });
 

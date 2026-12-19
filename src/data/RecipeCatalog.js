@@ -106,6 +106,28 @@ export class RecipeCatalog {
             desc: 'Tidur Lewati Malam & Respawn'
         },
         {
+            id: 'fence',
+            name: 'Pagar Kayu',
+            station: STATIONS.WORKBENCH,
+            type: 'structure',
+            cost: [
+                { id: 'log', count: 2 },
+                { id: 'branch', count: 2 },
+            ],
+            desc: 'Penghalang Dino (Snap 48px)',
+        },
+        {
+            id: 'gate',
+            name: 'Gerbang Kayu',
+            station: STATIONS.WORKBENCH,
+            type: 'structure',
+            cost: [
+                { id: 'log', count: 3 },
+                { id: 'branch', count: 3 },
+            ],
+            desc: 'Pintu Markas Buka/Tutup',
+        },
+        {
             id: 'cook_meat',
             name: 'Masak',
             station: STATIONS.CAMPFIRE,

@@ -408,6 +408,84 @@ export class BootScene extends Phaser.Scene {
             g.fillRect(26, 30, 12, 18);
         });
 
+        // 12. Pagar Kayu 2.5D (Fence 48x48)
+        createTex('fence_25d', 48, 48, (g) => {
+            // Bayangan tanah tipis penuh
+            g.fillStyle(0x000000, 0.35);
+            g.fillRect(0, 40, 48, 6);
+
+            // Dua palang kayu horizontal penuh (menyambung rapat)
+            g.fillStyle(0x8d5524, 1);
+            g.fillRect(0, 20, 48, 5);
+            g.fillRect(0, 32, 48, 5);
+
+            // Tiga tonggak kayu vertikal dengan ujung atas meruncing
+            const postX = [4, 20, 36];
+            for (const px of postX) {
+                g.fillStyle(0x6e4726, 1);
+                g.fillRect(px, 12, 8, 30);
+                g.fillTriangle(px, 12, px + 4, 6, px + 8, 12);
+
+                // Highlight kayu terang di sisi kiri tonggak
+                g.fillStyle(0xa67c52, 1);
+                g.fillRect(px + 1, 12, 2, 30);
+                g.fillTriangle(px + 1, 12, px + 4, 6, px + 4, 12);
+            }
+        });
+
+        // 13. Gerbang Tertutup 2.5D (Gate Closed 48x48)
+        createTex('gate_closed_25d', 48, 48, (g) => {
+            // Bayangan dasar penuh
+            g.fillStyle(0x000000, 0.35);
+            g.fillRect(0, 40, 48, 6);
+
+            // Tiang gerbang kokoh kiri dan kanan
+            g.fillStyle(0x5d3a1a, 1);
+            g.fillRect(0, 8, 8, 34);
+            g.fillTriangle(0, 8, 4, 3, 8, 8);
+            g.fillRect(40, 8, 8, 34);
+            g.fillTriangle(40, 8, 44, 3, 48, 8);
+
+            // Daun gerbang tertutup penuh di tengah
+            g.fillStyle(0x8d5524, 1);
+            g.fillRect(8, 14, 32, 28);
+
+            // Celah tengah daun pintu
+            g.fillStyle(0x3a2312, 1);
+            g.fillRect(23, 14, 2, 28);
+
+            // Palang besi/batu pengunci horizontal
+            g.fillStyle(0x95a5a6, 1);
+            g.fillRect(10, 26, 28, 4);
+            g.fillStyle(0xbdc3c7, 1);
+            g.fillRect(22, 25, 4, 6);
+        });
+
+        // 14. Gerbang Terbuka 2.5D (Gate Open 48x48)
+        createTex('gate_open_25d', 48, 48, (g) => {
+            // Bayangan dasar di bawah tiang
+            g.fillStyle(0x000000, 0.35);
+            g.fillRect(0, 40, 12, 6);
+            g.fillRect(36, 40, 12, 6);
+
+            // Tiang gerbang kiri dan kanan
+            g.fillStyle(0x5d3a1a, 1);
+            g.fillRect(0, 8, 8, 34);
+            g.fillTriangle(0, 8, 4, 3, 8, 8);
+            g.fillRect(40, 8, 8, 34);
+            g.fillTriangle(40, 8, 44, 3, 48, 8);
+
+            // Daun pintu terlipat terbuka ke samping kiri & kanan (tengah 12..36 kosong)
+            g.fillStyle(0xa67c52, 1);
+            g.fillRect(2, 16, 10, 24);
+            g.fillRect(36, 16, 10, 24);
+
+            // Palang pengunci terlipat di samping
+            g.fillStyle(0x95a5a6, 1);
+            g.fillRect(3, 27, 8, 3);
+            g.fillRect(37, 27, 8, 3);
+        });
+
         // Frost Vignette sinematik (kabut es elips lembut, 960x540)
         createTex('frost_vignette', 960, 540, (g) => {
             const W = 960, H = 540, CX = W / 2, CY = H / 2;
