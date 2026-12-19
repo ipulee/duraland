@@ -13,7 +13,8 @@ export const TAGS = Object.freeze({
   WEAPON: 'weapon',
   ARMOR: 'armor',
   COLD_RESIST: 'cold_resist',
-  STRUCTURE: 'structure'
+  STRUCTURE: 'structure',
+  LEATHER: 'leather'
 });
 
 export default TAGS;

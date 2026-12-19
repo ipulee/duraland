@@ -275,6 +275,32 @@ export class BootScene extends Phaser.Scene {
             g.fillStyle(0xecf0f1, 1); g.fillRoundedRect(4, 7, 16, 10, 2);
             g.fillStyle(0xe74c3c, 1); g.fillRect(10, 8, 4, 8); g.fillRect(8, 10, 8, 4);
         });
+        createTex('icon_leather', 24, 24, (g) => {
+            // Lembaran kulit melengkung/trapesium cokelat hangat
+            g.fillStyle(0x9c640c, 1);
+            g.beginPath();
+            g.moveTo(5, 5);
+            g.lineTo(19, 3);
+            g.lineTo(21, 19);
+            g.lineTo(3, 21);
+            g.closePath();
+            g.fillPath();
+            // Highlight permukaan kulit
+            g.fillStyle(0xba7c18, 1);
+            g.beginPath();
+            g.moveTo(7, 7);
+            g.lineTo(17, 5);
+            g.lineTo(18, 14);
+            g.lineTo(6, 16);
+            g.closePath();
+            g.fillPath();
+            // Lubang/jahitan tepi
+            g.fillStyle(0x5d3a1a, 1);
+            g.fillCircle(6, 6, 1);
+            g.fillCircle(18, 5, 1);
+            g.fillCircle(19, 18, 1);
+            g.fillCircle(5, 19, 1);
+        });
         createTex('leather_armor', 24, 24, (g) => {
             g.fillStyle(0xd35400, 1); g.fillRoundedRect(2, 2, 20, 20, 4);
             g.fillStyle(0xba4a00, 1); g.fillRect(6, 6, 12, 4);

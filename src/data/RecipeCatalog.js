@@ -75,8 +75,9 @@ export class RecipeCatalog {
             station: STATIONS.WORKBENCH,
             type: 'armor',
             cost: [
-                { id: 'leaf', count: 5 },
-                { id: 'branch', count: 2 },
+                { id: 'leather', count: 4 },
+                { id: 'leaf', count: 2 },
+                { id: 'branch', count: 1 },
             ],
             desc: '+5 Defense',
         },
@@ -99,8 +100,8 @@ export class RecipeCatalog {
             type: 'structure',
             cost: [
                 { id: 'log', count: 4 },
-                { id: 'leaf', count: 6 },
-                { id: 'branch', count: 4 }
+                { id: 'leather', count: 4 },
+                { id: 'leaf', count: 4 }
             ],
             desc: 'Tidur Lewati Malam & Respawn'
         },

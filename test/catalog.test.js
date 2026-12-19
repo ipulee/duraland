@@ -57,6 +57,19 @@ describe('ItemCatalog', () => {
     assert.strictEqual(ItemCatalog.getEquipSlot('branch'), null);
   });
 
+  test('leather item exists with LEATHER and BINDING tags', () => {
+    const leather = ItemCatalog.getItem('leather');
+    assert.ok(leather);
+    assert.strictEqual(leather.id, 'leather');
+    assert.strictEqual(leather.name, 'Kulit');
+    assert.strictEqual(leather.icon, 'icon_leather');
+    assert.strictEqual(leather.maxStack, 50);
+    assert.ok(leather.tags.includes(TAGS.LEATHER));
+    assert.ok(leather.tags.includes(TAGS.BINDING));
+    assert.ok(leather.baseAttributes);
+    assert.strictEqual(leather.baseAttributes.tough, 4);
+  });
+
   test('torch item exists with COLD_RESIST and TOOL tags', () => {
     const torch = ItemCatalog.getItem('torch');
     assert.ok(torch);
@@ -135,8 +148,8 @@ describe('ItemCatalog', () => {
         assert.strictEqual(shelterRecipe.type, 'structure');
         assert.strictEqual(shelterRecipe.cost.length, 3);
         assert.ok(shelterRecipe.cost.some(c => c.id === 'log' && c.count === 4));
-        assert.ok(shelterRecipe.cost.some(c => c.id === 'leaf' && c.count === 6));
-        assert.ok(shelterRecipe.cost.some(c => c.id === 'branch' && c.count === 4));
+        assert.ok(shelterRecipe.cost.some(c => c.id === 'leather' && c.count === 4));
+        assert.ok(shelterRecipe.cost.some(c => c.id === 'leaf' && c.count === 4));
         assert.strictEqual(shelterRecipe.desc, 'Tidur Lewati Malam & Respawn');
     });
 });
@@ -180,9 +193,11 @@ describe('AnimalCatalog', () => {
   test('AnimalCatalog.getDrops for trike', () => {
     const drops = AnimalCatalog.getDrops('trike');
     assert.ok(Array.isArray(drops));
-    assert.strictEqual(drops.length, 1);
+    assert.strictEqual(drops.length, 2);
     assert.strictEqual(drops[0].id, 'meat');
     assert.strictEqual(drops[0].count, 2);
+    assert.strictEqual(drops[1].id, 'leather');
+    assert.strictEqual(drops[1].count, 3);
   });
 });
 

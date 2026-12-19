@@ -17,7 +17,7 @@ export class AnimalCatalog {
             dashDuration: 0,
             dashSpeed: 0,
             meatDropCount: 1,
-            drops: [{ id: 'meat', name: 'Daging', count: 1 }]
+            drops: [{ id: 'meat', name: 'Daging', count: 1 }, { id: 'leather', name: 'Kulit', count: 1 }]
         },
         trike: {
             id: 'trike',
@@ -36,7 +36,7 @@ export class AnimalCatalog {
             dashDuration: 380,
             dashSpeed: 420,
             meatDropCount: 2,
-            drops: [{ id: 'meat', name: 'Daging', count: 2 }]
+            drops: [{ id: 'meat', name: 'Daging', count: 2 }, { id: 'leather', name: 'Kulit', count: 3 }]
         },
         alpha_rex: {
             id: 'alpha_rex',
@@ -59,7 +59,7 @@ export class AnimalCatalog {
             dashSpeed: 0,
             meatDropCount: 4,
             guaranteedTier: 4,
-            drops: [{ id: 'meat', name: 'Daging', count: 4 }]
+            drops: [{ id: 'meat', name: 'Daging', count: 4 }, { id: 'leather', name: 'Kulit', count: 6 }]
         }
     };
 

@@ -67,6 +67,15 @@ export class ItemCatalog {
       baseAttributes: { nutrition: 6 },
       desc: 'Daging panggang (+50 Lapar, +20 HP). Sumber energi terbaik.'
     },
+    leather: {
+      id: 'leather',
+      name: 'Kulit',
+      icon: 'icon_leather',
+      maxStack: 50,
+      tags: [TAGS.LEATHER, TAGS.BINDING],
+      baseAttributes: { tough: 4 },
+      desc: 'Kulit dinosaurus yang liat. Bahan utama untuk baju pelindung, ransel, dan tenda.'
+    },
     bandage: {
       id: 'bandage',
       name: 'Bandage',
