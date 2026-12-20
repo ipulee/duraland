@@ -29,13 +29,17 @@
 - Guard external references during teardown and verify `typeof fn === 'function'`.
 - Never pass `undefined` to `.off(event, handler)`.
 - Use `this.scene.start(...)` instead of `scene.restart(...)` for clean island transitions.
+- `WorldScene.shutdown()` vs `destroy()`: Island transitions call `WorldScene.shutdown()` (not `destroy()`), so all UI/HUD components registering `scale.on('resize')` or event listeners MUST be destroyed and nulled in `shutdown()`.
+- `Inventory.removeItem(id, count)` returns **boolean (`true`/`false`)**, not item count; use `removeFromSlot(idx, count)` when exact count/quality is required, and query `inventory.canAddItem()` / `inventory.canAddItems()` before refund/dismantle.
+- Always call `showFloatingText(x, y, message, color)` with coordinates `(x, y)` as the first two arguments.
 
 ## 5. Phaser UI, Physics & Depth Guardrails
 - **Viewport Pinning:** Every HUD and modal GameObject MUST call `.setScrollFactor(0)`.
 - **Depth Hierarchy:** HUD/Quick buttons (`1000–1500`), Standard modals (`2000+`), VirtualJoystick (`3000–3001`), Overlays/Modals (`3500+`). Ensure modal child elements sit above their modal card background.
+- **HUD Button Accessors:** Top-right HUD buttons live in `scene.inventoryModal?.bagButton` and `scene.craftingUI?.toggleButton` (never directly on `scene`).
 - **Input Isolation:** Call `if (e) e.stopPropagation();` and check joystick deadzone (`pointer.x < 180 && pointer.y > scene.scale.height - 180`) inside interactive world entity `pointerdown` handlers.
 - **Modal Symmetry:** Always toggle `VirtualJoystick.setEnabled(false)` and hide top-right HUD buttons on `openModal()`, and symmetrically restore them on `closeModal()`.
-- **StaticBody Sync:** When relocating a static Arcade Sprite (e.g., `moveStructure`), always call `body.updateFromGameObject()` and reposition attached sprites (`glowSprite`, labels), passing `entity` as `ignoreEntity` to `PlacementSystem`.
+- **StaticBody Sync:** When relocating a static Arcade Sprite (e.g., `moveStructure`), preserve and restore custom `body.width`/`height`/`offset` after calling `body.updateFromGameObject()`, and reposition attached sprites (`glowSprite`, labels), passing `entity` as `ignoreEntity` to `PlacementSystem`.
 
 ## 6. Token-Efficient Responses
 - Keep explanations and summaries concise (2–3 bullet points).

@@ -103,7 +103,7 @@ export class ItemCatalog {
       equipSlot: 'weapon',
       tags: [TAGS.TOOL],
       baseAttributes: { gatherSpeed: 3, gatherBonusBase: 1.1, gatherPerTier: 0.25, tint: 0x00ffaa, equipTexture: 'gear_axe' },
-      desc: 'Kapak batu. Mempercepat waktu gathering hingga +35%.'
+      desc: 'Kapak batu. Mempercepat waktu gathering (+35% s/d +135% sesuai Tier).'
     },
     stone_spear: {
       id: 'stone_spear',
@@ -113,7 +113,7 @@ export class ItemCatalog {
       equipSlot: 'weapon',
       tags: [TAGS.WEAPON, TAGS.SHARP],
       baseAttributes: { attack: 5, attackBase: 10, attackPerTier: 3, tint: 0xffaa00, equipTexture: 'gear_spear' },
-      desc: 'Tombak batu. Memberikan 15 Damage serangan jarak dekat.'
+      desc: 'Tombak batu. Serangan jarak dekat (13–25 DMG sesuai Tier).'
     },
     leather_armor: {
       id: 'leather_armor',
@@ -123,7 +123,7 @@ export class ItemCatalog {
       equipSlot: 'armor',
       tags: [TAGS.ARMOR, TAGS.COLD_RESIST],
       baseAttributes: { defense: 5, defenseBase: 2, defensePerTier: 2, coldResist: 10 },
-      desc: 'Pelindung badan (+5 Defense). Mengurangi damage serangan dino.'
+      desc: 'Pelindung badan (+4 s/d +12 DEF sesuai Tier). Mengurangi damage serangan dino.'
     },
     torch: {
       id: 'torch',
