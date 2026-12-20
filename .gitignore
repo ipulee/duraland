@@ -8,6 +8,5 @@ dev_server.py
 __pycache__/
 *.py[cod]
 plan.md
-plan.md
 cmd.txt
 ARCHITECT.md

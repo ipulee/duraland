@@ -64,6 +64,10 @@ export class GameOverUI {
         this.elements = [];
         this.isVisible = false;
     }
+
+    destroy() {
+        this.hide();
+    }
 }
 
 export default GameOverUI;
