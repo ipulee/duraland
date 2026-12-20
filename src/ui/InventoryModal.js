@@ -84,6 +84,17 @@ export class InventoryModal {
         if (this.scene.stashModal && this.scene.stashModal.isOpen) {
             this.scene.stashModal.closeModal();
         }
+        if (this.scene.constructionModal && this.scene.constructionModal.isOpen) {
+            this.scene.constructionModal.closeModal();
+        }
+        if (this.scene.islandTravelUI && this.scene.islandTravelUI.isOpen) {
+            this.scene.islandTravelUI.closeModal();
+        }
+        if (this.bagButton) this.bagButton.setVisible(false);
+        if (this.bagButtonText) this.bagButtonText.setVisible(false);
+        if (this.scene.craftingUI?.toggleButton) this.scene.craftingUI.toggleButton.setVisible(false);
+        if (this.scene.craftingUI?.toggleButtonText) this.scene.craftingUI.toggleButtonText.setVisible(false);
+
         this.clearModalElements();
         this.isOpen = true;
         if (keepSelected !== null) {
@@ -514,6 +525,11 @@ export class InventoryModal {
         this.isOpen = false;
         this.selectedSlotIndex = null;
         this.clearModalElements();
+
+        if (this.bagButton) this.bagButton.setVisible(true);
+        if (this.bagButtonText) this.bagButtonText.setVisible(true);
+        if (this.scene.craftingUI?.toggleButton) this.scene.craftingUI.toggleButton.setVisible(true);
+        if (this.scene.craftingUI?.toggleButtonText) this.scene.craftingUI.toggleButtonText.setVisible(true);
 
         this.scene.joystick?.setEnabled(true);
     }

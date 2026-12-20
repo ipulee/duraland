@@ -24,8 +24,10 @@ export class ConstructionModal {
     }
 
     setHudVisible(visible) {
-        const keys = ['bagButton', 'bagButtonText', 'toggleButton', 'toggleButtonText'];
-        for (const key of keys) this.scene[key]?.setVisible(visible);
+        this.scene.inventoryModal?.bagButton?.setVisible(visible);
+        this.scene.inventoryModal?.bagButtonText?.setVisible(visible);
+        this.scene.craftingUI?.toggleButton?.setVisible(visible);
+        this.scene.craftingUI?.toggleButtonText?.setVisible(visible);
     }
 
     getInventoryCount(itemId) {

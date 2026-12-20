@@ -41,7 +41,7 @@ export class LootItem extends Phaser.Physics.Arcade.Sprite {
         this.setScale(1);
         
         // Bobbing animation
-        this.scene.tweens.add({
+        this.bobTween = this.scene.tweens.add({
             targets: this,
             y: this.y - 5,
             duration: 800,
@@ -60,6 +60,13 @@ export class LootItem extends Phaser.Physics.Arcade.Sprite {
         });
     }
     
+    update() {
+        if (this.bobTween && this.body && (Math.abs(this.body.velocity.x) > 1 || Math.abs(this.body.velocity.y) > 1)) {
+            this.bobTween.stop();
+            this.bobTween = null;
+        }
+    }
+
     magnetTo(targetX, targetY, speed = 300) {
         // Jika baru saja dibuang/dibuat, abaikan magnet sejenak
         if (this.spawnTime && this.scene.time.now - this.spawnTime < 600) {
@@ -80,6 +87,7 @@ export class LootItem extends Phaser.Physics.Arcade.Sprite {
         if (this.scene && this.scene.tweens) {
             this.scene.tweens.killTweensOf(this);
         }
+        this.bobTween = null;
         super.destroy(fromScene);
     }
 }

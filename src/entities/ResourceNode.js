@@ -203,6 +203,15 @@ export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
     }
     
     createDepleteParticles() {
+        // Generate particle texture if needed
+        if (!this.scene.textures.exists('resource_particle')) {
+            const graphics = this.scene.make.graphics({ x: 0, y: 0, add: false });
+            graphics.fillStyle(0xffffff, 1);
+            graphics.fillCircle(4, 4, 4);
+            graphics.generateTexture('resource_particle', 8, 8);
+            graphics.destroy();
+        }
+
         const particleColor = this.nodeConfig ? this.nodeConfig.particleColor : 0x808080;
         const particles = this.scene.add.particles(0, 0, 'resource_particle', {
             x: this.x,
@@ -216,15 +225,6 @@ export class ResourceNode extends Phaser.Physics.Arcade.Sprite {
             quantity: 8,
             emitting: false
         });
-        
-        // Generate particle texture if needed
-        if (!this.scene.textures.exists('resource_particle')) {
-            const graphics = this.scene.make.graphics({ x: 0, y: 0, add: false });
-            graphics.fillStyle(0xffffff, 1);
-            graphics.fillCircle(4, 4, 4);
-            graphics.generateTexture('resource_particle', 8, 8);
-            graphics.destroy();
-        }
         
         particles.explode(8, this.x, this.y);
         
