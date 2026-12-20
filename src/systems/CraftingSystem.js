@@ -65,43 +65,35 @@ export class CraftingSystem {
             return false;
         }
         
+        const consumed = [];
+
         // Remove materials
         for (const cost of recipe.cost) {
-            if (cost.id) {
-                inventory.removeItem(cost.id, cost.count);
-            } else if (cost.tag) {
-                let remaining = cost.count;
-                for (const slot of inventory.slots) {
-                    if (remaining <= 0) break;
-                    if (slot && this.matchesCost(slot.id, cost)) {
-                        const take = Math.min(slot.count, remaining);
-                        inventory.removeFromSlot(inventory.slots.indexOf(slot), take);
-                        remaining -= take;
-                    }
+            let remaining = cost.count;
+            for (let i = 0; i < inventory.slots.length; i++) {
+                if (remaining <= 0) break;
+                const slot = inventory.slots[i];
+                if (slot && this.matchesCost(slot.id, cost)) {
+                    const take = Math.min(slot.count, remaining);
+                    consumed.push({
+                        id: slot.id,
+                        name: slot.name || ItemCatalog.getName(slot.id),
+                        count: take,
+                        quality: slot.quality || 1
+                    });
+                    inventory.removeFromSlot(i, take);
+                    remaining -= take;
                 }
             }
         }
         
         // Apply effect based on type
-        if (recipe.type === 'consumable') {
-            if (recipe.id === 'bandage') {
-                // Add bandage to inventory instead of using immediately
-                const added = inventory.addItem('bandage', 'Bandage', 1);
-                if (!added) {
-                    // If inventory full, refund materials (shouldn't happen if checked)
-                    for (const cost of recipe.cost) {
-                        inventory.addItem(cost.id, cost.id, cost.count);
-                    }
-                    return false;
-                }
-            }
-        } else if (recipe.type === 'weapon' || recipe.type === 'tool' || recipe.type === 'armor') {
-            // Masukkan ke inventory terlebih dahulu, player dapat equip via modal inventory
-            const added = inventory.addItem(recipe.id, recipe.name, 1);
+        if (recipe.type === 'consumable' || recipe.type === 'weapon' || recipe.type === 'tool' || recipe.type === 'armor') {
+            const added = inventory.addItem(recipe.id, ItemCatalog.getName(recipe.id) || recipe.name, 1);
             if (!added) {
-                // Refund bahan jika tas penuh
-                for (const cost of recipe.cost) {
-                    inventory.addItem(cost.id, cost.id, cost.count);
+                // Rollback consumed items
+                for (const c of consumed) {
+                    inventory.addItem(c.id, c.name, c.count, c.quality);
                 }
                 return false;
             }
@@ -120,27 +112,45 @@ export class CraftingSystem {
         const recipe = this.RECIPES.find(r => r.id === recipeId);
         if (!recipe || !allocations) return false;
 
-        const countsByCostKey = {};
+        const remainingCosts = recipe.cost.map(c => ({
+            cost: c,
+            needed: c.count
+        }));
+
         for (const [key, used] of Object.entries(allocations)) {
             if (used <= 0) continue;
             const resolved = this.resolveSlot(key, inventory, nearbyChests);
             if (!resolved.slot || resolved.slot.count < used) return false;
-            
-            // Find which cost this slot matches
-            const matchingCost = recipe.cost.find(c => this.matchesCost(resolved.slot.id, c));
-            if (!matchingCost) return false;
-            
-            const costKey = this.getCostKey(matchingCost);
-            countsByCostKey[costKey] = (countsByCostKey[costKey] || 0) + used;
-        }
 
-        for (const cost of recipe.cost) {
-            const costKey = this.getCostKey(cost);
-            if ((countsByCostKey[costKey] || 0) !== cost.count) {
+            const itemId = resolved.slot.id;
+            let countToAllocate = used;
+
+            // 1. Prioritize matching c.id costs
+            for (const itemCost of remainingCosts) {
+                if (countToAllocate <= 0) break;
+                if (itemCost.cost.id && itemCost.cost.id === itemId && itemCost.needed > 0) {
+                    const take = Math.min(countToAllocate, itemCost.needed);
+                    itemCost.needed -= take;
+                    countToAllocate -= take;
+                }
+            }
+
+            // 2. Then match c.tag costs
+            for (const itemCost of remainingCosts) {
+                if (countToAllocate <= 0) break;
+                if (itemCost.cost.tag && ItemCatalog.hasTag(itemId, itemCost.cost.tag) && itemCost.needed > 0) {
+                    const take = Math.min(countToAllocate, itemCost.needed);
+                    itemCost.needed -= take;
+                    countToAllocate -= take;
+                }
+            }
+
+            if (countToAllocate > 0) {
                 return false;
             }
         }
-        return true;
+
+        return remainingCosts.every(itemCost => itemCost.needed === 0);
     }
 
     static calculatePreviewQuality(inventory, allocations, nearbyChests = []) {

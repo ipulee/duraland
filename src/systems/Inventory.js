@@ -16,27 +16,77 @@ export class Inventory extends EventTarget {
         this.removeEventListener(event, callback);
     }
 
-    // Menambah parameter quality dengan default 1
-    addItem(itemId, name, amount = 1, quality = 1) {
+    canAddItem(itemId, amount = 1, quality = 1) {
         const maxStack = ItemCatalog.getMaxStack(itemId, this.maxStack);
+        let remaining = amount;
 
-        // Cek kapasitas: Item hanya stack jika ID DAN Quality sama
-        let remainingNeeded = amount;
         for (let i = 0; i < this.slots.length; i++) {
             const slot = this.slots[i];
-            if (slot && slot.id === itemId && slot.quality === quality && slot.count < maxStack) {
-                remainingNeeded -= (maxStack - slot.count);
+            if (slot && slot.id === itemId && (slot.quality || 1) === quality && slot.count < maxStack) {
+                remaining -= (maxStack - slot.count);
             } else if (slot === null) {
-                remainingNeeded -= maxStack;
+                remaining -= maxStack;
             }
-            if (remainingNeeded <= 0) break;
+            if (remaining <= 0) return true;
+        }
+        return remaining <= 0;
+    }
+
+    canAddItems(items) {
+        if (!Array.isArray(items) || items.length === 0) {
+            return true;
         }
 
-        // Not enough space – abort without changing slots
-        if (remainingNeeded > 0) {
-            this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
+        let emptySlots = this.getEmptySlotCount();
+        const partialRoom = new Map();
+
+        for (const slot of this.slots) {
+            if (slot) {
+                const maxStack = ItemCatalog.getMaxStack(slot.id, this.maxStack);
+                if (slot.count < maxStack) {
+                    const key = `${slot.id}::${slot.quality || 1}`;
+                    const currentRoom = partialRoom.get(key) || 0;
+                    partialRoom.set(key, currentRoom + (maxStack - slot.count));
+                }
+            }
+        }
+
+        for (const item of items) {
+            const { id, count, quality = 1 } = item;
+            if (!id || count <= 0) continue;
+
+            const maxStack = ItemCatalog.getMaxStack(id, this.maxStack);
+            const key = `${id}::${quality}`;
+            let remaining = count;
+
+            const availablePartial = partialRoom.get(key) || 0;
+            if (availablePartial > 0) {
+                const taken = Math.min(availablePartial, remaining);
+                remaining -= taken;
+                partialRoom.set(key, availablePartial - taken);
+            }
+
+            if (remaining > 0) {
+                const slotsNeeded = Math.ceil(remaining / maxStack);
+                if (slotsNeeded > emptySlots) {
+                    return false;
+                }
+                emptySlots -= slotsNeeded;
+                const newRoom = (slotsNeeded * maxStack) - remaining;
+                partialRoom.set(key, newRoom);
+            }
+        }
+
+        return true;
+    }
+
+    // Menambah parameter quality dengan default 1
+    addItem(itemId, name, amount = 1, quality = 1) {
+        if (!this.canAddItem(itemId, amount, quality)) {
             return false;
         }
+
+        const maxStack = ItemCatalog.getMaxStack(itemId, this.maxStack);
 
         // Sufficient space – actually add items
         let toAdd = amount;
@@ -91,6 +141,11 @@ export class Inventory extends EventTarget {
     }
 
     removeItem(itemId, amount = 1) {
+        if (amount <= 0) return true;
+        if (!this.hasItem(itemId, amount)) {
+            return false;
+        }
+
         let remaining = amount;
         
         for (let i = 0; i < this.slots.length && remaining > 0; i++) {
@@ -106,11 +161,8 @@ export class Inventory extends EventTarget {
             }
         }
         
-        if (remaining === 0) {
-            this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
-            return true;
-        }
-        return false;
+        this.dispatchEvent(new CustomEvent('inventory-updated', { detail: this.slots }));
+        return true;
     }
 
     removeFromSlot(slotIndex, amount = 1) {

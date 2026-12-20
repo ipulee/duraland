@@ -81,4 +81,37 @@ describe('Inventory System Unit Tests', () => {
         assert.equal(inv.maxSlots, 20);
         assert.equal(inv.slots.length, 20);
     });
+
+    it('harus menolak removeItem secara atomic jika jumlah barang di tas kurang dari yang diminta', () => {
+        const inv = new Inventory(10);
+        inv.addItem('branch', 'Ranting', 1);
+
+        const removed = inv.removeItem('branch', 2);
+        assert.equal(removed, false);
+        assert.equal(inv.getItemCount('branch'), 1);
+    });
+
+    it('harus memvalidasi canAddItem dengan tepat', () => {
+        const inv = new Inventory(2);
+        inv.addItem('branch', 'Ranting', 50);
+        inv.addItem('stone', 'Batu', 40); // 10 slot tersisa di slot batu
+
+        assert.equal(inv.canAddItem('stone', 10), true);
+        assert.equal(inv.canAddItem('stone', 11), false);
+        assert.equal(inv.canAddItem('leaf', 1), false);
+    });
+
+    it('harus memvalidasi canAddItems dengan tepat untuk multi-item', () => {
+        const inv = new Inventory(2);
+        inv.addItem('branch', 'Ranting', 50);
+
+        // 1 slot tersisa
+        assert.equal(inv.canAddItems([{ id: 'stone', count: 10 }, { id: 'log', count: 10 }]), false);
+        assert.equal(inv.canAddItems([{ id: 'stone', count: 10 }]), true);
+
+        const inv2 = new Inventory(2);
+        inv2.addItem('stone', 'Batu', 40);
+        // 1 slot parsial 'stone' (muat 10 lagi), slot kedua kosong
+        assert.equal(inv2.canAddItems([{ id: 'stone', count: 10 }, { id: 'log', count: 10 }]), true);
+    });
 });

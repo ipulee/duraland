@@ -140,4 +140,17 @@ describe('Crafting System Unit Tests', () => {
         const canCraft = CraftingSystem.canCraft('torch', inv);
         assert.equal(canCraft, true);
     });
+
+    it('harus mengembalikan false dan me-rollback bahan secara utuh saat craft obor berbasis tag gagal karena tas penuh', () => {
+        const inv = new Inventory(2); // Tas 2 slot penuh
+        inv.addItem('log', 'Batang', 5);
+        inv.addItem('leaf', 'Daun', 5);
+
+        const success = CraftingSystem.craft('torch', inv, {});
+        assert.equal(success, false);
+        assert.equal(inv.getItemCount('log'), 5);
+        assert.equal(inv.getItemCount('leaf'), 5);
+        assert.equal(inv.hasItem('torch', 1), false);
+        assert.equal(inv.hasItem(undefined, 1), false);
+    });
 });
