@@ -322,3 +322,63 @@ test('depositFromInventory menarik sisa kebutuhan dari peti terdekat setelah tas
     assert.equal(chestInv.getItemCount(cost.id), 9);
     assert.equal(site.progress[cost.id], initialProgress + fromBag + 1);
 });
+
+test('refundToInventory mengembalikan error saat tas tidak muat semua item refund', () => {
+    const scene = {
+        add: {
+            existing() {},
+            text() {
+                return {
+                    setText() { return this; },
+                    setOrigin() { return this; },
+                    setDepth() { return this; },
+                    destroy() {}
+                };
+            }
+        },
+        physics: { add: { existing() {} } }
+    };
+    const site = new ConstructionSite(scene, 100, 100, 'shelter', {
+        progress: { log: 4, leather: 4, leaf: 4 }
+    });
+    const bag = new Inventory(1);
+
+    const result = site.refundToInventory(bag);
+
+    assert.deepEqual(result, { ok: false, reason: 'Tas Penuh!' });
+    assert.equal(site.progress['log'], 4);
+    assert.equal(site.progress['leather'], 4);
+    assert.equal(site.progress['leaf'], 4);
+    assert.equal(bag.getItemCount('log'), 0);
+});
+
+test('refundToInventory mengembalikan ok dan memindahkan material saat tas cukup', () => {
+    const scene = {
+        add: {
+            existing() {},
+            text() {
+                return {
+                    setText() { return this; },
+                    setOrigin() { return this; },
+                    setDepth() { return this; },
+                    destroy() {}
+                };
+            }
+        },
+        physics: { add: { existing() {} } }
+    };
+    const site = new ConstructionSite(scene, 100, 100, 'shelter', {
+        progress: { log: 4, leather: 4, leaf: 4 }
+    });
+    const bag = new Inventory(3);
+
+    const result = site.refundToInventory(bag);
+
+    assert.deepEqual(result, { ok: true });
+    assert.equal(site.progress['log'], 0);
+    assert.equal(site.progress['leather'], 0);
+    assert.equal(site.progress['leaf'], 0);
+    assert.equal(bag.getItemCount('log'), 4);
+    assert.equal(bag.getItemCount('leather'), 4);
+    assert.equal(bag.getItemCount('leaf'), 4);
+});

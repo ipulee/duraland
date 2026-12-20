@@ -124,36 +124,17 @@ export class ConstructionSite extends Phaser.Physics.Arcade.Sprite {
     }
 
     refundToInventory(inventory) {
-        for (const c of this.recipe.cost) {
-            const count = this.progress[c.id] || 0;
-            if (count === 0) continue;
+        const itemsToRefund = this.recipe.cost
+            .map(c => ({ id: c.id, count: this.progress[c.id] || 0, quality: 1 }))
+            .filter(item => item.count > 0);
 
-            const maxStack = ItemCatalog.getMaxStack(c.id, inventory.maxStack);
-            let capacity = 0;
-
-            for (const slot of inventory.slots) {
-                if (slot === null) {
-                    capacity += maxStack;
-                } else if (
-                    slot.id === c.id &&
-                    (slot.quality || 1) === 1 &&
-                    slot.count < maxStack
-                ) {
-                    capacity += maxStack - slot.count;
-                }
-            }
-
-            if (capacity < count) {
-                return { ok: false, reason: 'Tas Penuh!' };
-            }
+        if (!inventory.canAddItems(itemsToRefund)) {
+            return { ok: false, reason: 'Tas Penuh!' };
         }
 
-        for (const c of this.recipe.cost) {
-            const count = this.progress[c.id] || 0;
-            if (count > 0) {
-                inventory.addItem(c.id, ItemCatalog.getName(c.id), count, 1);
-                this.progress[c.id] = 0;
-            }
+        for (const item of itemsToRefund) {
+            inventory.addItem(item.id, ItemCatalog.getName(item.id), item.count, 1);
+            this.progress[item.id] = 0;
         }
 
         this.updateLabel();

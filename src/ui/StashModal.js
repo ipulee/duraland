@@ -118,9 +118,7 @@ export class StashModal {
                     return;
                 }
                 const inventory = this.scene.inventory;
-                const canFit = this.scene.stashSystem.getAvailableCapacity(inventory, 'stone', 1) >= 1
-                    && this.scene.stashSystem.getAvailableCapacity(inventory, 'log', 1) >= 1;
-                if (!canFit) {
+                if (!inventory.canAddItems([{ id: 'stone', count: 1, quality: 1 }, { id: 'log', count: 1, quality: 1 }])) {
                     this.showNotification('Tas Penuh!');
                     return;
                 }
@@ -298,13 +296,10 @@ export class StashModal {
     }
 
     setTopRightHudVisible(visible) {
-        const keys = ['bagButton', 'bagButtonText', 'toggleButton', 'toggleButtonText'];
-        for (const key of keys) {
-            const element = this.scene[key];
-            if (element && typeof element.setVisible === 'function') {
-                element.setVisible(visible);
-            }
-        }
+        this.scene.inventoryModal?.bagButton?.setVisible(visible);
+        this.scene.inventoryModal?.bagButtonText?.setVisible(visible);
+        this.scene.craftingUI?.toggleButton?.setVisible(visible);
+        this.scene.craftingUI?.toggleButtonText?.setVisible(visible);
     }
 
     updateTimerText() {

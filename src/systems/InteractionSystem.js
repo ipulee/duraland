@@ -219,7 +219,7 @@ export class InteractionSystem {
                 return;
             }
 
-            if (!isStructureNode && this.scene.inventory && this.scene.inventory.isFull()) {
+            if (!isStructureNode && this.scene.inventory && !this.scene.inventory.canAddItem(item.id, 1)) {
                 this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                 return;
             }
@@ -239,17 +239,14 @@ export class InteractionSystem {
             player.enqueueGather(targetNode, item, () => {
                 if (!targetNode.active) return;
                 
-                if (!isStructureNode && this.scene.inventory && this.scene.inventory.isFull()) {
+                if (!isStructureNode && this.scene.inventory && !this.scene.inventory.canAddItem(item.id, 1)) {
                     this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                     return;
                 }
 
                 if (['fence', 'gate'].includes(targetNode.type) && item.id === 'dismantle') {
                     const inv = this.scene.inventory;
-                    const canStackLog = inv.slots.some(slot => slot && slot.id === 'log' && (slot.quality || 1) === 1 && slot.count < (slot.maxStack || inv.maxStack));
-                    const canStackBranch = inv.slots.some(slot => slot && slot.id === 'branch' && (slot.quality || 1) === 1 && slot.count < (slot.maxStack || inv.maxStack));
-                    const neededSlots = (canStackLog ? 0 : 1) + (canStackBranch ? 0 : 1);
-                    if (inv.getEmptySlotCount() < neededSlots) {
+                    if (!inv.canAddItems([{ id: 'log', count: 1, quality: 1 }, { id: 'branch', count: 1, quality: 1 }])) {
                         this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                         return;
                     }
@@ -282,18 +279,42 @@ export class InteractionSystem {
                                 for (const priorityId of priorityOrder) {
                                     if (remaining <= 0) break;
                                     if (ItemCatalog.hasTag(priorityId, req.tag)) {
-                                        const taken = this.scene.inventory.removeItem(priorityId, remaining);
-                                        if (taken > 0) {
-                                            consumed.push({ id: priorityId, name: ItemCatalog.getName(priorityId), count: taken, quality: 1 });
-                                            remaining -= taken;
+                                        for (let idx = 0; idx < this.scene.inventory.slots.length; idx++) {
+                                            if (remaining <= 0) break;
+                                            const slot = this.scene.inventory.slots[idx];
+                                            if (slot && slot.id === priorityId) {
+                                                const take = Math.min(slot.count, remaining);
+                                                const itemInfo = {
+                                                    id: slot.id,
+                                                    name: slot.name || ItemCatalog.getName(slot.id),
+                                                    count: take,
+                                                    quality: slot.quality || 1
+                                                };
+                                                if (this.scene.inventory.removeFromSlot(idx, take)) {
+                                                    consumed.push(itemInfo);
+                                                    remaining -= take;
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             } else if (req.id) {
-                                const taken = this.scene.inventory.removeItem(req.id, remaining);
-                                if (taken > 0) {
-                                    consumed.push({ id: req.id, name: ItemCatalog.getName(req.id), count: taken, quality: 1 });
-                                    remaining -= taken;
+                                for (let idx = 0; idx < this.scene.inventory.slots.length; idx++) {
+                                    if (remaining <= 0) break;
+                                    const slot = this.scene.inventory.slots[idx];
+                                    if (slot && slot.id === req.id) {
+                                        const take = Math.min(slot.count, remaining);
+                                        const itemInfo = {
+                                            id: slot.id,
+                                            name: slot.name || ItemCatalog.getName(slot.id),
+                                            count: take,
+                                            quality: slot.quality || 1
+                                        };
+                                        if (this.scene.inventory.removeFromSlot(idx, take)) {
+                                            consumed.push(itemInfo);
+                                            remaining -= take;
+                                        }
+                                    }
                                 }
                             }
                             if (remaining > 0) {
@@ -320,10 +341,7 @@ export class InteractionSystem {
                         return;
                     } else if (item.id === 'dismantle') {
                         const inv = this.scene.inventory;
-                        const canStackStone = inv.slots.some(slot => slot && slot.id === 'stone' && (slot.quality || 1) === 1 && slot.count < (slot.maxStack || inv.maxStack));
-                        const canStackLog = inv.slots.some(slot => slot && slot.id === 'log' && (slot.quality || 1) === 1 && slot.count < (slot.maxStack || inv.maxStack));
-                        const neededSlots = (canStackStone ? 0 : 1) + (canStackLog ? 0 : 1);
-                        if (inv.getEmptySlotCount() < neededSlots) {
+                        if (!inv.canAddItems([{ id: 'stone', count: 1, quality: 1 }, { id: 'log', count: 1, quality: 1 }])) {
                             this.scene.showFloatingText(player.x, player.y - 25, 'Tas Penuh!', '#e74c3c');
                             return;
                         }
