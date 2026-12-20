@@ -26,7 +26,8 @@ import { IslandTravelUI } from '../ui/IslandTravelUI.js';
 import { StashSystem } from '../systems/StashSystem.js';
 import { StashModal } from '../ui/StashModal.js';
 import { ConstructionModal } from '../ui/ConstructionModal.js';
-import { STATIONS } from '../data/RecipeCatalog.js';
+import { RecipeCatalog, STATIONS } from '../data/RecipeCatalog.js';
+import { ItemCatalog } from '../data/ItemCatalog.js';
 
 export class WorldScene extends Phaser.Scene {
     constructor() {
@@ -127,7 +128,6 @@ export class WorldScene extends Phaser.Scene {
             if (this.islandConfig && this.islandConfig.dayDuration) {
                 this.timeCycle.dayCycleDuration = this.islandConfig.dayDuration;
             }
-            this.dangerOverlay = this.add.rectangle(480, 270, 960, 540, 0xc0392b, 1).setScrollFactor(0).setDepth(950).setAlpha(0);
             // Frost Vignette overlay (di atas nightOverlay 900, di bawah HUD 1000+)
             // Blend SCREEN didukung Canvas modern: kabut es menyatu sinematik
             this.frostOverlay = this.add.image(480, 270, 'frost_vignette')
@@ -176,9 +176,12 @@ export class WorldScene extends Phaser.Scene {
             this.healthBar.setValue(this.player.hp, this.player.maxHp, this.player.hunger, this.player.maxHunger);
             
             // Listen for player health/hunger changes
-            this.events.on('player-health-changed', (currentHp, maxHp, hunger, maxHunger) => {
-                this.healthBar.setValue(currentHp, maxHp, hunger ?? this.player.hunger, maxHunger ?? this.player.maxHunger);
-            });
+            this._onPlayerHealthChanged = (currentHp, maxHp, hunger, maxHunger) => {
+                if (this.healthBar) {
+                    this.healthBar.setValue(currentHp, maxHp, hunger ?? this.player.hunger, maxHunger ?? this.player.maxHunger);
+                }
+            };
+            this.events.on('player-health-changed', this._onPlayerHealthChanged);
             
             this.lootGroup = this.physics.add.group({
                 classType: LootItem,
@@ -206,11 +209,6 @@ export class WorldScene extends Phaser.Scene {
             this.physics.add.collider(this.dinoGroup, this.stashGroup, null, (d, s) => s.stashType === 'chest', this);
             this.physics.add.overlap(this.player, this.lootGroup, this.handleLootPickup, null, this);
             this.spawningSystem.spawnInitialWorld();
-            
-            // Listen for dino death to spawn loot
-            this.events.on('dino-died', (x, y, itemData) => {
-                this.spawnMeatLoot(x, y, itemData);
-            });
             
             // 6. Create virtual joystick at bottom-left (last for depth)
             this.joystick = new VirtualJoystick(this, {
@@ -250,9 +248,6 @@ export class WorldScene extends Phaser.Scene {
             // Initialize Radial Menu
             this.radialMenu = new RadialMenu(this);
             
-            // Camera focus flag
-            this.isCameraFocusedOnNode = false;
-            
             
             this.input.on('pointerdown', (pointer) => {
                 if (this.radialMenu) {
@@ -266,8 +261,6 @@ export class WorldScene extends Phaser.Scene {
             this.nearestInteractive = null;
             this.lastRespawnCheck = 0;
             this.lastAITickTime = 0;
-            this.lastHungerTick = 0;
-            this.lastAutoSave = 0;
             
             // Handle resize to reposition joystick and action button
             // Handler disimpan agar bisa dilepas spesifik di shutdown (tanpa removeAllListeners)
@@ -305,12 +298,10 @@ export class WorldScene extends Phaser.Scene {
             this.scale.on('resize', this._onSceneResize);
             
             // Auto-save on inventory change
-            this.inventory.on('inventory-updated', () => {
+            this._onInventorySave = () => {
                 this.saveGame();
-            });
-            
-            // Track last heal tick for campfire aura
-            this.lastCampfireHealTick = 0;
+            };
+            this.inventory.on('inventory-updated', this._onInventorySave);
         } catch (err) {
             this.showFatalError(err);
         }
@@ -423,21 +414,6 @@ export class WorldScene extends Phaser.Scene {
         });
     }
     
-    spawnMeatLoot(x, y, itemData = { id: 'meat', name: 'Daging', type: 'food' }) {
-        // Create a loot item for meat
-        const loot = this.lootGroup.get(x, y, 'meat');
-        if (loot) {
-            loot.setActive(true);
-            loot.setVisible(true);
-            loot.itemData = itemData;
-            // Add a small velocity to spread out multiple drops
-            loot.setVelocity(
-                Phaser.Math.Between(-50, 50),
-                Phaser.Math.Between(-50, 50)
-            );
-        }
-    }
-    
     handleDinoAttackPlayer(dino) {
         if (this.player.isDead) return;
         
@@ -491,15 +467,11 @@ export class WorldScene extends Phaser.Scene {
                 return;
             }
 
-            const isColdNow = Boolean(this.player && this.player.isCold);
-            if (isColdNow) {
+            if (this.player.coldPhase > 0) {
                 if (!this._lastColdText || time > this._lastColdText + 5000) {
                     this._lastColdText = time;
                     this.showFloatingText(this.player.x, this.player.y - 25, 'Dingin!', '#3498db');
                 }
-            }
-            if (this.player && typeof this.player.setColdEffect === 'function' && this.player._isCold !== isColdNow) {
-                this.player.setColdEffect(isColdNow);
             }
 
             // Frost Vignette: alpha mengikuti fase kedinginan (0-3) dengan lerp halus
@@ -592,7 +564,7 @@ export class WorldScene extends Phaser.Scene {
 
             // Reset camera follow if player moves via joystick while camera is focused on node
             // OR if player is auto-approaching and user manually moves joystick
-            if (this.isCameraFocusedOnNode && (inputVec.x !== 0 || inputVec.y !== 0)) {
+            if (this.interactionSystem?.isCameraFocusedOnNode && (inputVec.x !== 0 || inputVec.y !== 0)) {
                 this.resetCameraToPlayer();
                 if (this.radialMenu) {
                     this.radialMenu.hide();
@@ -699,43 +671,90 @@ export class WorldScene extends Phaser.Scene {
     shutdown() {
         // 1. Matikan input listener global yang dibuat scene ini
         this.input.off('pointerdown');
+        if (this._onPlayerHealthChanged) {
+            this.events.off('player-health-changed', this._onPlayerHealthChanged);
+            this._onPlayerHealthChanged = null;
+        }
+        if (this._onInventorySave && this.inventory) {
+            this.inventory.off('inventory-updated', this._onInventorySave);
+            this._onInventorySave = null;
+        }
+        if (this._onSceneResize) {
+            this.scale.off('resize', this._onSceneResize);
+            this._onSceneResize = null;
+        }
 
         // 2. Hentikan tween & timer loop yang masih berjalan
         if (this.tweens) this.tweens.killAll();
         if (this.time) this.time.removeAllEvents();
 
-        // 3. Tutup modal aktif (JANGAN destroy manual; scene graph Phaser yang menghancurkan)
+        // 3. Tutup semua modal aktif lebih dulu
         if (this.islandTravelUI && typeof this.islandTravelUI.closeModal === 'function') this.islandTravelUI.closeModal();
         if (this.craftingUI && typeof this.craftingUI.closeModal === 'function') this.craftingUI.closeModal();
         if (this.inventoryModal && typeof this.inventoryModal.closeModal === 'function') this.inventoryModal.closeModal();
         if (this.stashModal && typeof this.stashModal.closeModal === 'function') this.stashModal.closeModal();
         if (this.constructionModal && typeof this.constructionModal.closeModal === 'function') this.constructionModal.closeModal();
+        if (this.gameOverUI && typeof this.gameOverUI.hide === 'function') this.gameOverUI.hide();
+        if (this.radialMenu && typeof this.radialMenu.hide === 'function') this.radialMenu.hide();
 
         // 4. Reset referensi interaksi
         this.nearestInteractive = null;
 
-        if (this.actionButton) {
-            this.actionButton.destroy();
-            this.actionButton = null;
+        // 5. Clean up UI components & systems
+        const destroyAndNull = (prop) => {
+            if (this[prop] && typeof this[prop].destroy === 'function') {
+                this[prop].destroy();
+            }
+            this[prop] = null;
+        };
+
+        destroyAndNull('hud');
+        destroyAndNull('healthBar');
+        destroyAndNull('bossBar');
+        destroyAndNull('craftingUI');
+        destroyAndNull('inventoryModal');
+        destroyAndNull('stashModal');
+        destroyAndNull('constructionModal');
+        destroyAndNull('islandTravelUI');
+        destroyAndNull('gameOverUI');
+        destroyAndNull('radialMenu');
+        destroyAndNull('joystick');
+        destroyAndNull('actionButton');
+        destroyAndNull('interactButton');
+        destroyAndNull('placementSystem');
+        destroyAndNull('poolManager');
+        destroyAndNull('spawningSystem');
+        destroyAndNull('interactionSystem');
+        destroyAndNull('structureSystem');
+        destroyAndNull('timeCycle');
+
+        // Visual background & overlays
+        if (this.frostOverlay) {
+            this.frostOverlay.destroy();
+            this.frostOverlay = null;
         }
-        if (this.interactButton) {
-            this.interactButton.destroy();
-            this.interactButton = null;
+        if (this.islandLabel) {
+            this.islandLabel.destroy();
+            this.islandLabel = null;
+        }
+        if (this.groundBg) {
+            this.groundBg.destroy();
+            this.groundBg = null;
         }
 
-        if (this.placementSystem && typeof this.placementSystem.destroy === 'function') this.placementSystem.destroy();
-        // Clean up systems with destroy methods
-        if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
-        if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();
-        if (this.interactionSystem && typeof this.interactionSystem.destroy === 'function') this.interactionSystem.destroy();
-        if (this.structureSystem && typeof this.structureSystem.destroy === 'function') this.structureSystem.destroy();
-        if (this.timeCycle && typeof this.timeCycle.destroy === 'function') this.timeCycle.destroy();
-
-        // Lepas listener game-level & resize milik scene ini (tidak dibersihkan otomatis oleh scene graph)
-        if (this._onPreStep) this.game.events.off('prestep', this._onPreStep);
-        if (this._onPreRender) this.game.events.off('prerender', this._onPreRender);
-        if (this._onPostRender) this.game.events.off('postrender', this._onPostRender);
-        if (this._onSceneResize) this.scale.off('resize', this._onSceneResize);
+        // Lepas listener game-level milik scene ini
+        if (this._onPreStep) {
+            this.game.events.off('prestep', this._onPreStep);
+            this._onPreStep = null;
+        }
+        if (this._onPreRender) {
+            this.game.events.off('prerender', this._onPreRender);
+            this._onPreRender = null;
+        }
+        if (this._onPostRender) {
+            this.game.events.off('postrender', this._onPostRender);
+            this._onPostRender = null;
+        }
     }
     
     destroy() {
@@ -746,22 +765,22 @@ export class WorldScene extends Phaser.Scene {
         if (this.stashModal && typeof this.stashModal.destroy === 'function') {
             this.stashModal.destroy();
         }
-        this.constructionModal?.destroy();
+        this.constructionModal?.destroy?.();
         if (this.placementSystem && typeof this.placementSystem.destroy === 'function') this.placementSystem.destroy();
         // Clean up systems with destroy methods
         if (this.poolManager && typeof this.poolManager.destroy === 'function') this.poolManager.destroy();
         if (this.spawningSystem && typeof this.spawningSystem.destroy === 'function') this.spawningSystem.destroy();
-        if (this.interactionSystem) this.interactionSystem.destroy();
+        if (this.interactionSystem && typeof this.interactionSystem.destroy === 'function') this.interactionSystem.destroy();
         if (this.structureSystem && typeof this.structureSystem.destroy === 'function') this.structureSystem.destroy();
-        if (this.timeCycle) this.timeCycle.destroy();
-        if (this.hud) this.hud.destroy();
-        if (this.healthBar) this.healthBar.destroy();
+        if (this.timeCycle && typeof this.timeCycle.destroy === 'function') this.timeCycle.destroy();
+        if (this.hud && typeof this.hud.destroy === 'function') this.hud.destroy();
+        if (this.healthBar && typeof this.healthBar.destroy === 'function') this.healthBar.destroy();
         if (this.bossBar && typeof this.bossBar.destroy === 'function') this.bossBar.destroy();
-        if (this.craftingUI) this.craftingUI.destroy();
-        if (this.inventoryModal) this.inventoryModal.destroy();
-        if (this.gameOverUI) this.gameOverUI.destroy();
-        if (this.radialMenu) this.radialMenu.destroy();
-        if (this.joystick) this.joystick.destroy();
+        if (this.craftingUI && typeof this.craftingUI.destroy === 'function') this.craftingUI.destroy();
+        if (this.inventoryModal && typeof this.inventoryModal.destroy === 'function') this.inventoryModal.destroy();
+        if (this.gameOverUI && typeof this.gameOverUI.destroy === 'function') this.gameOverUI.destroy();
+        if (this.radialMenu && typeof this.radialMenu.destroy === 'function') this.radialMenu.destroy();
+        if (this.joystick && typeof this.joystick.destroy === 'function') this.joystick.destroy();
         if (this.actionButton) {
             this.actionButton.destroy();
             this.actionButton = null;
@@ -772,9 +791,9 @@ export class WorldScene extends Phaser.Scene {
         }
 
         // Clean up game loop event listeners to prevent leaks
-        this.game.events.off('prestep', this._onPreStep);
-        this.game.events.off('prerender', this._onPreRender);
-        this.game.events.off('postrender', this._onPostRender);
+        if (this._onPreStep) this.game.events.off('prestep', this._onPreStep);
+        if (this._onPreRender) this.game.events.off('prerender', this._onPreRender);
+        if (this._onPostRender) this.game.events.off('postrender', this._onPostRender);
         super.destroy();
     }
 }

@@ -14,10 +14,16 @@ export class IslandTravelUI {
         if (this.scene.inventoryModal && this.scene.inventoryModal.isOpen) {
             this.scene.inventoryModal.closeModal();
         }
+        if (this.scene.stashModal?.isOpen) this.scene.stashModal.closeModal();
+        if (this.scene.constructionModal?.isOpen) this.scene.constructionModal.closeModal();
         this.closeModal();
         this.isOpen = true;
 
         const scene = this.scene;
+        scene.inventoryModal?.bagButton?.setVisible(false);
+        scene.inventoryModal?.bagButtonText?.setVisible(false);
+        scene.craftingUI?.toggleButton?.setVisible(false);
+        scene.craftingUI?.toggleButtonText?.setVisible(false);
         const { width, height } = scene.scale;
         const cx = width / 2;
         const cy = height / 2;
@@ -103,6 +109,11 @@ export class IslandTravelUI {
         this.isOpen = false;
         this.modalElements.forEach(el => el && el.destroy());
         this.modalElements = [];
+
+        this.scene.inventoryModal?.bagButton?.setVisible(true);
+        this.scene.inventoryModal?.bagButtonText?.setVisible(true);
+        this.scene.craftingUI?.toggleButton?.setVisible(true);
+        this.scene.craftingUI?.toggleButtonText?.setVisible(true);
 
         if (this.scene.joystick) {
             this.scene.joystick.setEnabled(true);

@@ -259,6 +259,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         this.updateWeaponVisual();
+        this.scene?.healthBar?.setGearInfo?.(this.harvestPower, this.attackDamage, this.equippedWeapon);
     }
 
     setColdEffect(isCold) {
@@ -506,7 +507,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
-        if (nextTask.node.type !== 'campfire' && this.scene.inventory && this.scene.inventory.isFull()) {
+        const isStructureNode = ['campfire', 'fence', 'gate'].includes(nextTask.node.type);
+        const inv = this.scene.inventory;
+        if (!isStructureNode && inv && (typeof inv.canAddItem === 'function' ? !inv.canAddItem(nextTask.resourceItem.id, 1) : inv.isFull())) {
             this.isGathering = false;
             this.activeGather = null;
             this.gatherQueue = [];
@@ -700,14 +703,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.gatherQueue = [];
         this.activeGather = null;
         this.cleanupGatherUI();
-        
-        // Hide torch light when gathering cancelled
-        if (this.torchLight) {
-            this.torchLight.setAlpha(0);
-        }
-        if (this.torchFlickerTween) {
-            this.torchFlickerTween.pause();
-        }
         
         // Show cancelled text
         if (this.scene.showFloatingText) {
