@@ -4,7 +4,7 @@ import { Shelter } from '../entities/Shelter.js';
 import { StashContainer } from '../entities/StashContainer.js';
 import { ConstructionSite } from '../entities/ConstructionSite.js';
 import { Fence } from '../entities/Fence.js';
-import { STATIONS } from '../data/RecipeCatalog.js';
+import { RecipeCatalog, STATIONS } from '../data/RecipeCatalog.js';
 
 export class StructureSystem {
     constructor(scene) {
@@ -132,7 +132,13 @@ export class StructureSystem {
             entity.setPosition(targetX, targetY);
             entity.setDepth(10 + targetY * 0.1);
             if (entity.body) {
+                const bw = entity.body.width;
+                const bh = entity.body.height;
+                const ox = entity.body.offset.x;
+                const oy = entity.body.offset.y;
                 entity.body.updateFromGameObject();
+                entity.body.setSize(bw, bh, false);
+                entity.body.setOffset(ox, oy);
             }
             if (entity.glowSprite) {
                 entity.glowSprite.setPosition(targetX, targetY - 10);

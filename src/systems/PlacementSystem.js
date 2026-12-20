@@ -65,8 +65,8 @@ export class PlacementSystem {
             const candidates = [
                 { x: nearest.x + 48, y: nearest.y },
                 { x: nearest.x - 48, y: nearest.y },
-                { x: nearest.x, y: nearest.y + 48 },
-                { x: nearest.x, y: nearest.y - 48 }
+                { x: nearest.x, y: nearest.y + 24 },
+                { x: nearest.x, y: nearest.y - 24 }
             ];
             const validCandidates = candidates.filter(cand => {
                 if (cand.x < 60 || cand.x > w - 60 || cand.y < 170 || cand.y > h - 60) return false;
@@ -85,6 +85,7 @@ export class PlacementSystem {
         const h = this.scene.worldHeight || 2000;
         if (!(x >= 60 && x <= w - 60 && y >= 170 && y <= h - 60)) return false;
         if (Math.hypot(x - w / 2, y - 120) < 110) return false;
+        if (this.scene.player && Math.hypot(x - this.scene.player.x, y - this.scene.player.y) < 34) return false;
 
         const isCurrentFence = this.isFenceLike(this.structureId);
 
@@ -97,16 +98,22 @@ export class PlacementSystem {
             for (const s of this.scene.structuresGroup.getChildren()) {
                 if (!s.active || s === this.ignoreEntity) continue;
                 const otherFence = this.isFenceLike(s.structureId || s.type);
-                const minDist = (isCurrentFence && otherFence) ? 44 : 52;
-                if (Math.hypot(x - s.x, y - s.y) < minDist) return false;
+                if (isCurrentFence && otherFence) {
+                    if (Math.abs(x - s.x) < 44 && Math.abs(y - s.y) < 22) return false;
+                } else {
+                    if (Math.hypot(x - s.x, y - s.y) < 52) return false;
+                }
             }
         }
         if (this.scene.blueprintGroup) {
             for (const bp of this.scene.blueprintGroup.getChildren()) {
                 if (!bp.active || bp === this.ignoreEntity) continue;
                 const otherFence = this.isFenceLike(bp.structureId || bp.type);
-                const minDist = (isCurrentFence && otherFence) ? 44 : 48;
-                if (Math.hypot(bp.x - x, bp.y - y) < minDist) return false;
+                if (isCurrentFence && otherFence) {
+                    if (Math.abs(x - bp.x) < 44 && Math.abs(y - bp.y) < 22) return false;
+                } else {
+                    if (Math.hypot(bp.x - x, bp.y - y) < 48) return false;
+                }
             }
         }
         if (this.scene.stashGroup) {

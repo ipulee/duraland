@@ -18,8 +18,8 @@ export class Fence extends Phaser.Physics.Arcade.Sprite {
         this.setDepth(10 + y * 0.1);
 
         if (this.body) {
-            this.body.setSize(48, 18);
-            this.body.setOffset(0, 26);
+            this.body.setSize(48, 24);
+            this.body.setOffset(0, 22);
             if (this.type === 'gate' && this.isOpen) {
                 this.body.enable = false;
             }
@@ -65,7 +65,7 @@ export class Fence extends Phaser.Physics.Arcade.Sprite {
         }
 
         const msg = this.isOpen ? '🔓 Gerbang Dibuka' : '🔒 Gerbang Ditutup';
-        this.scene.showFloatingText?.(msg, this.x, this.y - 20, { color: '#38bdf8' });
+        this.scene.showFloatingText?.(this.x, this.y - 20, msg, '#38bdf8');
 
         this.scene.saveGame?.();
     }

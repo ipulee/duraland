@@ -548,9 +548,47 @@ export class Dinosaur extends Phaser.Physics.Arcade.Sprite {
                 const worldBounds = this.scene.physics?.world?.bounds;
                 const worldWidth = worldBounds?.width || 2000;
                 const worldHeight = worldBounds?.height || 2000;
-                const targetX = Phaser.Math.Clamp(player.x + Math.cos(knockbackAngle) * 65, 40, worldWidth - 40);
-                const targetY = Phaser.Math.Clamp(player.y + Math.sin(knockbackAngle) * 65, 40, worldHeight - 40);
-                player.setPosition(targetX, targetY);
+
+                const stepDistances = [15, 30, 45, 60, 65];
+                let safeX = player.x;
+                let safeY = player.y;
+
+                for (const d of stepDistances) {
+                    const candX = Phaser.Math.Clamp(player.x + Math.cos(knockbackAngle) * d, 40, worldWidth - 40);
+                    const candY = Phaser.Math.Clamp(player.y + Math.sin(knockbackAngle) * d, 40, worldHeight - 40);
+
+                    if (this.isBlockedByFence(player.x, player.y, candX, candY)) {
+                        break;
+                    }
+
+                    let blocked = false;
+                    const checkGroups = [
+                        this.scene.resourceNodes,
+                        this.scene.structuresGroup,
+                        this.scene.stashGroup
+                    ];
+
+                    for (const group of checkGroups) {
+                        if (!group || !group.getChildren) continue;
+                        for (const obj of group.getChildren()) {
+                            if (!obj || !obj.active) continue;
+                            if (obj.type === 'gate' && obj.isOpen) continue;
+                            if (group === this.scene.stashGroup && obj.stashType !== 'chest') continue;
+
+                            if (Math.hypot(candX - obj.x, candY - obj.y) < 36) {
+                                blocked = true;
+                                break;
+                            }
+                        }
+                        if (blocked) break;
+                    }
+
+                    if (blocked) break;
+                    safeX = candX;
+                    safeY = candY;
+                }
+
+                player.setPosition(safeX, safeY);
                 player.cancelGathering?.();
                 this.scene.showFloatingText?.(player.x, player.y - 15, '-' + roarDmg + ' TERPENTAL!', '#ff4444');
             } else {
